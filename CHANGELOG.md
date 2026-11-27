@@ -14,3 +14,10 @@
 - Private evidence collector and diagnostic rootfs population helper.
 - Added unexecuted validation/parser/CLI tests.
 - Withdrawn unsupported upstream release-version claim.
+
+### Continued implementation
+
+- Runtime CLI, incremental execution output and node discovery.
+- TypeScript SDK and Python Unix-domain API transport.
+- Checkpoint lifecycle locking and per-machine derived VMM identities.
+- OpenAPI source and explicit incomplete network scaffold/policy code.

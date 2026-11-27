@@ -49,7 +49,8 @@ packages/install/upgrade/rollback, instrumentation, signed releases/SBOM/scannin
 recovery/stress/security tests and benchmark runner. No network device is attached
 by this backend, so the current source provides no authorized network access.
 
-Important limitations: one configured VMM UID/GID is shared; do not run untrusted
+Important limitations: the initial version shared a configured VMM UID/GID; the later increment derives
+per-machine identities but lacks durable collision reservations. Do not run untrusted
 multi-tenant workloads. API and privileged launch currently share a local process;
 only a 0600 Unix socket is exposed. Existing metadata is fail-closed after host
 process restart; live VMM adoption and cleanup remain incomplete. File paths are
@@ -60,3 +61,18 @@ Checkpoint operations are not serialized with lifecycle actions and need locking
 Build checks may be run to find compilation errors; test suite and real hardware
 validation remain deferred. This increment supersedes earlier NOT_IMPLEMENTED
 labels only for source modules listed here, not their acceptance or security.
+
+## Continued interface and safety implementation
+
+Added runtime CLI machine/exec/files/checkpoint/node commands, live bounded-output
+NDJSON execution streaming, transparent API stream forwarding, local node discovery,
+TypeScript SDK source, Python Unix-socket transport, per-machine derived VMM UID/GID
+with in-process collision detection, and checkpoint/lifecycle serialization.
+Added OpenAPI source and validated network policy/scaffold code.
+
+Compilation is checked separately; no tests or infrastructure acceptance run.
+Networking is still incomplete and not connected to runtime. Identity allocation
+needs durable collision-safe reservations across process restart, not only in-memory
+checks. Hosted control plane, PostgreSQL adapter, monitoring, packaging/upgrades,
+backup encryption, credential expiry, orphan recovery, hardened path staging and
+release/qualification remain implementation gaps. Full master directive is not done.

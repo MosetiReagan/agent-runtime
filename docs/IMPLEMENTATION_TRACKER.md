@@ -52,3 +52,16 @@ not been regression-tested. M0 actual guest acceptance remains BLOCKED.
 
 Earlier NOT_IMPLEMENTED rows remain applicable to unlisted components. No milestone
 is complete. All security limitations are blockers, not infrastructure-only tests.
+
+## Interface/network planning increment
+
+- Runtime CLI: IMPLEMENTED, EXPERIMENTAL; compilation only.
+- NDJSON guest/API output streaming: IMPLEMENTED, EXPERIMENTAL; NOT TESTED.
+- TypeScript SDK: IMPLEMENTED source, EXPERIMENTAL; NOT BUILT/TESTED.
+- Python Unix API transport: IMPLEMENTED source; NOT TESTED.
+- OpenAPI: IMPLEMENTED experimental source contract; NOT contract-tested.
+- Checkpoint/lifecycle serialization: IMPLEMENTED; NOT TESTED.
+- Derived VMM identities: IMPLEMENTED with active-process collision check; durable
+  allocator remains NOT_IMPLEMENTED.
+- Namespace/TAP/veth/policy scaffold: IMPLEMENTED, EXPERIMENTAL; routed NAT/IPAM
+  and runtime integration NOT_IMPLEMENTED; connectivity BLOCKED/unverified.

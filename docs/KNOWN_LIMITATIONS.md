@@ -31,6 +31,16 @@
 ## New runtime source: not ready for deployment
 
 Source exists for a runtime vertical slice; see PROJECT_STATUS.md for exact gaps.
-Shared VMM identity, incomplete orphan/cgroup cleanup, incomplete checkpoint atomicity
+Incomplete durable VMM identity reservations, incomplete orphan/cgroup cleanup, checkpoint atomicity
 and locking, guest path race resistance and absent network implementation prevent
 secure multi-tenant deployment. Full master directive is NOT complete.
+
+## Interface/network planning increment
+
+Runtime CLI/streaming and SDK changes have compilation/source review only, no test
+qualification. Network scaffolding cannot yet provide guest egress and is not wired
+into startup. VMM UID/GID mapping now varies per machine but persistent collision
+reservations and orphan ownership remain incomplete. An installed namespace policy
+is not evidence of isolation. SDK transport and protocol code require real end-to-end
+validation. TypeScript dependency version is an unverified build-time selection and
+requires dependency/advisory audit before release.

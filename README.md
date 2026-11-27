@@ -56,3 +56,11 @@ and sdk/python. This supersedes earlier statements of source absence for those
 modules. It does not make the runtime independently deployable or secure: see
 docs/PROJECT_STATUS.md and docs/KNOWN_LIMITATIONS.md for source/security gaps.
 Do not expose it or use it for untrusted multi-tenant workloads.
+
+## Continued interface implementation
+
+Runtime CLI commands and guest/API NDJSON output streaming are now implemented
+in source. See docs/api/RUNTIME_CLI.md and docs/api/openapi.json. Python supports
+the local Unix API; TypeScript source is in sdk/typescript. Network policy/scaffold
+code exists but working routed guest networking is incomplete and disabled.
+These additions do not change the experimental, unqualified release decision.

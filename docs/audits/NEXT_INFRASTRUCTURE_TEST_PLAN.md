@@ -50,20 +50,22 @@ export RUNTIME_VERIFY_STORAGE=/var/lib/agent-runtime
 export RUNTIME_VERIFY_SOCKET=/run/agent-runtime/host.sock
 export RUNTIME_VERIFY_JAIL_ROOT=/var/lib/agent-runtime/jails
 export RUNTIME_VERIFY_ARGS='--iterations 2 --parallel 2 --memory 512 --resize-to 3'
-sudo --preserve-env=RUNTIME_VERIFY_KVM,RUNTIME_VERIFY_CLI,RUNTIME_VERIFY_STORAGE,RUNTIME_VERIFY_SOCKET,RUNTIME_VERIFY_JAIL_ROOT,RUNTIME_VERIFY_ARGS,AGENT_RUNTIME_API_KEY,AGENT_RUNTIME_TEST_OTHER_KEY make verify-infrastructure
+qualification_path=/var/lib/agent-runtime/qualification/noble-20261124:/usr/sbin:/usr/bin:/sbin:/bin
+sudo --preserve-env=RUNTIME_VERIFY_KVM,RUNTIME_VERIFY_CLI,RUNTIME_VERIFY_STORAGE,RUNTIME_VERIFY_SOCKET,RUNTIME_VERIFY_JAIL_ROOT,RUNTIME_VERIFY_ARGS,AGENT_RUNTIME_API_KEY,AGENT_RUNTIME_TEST_OTHER_KEY \
+  /usr/bin/env "PATH=$qualification_path" /usr/bin/make verify-infrastructure
 ```
 
 The suite records boot, execution, stop, restart, filesystem restore, disk
 growth, cgroup identity and process recovery. The first run reports the
 network case as `NOT_RUN` and exits with status 2 if the other cases pass.
-Recovery signals only a test VMM created by that invocation, after verifying its process
-identity against the protected receipt. Set `--backups` in `RUNTIME_VERIFY_ARGS`
-after configuring a test key and replica to exercise backup recovery.
+Recovery signals only a test VMM created by that invocation, after verifying
+its process identity against the protected receipt. Set `--backups` in
+`RUNTIME_VERIFY_ARGS` after configuring a test key and replica to exercise
+backup recovery.
 
 For the routed run, configure the host's routed networking and allow and deny
 listeners on disposable endpoints you control. Confirm both listeners answer
-from an approved independent client
-so a dead listener cannot count as a denial. Supply their IP-literal HTTP(S)
+from an approved independent client before measuring denial. Supply their IP-literal HTTP(S)
 URLs in a JSON file with `allow` and `deny` arrays and append
 `--network-fixture /etc/agent-runtime/qualification-network.json` to
 `RUNTIME_VERIFY_ARGS`. The guest image needs curl. Repeat the suite and

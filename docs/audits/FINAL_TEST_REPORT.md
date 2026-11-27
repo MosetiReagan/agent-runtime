@@ -36,6 +36,12 @@ files and passed.
 
 ## Qualification guest builds
 
+`make verify` at `b1bbd94` passed all 16 software checks, with zero failures
+and four `BLOCKED_INFRASTRUCTURE` checks. The log and structured report are
+in `.artifacts/verification/all-fyvnbp7i`. The signed release archive check
+confirmed the pinned guest recipe was included. The image fixture verified
+ACL entries and the exact bytes of the other extended attributes.
+
 Two full builds used e2fsprogs 1.47.0, separate staging directories, and the
 same temporary Ed25519 key. Both passed `e2fsck -f -n` and every file in the
 signed bundle matched across the builds. The builder checked the Ubuntu
@@ -48,7 +54,8 @@ package. [Build and verification procedure](../deployment/QUALIFICATION_GUEST.md
 
 The transfer archive contains the public test key. Its private key was
 deleted after reproduction. The archive and checksum are staged under
-`.artifacts/transfer`.
+`.artifacts/transfer`. A separate extraction verified all 24 payload file
+checksums. Both bundled executables reported version `v1.18.0`.
 
 ```text
 e2468621a02af2f49979628ff907b2e02097b8dd435f8a3dfbf6eab978edf3f8  agent-runtime-qualification-noble-20261124.tar.zst

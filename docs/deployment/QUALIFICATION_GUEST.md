@@ -17,10 +17,12 @@ credential on the runtime's read-only bootstrap drive.
 ## Install on a dedicated KVM test host
 
 Transfer the compressed qualification bundle, its checksum file, and the
-dev.3 Debian package to an authorized Linux amd64 KVM host. Verify the
+dev.3 Debian package to an authorized Debian or Ubuntu amd64 KVM host. Verify the
 outer checksum against the trusted development copy before unpacking.
-Use a fresh dedicated test host with systemd 254 or later, `jq`, OpenSSL,
-GNU tar, and zstd. The hardware requirements cover KVM and delegation.
+Use a fresh dedicated test host with systemd 254 or later, Python 3.11 or
+later, make, `jq`, OpenSSL, GNU tar, and zstd. The preflight uses
+iproute2, nftables and e2fsprogs. The hardware requirements cover KVM and
+delegation.
 [Hardware requirements](HARDWARE_REQUIREMENTS.md)
 
 ```sh
@@ -53,7 +55,10 @@ jq --arg digest "${digest%% *}" '.api_keys[0].sha256 = $digest' \
 sudo install -d -m 0755 /etc/agent-runtime
 sudo install -m 0600 "$stage/host.json" /etc/agent-runtime/host.json
 sudo install -m 0644 /usr/share/doc/agent-runtime/examples/api.example.json /etc/agent-runtime/api.json
-sudo /usr/bin/agent-runtime doctor --json --storage-path /var/lib/agent-runtime
+qualification_path="$dest:/usr/sbin:/usr/bin:/sbin:/bin"
+sudo /usr/bin/env "PATH=$qualification_path" /usr/bin/agent-runtime doctor \
+  --json --storage-path /var/lib/agent-runtime
+sudo systemctl daemon-reload
 sudo systemctl start agent-runtime-host.service agent-runtime-api.service
 for attempt in $(seq 30); do
   if sudo test -S /run/agent-runtime/host.sock; then break; fi

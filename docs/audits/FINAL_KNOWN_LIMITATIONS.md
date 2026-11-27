@@ -2,12 +2,10 @@
 
 ## Software and verification
 
-- The partial release requirement is independent license and provenance
-  verification for the selected guest distribution and reproducibility of those
-  image bytes. The builder packages an operator-prepared userland and records
-  its digest. Reviewed and pinned kernel and image inputs are needed for a
-  redistributable guest image. The runtime packages include Go notices.
-  [Image preparation](../../images/base/README.md)
+- The pinned qualification guest has verified vendor signatures, a package
+  copyright inventory, and reproduced disk bytes. Production redistribution
+  still requires independent license and corresponding-source review and a
+  trusted production publisher signature. [Qualification guest](../deployment/QUALIFICATION_GUEST.md)
 - Additional software coverage remains for node-side signed image cache
   population, very high concurrency and interrupted storage recovery, the
   complete remote CLI streaming workflow, and delivery to an independent OTLP

@@ -1,6 +1,6 @@
 # Final feature completeness matrix
 
-Software revision `926381b`. The capability IDs are unchanged from the baseline. Implementation counts use the same denominator. `VERIFIED_IMPLEMENTED` identifies observed software behavior at the stated test boundary. Real-host checks are in separate rows.
+Runtime binary revision `926381b`, with the pinned guest-image qualification follow-up. The capability IDs and denominator are unchanged from the baseline. `VERIFIED_IMPLEMENTED` identifies observed software behavior at the stated test boundary. Real-host checks are in separate rows.
 
 ## A Core runtime
 
@@ -149,7 +149,7 @@ Software revision `926381b`. The capability IDs are unchanged from the baseline.
 | L1 | Local install, service accounts, split services and health | IMPLEMENTED_UNVERIFIED | Packages include host, gateway and optional control-plane units. Scratch activation passed. |
 | L2 | Local scheduler and file metadata without cloud | VERIFIED_IMPLEMENTED | Basic runtime, scheduler and metadata operate in the software fixture without hosted credentials |
 | L3 | PostgreSQL metadata option and setup | VERIFIED_IMPLEMENTED | File records imported and read through PostgreSQL metadata |
-| L4 | Runtime guest image setup | VERIFIED_IMPLEMENTED | Base, Python and Node profiles packed real ext4 files from a staging tree and verified checksums |
+| L4 | Runtime guest image setup | VERIFIED_IMPLEMENTED | Base, Python and Node fixtures built ext4 images. The pinned Ubuntu test disk contains the exact dev.3 guest binary and enabled service. |
 | L5 | Storage, networking and monitor configuration | IMPLEMENTED_UNVERIFIED | deployment and operations docs |
 | L6 | Upgrade, rollback, backup, restore implementation | VERIFIED_IMPLEMENTED | Scratch signature activation and rollback plus checkpoint and encrypted backup restore tests passed |
 | L7 | Installed node and image qualified on physical hardware | BLOCKED_INFRASTRUCTURE | requires operator, trusted image, KVM and network delegation |
@@ -182,7 +182,7 @@ Software revision `926381b`. The capability IDs are unchanged from the baseline.
 | O2 | Debian build and package metadata | VERIFIED_IMPLEMENTED | Debian package compiled, checked and generated for dev.3 |
 | O3 | RPM package recipe | VERIFIED_IMPLEMENTED | RPM built with rpmbuild 4.18.2 and inspected for metadata and contents |
 | O4 | Manifest signing and signed activation | VERIFIED_IMPLEMENTED | Temporary key signed two builds. Activation rejected a changed manifest and rolled back safely. |
-| O5 | Dependency pinning, license inventory and changelog | PARTIALLY_IMPLEMENTED | Toolchain and core pins and bundled Go notices are in place. Independent guest dependency license and reproducible rootfs review remain open. |
+| O5 | Dependency pinning, license inventory and changelog | VERIFIED_IMPLEMENTED | Two independent builds reproduced the pinned test guest. Verified vendor signatures, 267 Ubuntu package copyright records, matching signed kernel source and included notices. |
 | O6 | Dependency and security scanning | VERIFIED_IMPLEMENTED | Go vulnerability and npm audit gates executed with no findings |
 | O7 | Unified verification gates and structured report | VERIFIED_IMPLEMENTED | All 16 software checks passed together. Four host checks report BLOCKED_INFRASTRUCTURE. |
 | O8 | CI workflow | IMPLEMENTED_UNVERIFIED | Versioned CI workflow runs make verify and retains logs. Remote CI execution is unverified. |

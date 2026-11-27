@@ -88,6 +88,10 @@ def main():
             with tarfile.open(bundle / f"{BUNDLE}.tar.gz", "r:gz") as archive:
                 if archive.pax_headers.get("comment") != revision:
                     raise RuntimeError("archive provenance does not match the source")
+                for member in ("scripts/build_qualification_guest.py", "images/qualification/inputs.lock.json",
+                               "images/qualification/mke2fs.conf", "docs/deployment/QUALIFICATION_GUEST.md"):
+                    if not archive.getmember(member).isfile():
+                        raise RuntimeError(f"archive qualification input is not a file: {member}")
                 go_root = Path(run("go", "env", "GOROOT", capture_output=True).stdout.strip())
                 with archive.extractfile("bin/GO-NOTICES") as notices:
                     text = notices.read()

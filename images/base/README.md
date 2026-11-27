@@ -1,5 +1,9 @@
 # Trusted guest image inputs
 
+For dedicated test nodes, a pinned amd64 guest recipe produces the Ubuntu
+root disk, Amazon Linux microVM kernel, and signed test manifest.
+[Qualification guest](../../docs/deployment/QUALIFICATION_GUEST.md)
+
 Use an approved x86-64 Linux userland tree and trusted kernel. Populate the
 userland in a disposable image-build workspace. Include systemd, e2fsprogs
 and iproute2 if the guest will be routed. Record the package versions,

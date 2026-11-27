@@ -19,13 +19,13 @@ qualified Linux x86-64 host. Follow the [hardware requirements](docs/deployment/
 and [self-hosted walkthrough](docs/deployment/SELF_HOSTED.md).
 
 - [Runtime CLI](docs/api/RUNTIME_CLI.md), [OpenAPI](docs/api/openapi.json), and [SDKs](sdk)
-- [Installation](docs/deployment/INSTALLATION.md) and [upgrades](docs/deployment/UPGRADE.md)
+- [Installation](docs/deployment/INSTALLATION.md), [upgrades](docs/deployment/UPGRADE.md), and [dedicated KVM testing](docs/audits/NEXT_INFRASTRUCTURE_TEST_PLAN.md)
 - [Hosted control plane](docs/deployment/CONTROL_PLANE.md) and [network configuration](docs/architecture/NETWORK_IMPLEMENTATION.md)
 - [Project status](docs/PROJECT_STATUS.md), [remaining requirements](docs/MASTER_REQUIREMENTS_MATRIX.md), and [acceptance evidence](docs/TEST_EVIDENCE.md)
 
-The current release decision is **do not release**. The module path
 `make verify` runs the software checks, including the private PostgreSQL and
 simulated-backend suites. [Verification guide](docs/VERIFYING.md)
 
-`example.org/agent-runtime` remains a placeholder. The repository uses Apache-2.0
-and tracks the outstanding dependency and distribution audit. [Release readiness](docs/RELEASE_READINESS.md)
+Dev.3 is ready for dedicated-host testing. Production release remains blocked
+pending infrastructure qualification and independent release review.
+[Release readiness](docs/RELEASE_READINESS.md)

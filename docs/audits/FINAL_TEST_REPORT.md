@@ -34,6 +34,30 @@ archive verification failed because the notice test assumed a specific
 copyright spelling. The final run compares the actual Go license and patent
 files and passed.
 
+## Qualification guest builds
+
+Two full builds used e2fsprogs 1.47.0, separate staging directories, and the
+same temporary Ed25519 key. Both passed `e2fsck -f -n` and every file in the
+signed bundle matched across the builds. The builder checked the Ubuntu
+signature, 267 package versions and copyright hashes, the signed kernel
+and matching source RPM, and all three Ubuntu extended attributes. The
+runtime verifier checked the staged files and authenticated the deployment
+manifest. `debugfs` confirmed the dev.3 guest binary and enabled systemd
+unit inside the disk. The archived binary matched the one in the Debian
+package. [Build and verification procedure](../deployment/QUALIFICATION_GUEST.md)
+
+The transfer archive contains the public test key. Its private key was
+deleted after reproduction. The archive and checksum are staged under
+`.artifacts/transfer`.
+
+```text
+e2468621a02af2f49979628ff907b2e02097b8dd435f8a3dfbf6eab978edf3f8  agent-runtime-qualification-noble-20261124.tar.zst
+b0a5eac2554a0b2d2e1cd7ec78a91bfb1b3f1f1fb2b1dd2500dff41e118bde41  rootfs.ext4
+bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa  kernel
+8cf3e26025fa6969cd02cef85d407eec6dc5576271df4fae004587a4ba69732b  artifacts.json
+56796e330aae485f6139255ad1015fb05065d9f21fad564b6b7ccae9ad554af2  publisher.pem (DER public key fingerprint)
+```
+
 ## Host acceptance
 
 | Case | Result |

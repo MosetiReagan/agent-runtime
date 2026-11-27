@@ -1,0 +1,45 @@
+{
+  "image_version": "0.1.0-dev.3.noble.20261124",
+  "install_dir": "/var/lib/agent-runtime/qualification/noble-20261124",
+  "source_date_epoch": 1795478400,
+  "filesystem": {
+    "size_mib": 768,
+    "uuid": "1987bdac-13e5-52a1-912c-516ee161a449",
+    "hash_seed": "8ac9409e-238d-5f4e-a87d-76d0b14e1622",
+    "e2fsprogs": "1.47.0"
+  },
+  "ubuntu": {
+    "url": "https://cloud-images.ubuntu.com/minimal/releases/noble/release-20261124",
+    "signer": "D2EB44626FDDC30B513D5BB71A5D6C4C7DB87C81",
+    "rootfs": "ubuntu-24.04-minimal-cloudimg-amd64-root.tar.xz",
+    "package_list": "ubuntu-24.04-minimal-cloudimg-amd64-root.manifest",
+    "sha256": {
+      "SHA256SUMS": "6f34dc1924f97bc383622ae0d6aaaaa2d2e6150f39f7a3ec9452f13a42ef267d",
+      "SHA256SUMS.gpg": "c2f51154500662eba4b367d2b0c9f2aa48fee9e8cbc421b76a83bbda5a4823b2",
+      "ubuntu-24.04-minimal-cloudimg-amd64-root.tar.xz": "4c75a7a1401780a44da3c08553f14eaf234e42859356003a4dcbb3b88a85dbe7",
+      "ubuntu-24.04-minimal-cloudimg-amd64-root.manifest": "65668a8ebfaa6ea15e8310890ba97892e8115c3154a10fd1edef2e7cdb98bc72"
+    }
+  },
+  "kernel": {
+    "url": "https://cdn.amazonlinux.com/al2023/blobstore/7c4a38ca2faa3382bc7354fd5b76d06597f533e6606293aed5cc57da8b2384a1/microvm-kernel6.18-6.18.62-127.179.amzn2023.x86_64.rpm",
+    "sha256": "7c4a38ca2faa3382bc7354fd5b76d06597f533e6606293aed5cc57da8b2384a1",
+    "signer": "B21C50FA44A99720EAA72F7FE951904AD832C631",
+    "system_release_url": "https://cdn.amazonlinux.com/al2023/blobstore/2f8bedf1e779486e0753d05d55c9179e9bec3fbc5153dac9e5086f4552e3f973/system-release-2023.12.20261120-0.amzn2023.noarch.rpm",
+    "system_release_sha256": "2f8bedf1e779486e0753d05d55c9179e9bec3fbc5153dac9e5086f4552e3f973",
+    "signer_reference": "https://docs.aws.amazon.com/linux/al2023/ug/repo-metadata-signing.html",
+    "version": "6.18.62-127.179.amzn2023",
+    "module_dir": "6.18.62-127.179.amzn2023.x86_64.microvm",
+    "config_sha256": "cbbf065aa01544927591ffea82070a270ea22000f755696b90112c7bd2ecc23c",
+    "vmlinux_sha256": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+    "license": "GPLv2 and Redistributable, no modification permitted",
+    "source_rpm": "kernel6.18-6.18.62-127.179.amzn2023.src.rpm",
+    "source_url": "https://cdn.amazonlinux.com/al2023/blobstore/cbb9be49c69897a31d4ff653bf48ad68dc6a2e95df6c18c26cd92549c752c857/kernel6.18-6.18.62-127.179.amzn2023.src.rpm",
+    "source_sha256": "cbb9be49c69897a31d4ff653bf48ad68dc6a2e95df6c18c26cd92549c752c857"
+  },
+  "firecracker_url": "https://github.com/firecracker-microvm/firecracker/releases/download/v1.18.0/firecracker-v1.18.0-x86_64.tgz",
+  "runtime": {
+    "revision": "926381bc1370c58c4e146ff7c71833f9a4f3451a",
+    "version": "0.1.0-dev.3",
+    "sha256": "e918eed5aafa8d6f06d827009ceb3486cc36c1c42add15708a1aca7a0bc33693"
+  }
+}

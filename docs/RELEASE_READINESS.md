@@ -2,7 +2,8 @@
 
 **Release is blocked.** The runtime remains experimental.
 
-Dev.3 passed local software verification and scratch signed activation.
+Dev.3 passed local software verification and scratch signed activation. A
+reproducible test guest and signed test manifest are staged for qualification.
 Production approval awaits qualified-host and independent release review.
 [Release readiness report](audits/RELEASE_READINESS_REPORT.md)
 
@@ -17,7 +18,6 @@ Production approval awaits qualified-host and independent release review.
 | M6 hosted multi-tenant and multi-node operation | INCOMPLETE |
 | M7 security, stress, recovery and benchmark qualification | PENDING |
 
-Keep the Apache-2.0 dependency and license audit open for the runtime,
-Firecracker, kernel and guest images. The project still needs a supported
-dependency lock, trusted publisher keys and verified release inputs. Benchmark
-targets remain unmeasured. [Evidence](TEST_EVIDENCE.md)
+Production distribution still needs independent security and licensing
+review and trusted publisher keys. Benchmark targets remain unmeasured.
+[Evidence](TEST_EVIDENCE.md)

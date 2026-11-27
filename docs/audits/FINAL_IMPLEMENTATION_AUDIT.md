@@ -3,14 +3,16 @@
 The software audit began at `add16b3`. The tested software and local
 `0.1.0-dev.3` packages come from
 `926381bc1370c58c4e146ff7c71833f9a4f3451a`. [Initial audit](INITIAL_IMPLEMENTATION_AUDIT.md)
+The qualification follow-up adds the pinned guest builder, license inventory,
+and reproducibility evidence. [Final test report](FINAL_TEST_REPORT.md)
 
 ## Capability comparison
 
 | Status | Baseline | Final |
 |---|---:|---:|
-| VERIFIED_IMPLEMENTED | 8 | 75 |
+| VERIFIED_IMPLEMENTED | 8 | 76 |
 | IMPLEMENTED_UNVERIFIED | 64 | 29 |
-| PARTIALLY_IMPLEMENTED | 19 | 1 |
+| PARTIALLY_IMPLEMENTED | 19 | 0 |
 | NOT_IMPLEMENTED | 14 | 0 |
 | MOCK_ONLY | 0 | 0 |
 | BLOCKED_INFRASTRUCTURE | 7 | 7 |
@@ -19,9 +21,10 @@ The software audit began at `add16b3`. The tested software and local
 The denominator is 105 software capabilities, or 112 entries minus seven
 physical acceptance entries. Verified and implemented-unverified each count
 as one implemented capability. Partial, mock-only, and missing count as zero.
-The baseline was `(8 + 64) / 105 = 68.6%`. The final score is
-`(75 + 29) / 105 = 99.0%`. Direct software verification covered
-`75 / 105 = 71.4%` of the software entries. [Baseline matrix](FEATURE_COMPLETENESS_MATRIX.md) · [Final matrix](FINAL_FEATURE_COMPLETENESS_MATRIX.md)
+The baseline was `(8 + 64) / 105 = 68.6%`. For the dedicated-host
+candidate, the final score is `(76 + 29) / 105 = 100%`. Direct software
+verification covers `76 / 105 = 72.4%` of the software entries.
+[Baseline matrix](FEATURE_COMPLETENESS_MATRIX.md) · [Final matrix](FINAL_FEATURE_COMPLETENESS_MATRIX.md)
 
 ## Implementation changes
 
@@ -33,11 +36,12 @@ The baseline was `(8 + 64) / 105 = 68.6%`. The final score is
 | Hosted control plane | Tested PostgreSQL schema application, tenant roles and revocation, quota and placement, stale leases, usage replay, billing signatures, and fenced reassignment. Added bounded inventory queries and documented the node and administrator contracts. |
 | API, CLI, and SDKs | Added pagination, preserved automatic full listing in the CLI and SDKs, added stopped-checkpoint deletion, tested bounded GET retries, and exercised the developer workflow through a test-only backend. |
 | Deployment and release | Added a packaged control-plane service, runtime guest image profiles, Go redistribution notices, a CI workflow, and separate verification groups with structured logs. Built Debian, RPM, and an unsigned local archive. |
+| Qualification guest | Verified the pinned Ubuntu and Amazon Linux inputs, built and reproduced the ext4 root disk, authenticated the signed manifest, and staged the candidate for dedicated-host tests. |
 
 The release checks verified temporary-key signing and a scratch activation and
 rollback. Two dependency scans reported zero findings. Live VMM and network
-isolation remain separate from the tested software boundary. An independent
-license and provenance review for the selected guest distribution is still open.
+isolation remain separate from the tested software boundary. Independent security
+and redistribution approval, and production signing remain open release gates.
 [Limitations](FINAL_KNOWN_LIMITATIONS.md) · [Release readiness](RELEASE_READINESS_REPORT.md)
 
 ## Change inventory
@@ -46,6 +50,12 @@ The tested revision adds 34 files and modifies 44 relative to the baseline.
 The later evidence commit adds the final audit, matrix, test report, known
 limitations and release-readiness report, and updates the project status,
 tracker, changelog and historical verification index.
+
+The qualification follow-up adds `scripts/build_qualification_guest.py`,
+`images/qualification/inputs.lock.json`, and `images/qualification/mke2fs.conf`.
+It extends the ext4 integration and release archive tests and provides the
+dedicated-host installation and transfer procedure.
+[Qualification guest setup](../deployment/QUALIFICATION_GUEST.md)
 
 <details>
 <summary>Files in the tested change set</summary>

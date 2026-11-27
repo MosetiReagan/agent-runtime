@@ -87,7 +87,7 @@ def integration(report):
                required=("go", "python3"))
     report.run("postgres-migrations-hosted", ["python3", "scripts/verify_database.py"], required=("go",), timeout=200)
     report.run("guest-image-tooling", ["python3", "-m", "unittest", "discover", "-s", "tests/integration", "-p", "test_guest_image.py", "-v"],
-               required=("mkfs.ext4", "e2fsck", "debugfs"))
+               required=("mkfs.ext4", "e2fsck", "debugfs", "dumpe2fs"))
 
 
 def security(report):

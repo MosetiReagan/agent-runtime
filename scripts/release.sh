@@ -23,7 +23,7 @@ archive="$stage/$name.tar"
 git -c tar.umask=0022 archive --format=tar --output="$archive" "$revision" \
   LICENSE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md deployments configs docs images \
   control-plane/migrations scripts/{build_guest_rootfs,install,migrate,upgrade}.sh \
-  scripts/{collect_qualification,firecracker_proof,guest_vsock_echo,qualify_host,qualify_runtime,storage_probe}.py \
+  scripts/{build_qualification_guest,collect_qualification,firecracker_proof,guest_vsock_echo,qualify_host,qualify_runtime,storage_probe}.py \
   sdk/python/pyproject.toml sdk/python/agent_runtime/__init__.py
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
   --numeric-owner --mode=0755 "${binaries[@]}"

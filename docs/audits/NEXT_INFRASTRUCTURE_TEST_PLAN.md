@@ -5,21 +5,23 @@ controllers, KVM and pidfds, systemd 254 or later, and a protected local storage
 directory. Routed tests also need a supported uplink, TAP, nftables, and approved
 test endpoints. Run first without routing. [Hardware and Jailer prerequisites](../deployment/HARDWARE_REQUIREMENTS.md)
 
-## Transfer the exact revision
+## Transfer the test artifacts
 
-On the development machine, replace the destination with the operator account
-and address of the authorized KVM test host.
+The transfer directory contains the committed test harness, the dev.3 Debian
+package from `926381b`, the signed guest bundle, and their checksums. On the
+development machine, set `target` to the authorized KVM test host.
 
 ```sh
-cd /home/boxd/f
-mkdir -p .artifacts/transfer
-git bundle create .artifacts/transfer/agent-runtime.bundle main
-(cd .artifacts/transfer && sha256sum agent-runtime.bundle > SHA256SUMS)
+cd /home/boxd/f/.artifacts/transfer
+sha256sum --check --strict SHA256SUMS
 target=operator@kvm-test.example.org
-scp .artifacts/transfer/{agent-runtime.bundle,SHA256SUMS} "$target:/var/tmp/"
+scp agent-runtime.bundle 'agent-runtime_0.1.0~dev.3_amd64.deb' \
+  agent-runtime-qualification-noble-20261124.tar.zst \
+  agent-runtime-qualification-noble-20261124.tar.zst.sha256 \
+  SHA256SUMS "$target:/var/tmp/"
 ```
 
-On the test host, run with the software verification prerequisites installed.
+On the KVM test host, verify the files and clone the harness.
 
 ```sh
 cd /var/tmp
@@ -28,51 +30,39 @@ git bundle list-heads agent-runtime.bundle
 git clone --branch main /var/tmp/agent-runtime.bundle "$HOME/agent-runtime"
 cd "$HOME/agent-runtime"
 git rev-parse HEAD
-make verify
-bash scripts/package.sh deb 0.1.0-dev.3
 ```
 
-Install the package as the test-node operator. Stage the approved Firecracker and
-Jailer pair, kernel, signed image manifest and guest root disk. Set the manifest
-and a real tenant credential digest in the example host configuration. Prepare
-the guest image and enable the guest unit inside the image tree.
-[Installation](../deployment/INSTALLATION.md) · [Self-hosted configuration](../deployment/SELF_HOSTED.md) · [Image preparation](../../images/base/README.md)
-
-```sh
-sudo dpkg -i .artifacts/packages/agent-runtime_0.1.0~dev.3_amd64.deb
-sudo systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf
-sudo install -d -m 0700 /var/lib/agent-runtime
-sudo /usr/bin/agent-runtime doctor --json --storage-path /var/lib/agent-runtime
-# After the protected configuration and signed artifacts are in place:
-sudo systemctl start agent-runtime-host.service agent-runtime-api.service
-```
+Install the package and guest bundle, generate the test tenant credential,
+and start the services. [Qualification guest and host setup](../deployment/QUALIFICATION_GUEST.md)
 
 ## Execute the real-guest checks
 
-Load the qualification tenant credential into `AGENT_RUNTIME_API_KEY` using the
-operator's protected file. To add a tenant isolation case, load an independent
-tenant credential into `AGENT_RUNTIME_TEST_OTHER_KEY`. Use the operator identity
-for the KVM probe and the supervisor receipt checks. The following command
-creates and destroys disposable guests on the test node.
+Run these commands from the cloned harness in the shell that has the exported
+`AGENT_RUNTIME_API_KEY`. To add a tenant isolation case, configure a separate
+tenant and export its credential as `AGENT_RUNTIME_TEST_OTHER_KEY`. The suite
+creates and destroys its own disposable guests.
 
 ```sh
+cd "$HOME/agent-runtime"
 export RUNTIME_VERIFY_KVM=1
 export RUNTIME_VERIFY_CLI=/usr/bin/agent-runtime
 export RUNTIME_VERIFY_STORAGE=/var/lib/agent-runtime
 export RUNTIME_VERIFY_SOCKET=/run/agent-runtime/host.sock
 export RUNTIME_VERIFY_JAIL_ROOT=/var/lib/agent-runtime/jails
-export RUNTIME_VERIFY_ARGS='--iterations 2 --parallel 2 --resize-to 3'
+export RUNTIME_VERIFY_ARGS='--iterations 2 --parallel 2 --memory 512 --resize-to 3'
 sudo --preserve-env=RUNTIME_VERIFY_KVM,RUNTIME_VERIFY_CLI,RUNTIME_VERIFY_STORAGE,RUNTIME_VERIFY_SOCKET,RUNTIME_VERIFY_JAIL_ROOT,RUNTIME_VERIFY_ARGS,AGENT_RUNTIME_API_KEY,AGENT_RUNTIME_TEST_OTHER_KEY make verify-infrastructure
 ```
 
-The suite records actual boot, execution, stop, restart, filesystem restore,
-version, disk growth, cgroup identity and process recovery. Recovery signals
-only a test VMM created by that invocation, after verifying its process
+The suite records boot, execution, stop, restart, filesystem restore, disk
+growth, cgroup identity and process recovery. The first run reports the
+network case as `NOT_RUN` and exits with status 2 if the other cases pass.
+Recovery signals only a test VMM created by that invocation, after verifying its process
 identity against the protected receipt. Set `--backups` in `RUNTIME_VERIFY_ARGS`
 after configuring a test key and replica to exercise backup recovery.
 
-For the routed pass, configure allow and deny listeners on disposable endpoints
-you control. Confirm both listeners answer from an approved independent client
+For the routed run, configure the host's routed networking and allow and deny
+listeners on disposable endpoints you control. Confirm both listeners answer
+from an approved independent client
 so a dead listener cannot count as a denial. Supply their IP-literal HTTP(S)
 URLs in a JSON file with `allow` and `deny` arrays and append
 `--network-fixture /etc/agent-runtime/qualification-network.json` to

@@ -163,3 +163,17 @@ func (e *Engine) Reconcile(ctx context.Context) {
 		}
 	}
 }
+
+// WithStopped serializes disk mutations with lifecycle operations.
+func (e *Engine) WithStopped(id, tenant string, fn func(api.Machine) error) error {
+	e.mu.Lock()
+	defer e.mu.Unlock()
+	m, err := e.Store.Get(id, tenant)
+	if err != nil {
+		return err
+	}
+	if m.State != api.Stopped {
+		return errors.New("machine must be stopped")
+	}
+	return fn(m)
+}

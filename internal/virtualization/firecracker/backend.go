@@ -5,6 +5,8 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
+	"crypto/sha256"
+	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -97,12 +99,22 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 			return nil, errors.New("VMM already active")
 		}
 	}
+	digest := sha256.Sum256([]byte(m.ID))
+	identityOffset := int(binary.BigEndian.Uint16(digest[:2]))
+	uid := b.cfg.UID + identityOffset
+	gid := b.cfg.GID + identityOffset
+	for otherID := range b.instances {
+		otherDigest := sha256.Sum256([]byte(otherID))
+		if otherID != m.ID && binary.BigEndian.Uint16(otherDigest[:2]) == binary.BigEndian.Uint16(digest[:2]) {
+			return nil, errors.New("VMM identity allocation collision")
+		}
+	}
 	fc := b.manifest.Artifacts["firecracker"].Path
 	jail := filepath.Join(b.cfg.Root, filepath.Base(fc), m.ID, "root")
 	if e := os.MkdirAll(jail, 0700); e != nil {
 		return nil, e
 	}
-	if e := os.Chown(jail, b.cfg.UID, b.cfg.GID); e != nil {
+	if e := os.Chown(jail, uid, gid); e != nil {
 		return nil, e
 	}
 	kernel := filepath.Join(jail, "kernel")
@@ -125,7 +137,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		return nil, errors.New("base image exceeds requested disk quota")
 	}
 	for _, p := range []string{kernel, disk} {
-		if e = os.Chown(p, b.cfg.UID, b.cfg.GID); e != nil {
+		if e = os.Chown(p, uid, gid); e != nil {
 			return nil, e
 		}
 	}
@@ -152,7 +164,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		return nil, errors.New("offline guest credential injection failed")
 	}
 	os.Remove(filepath.Join(jail, "api.sock"))
-	args := []string{"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(b.cfg.UID), "--gid", strconv.Itoa(b.cfg.GID), "--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent, "--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000), "--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20), "--cgroup", "pids.max=128", "--resource-limit", "no-file=256", "--resource-limit", "fsize=1099511627776", "--", "--api-sock", "/api.sock"}
+	args := []string{"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid), "--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent, "--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000), "--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20), "--cgroup", "pids.max=128", "--resource-limit", "no-file=256", "--resource-limit", "fsize=1099511627776", "--", "--api-sock", "/api.sock"}
 	cmd := exec.Command(b.manifest.Artifacts["jailer"].Path, args...)
 	cmd.Stdout = io.Discard
 	cmd.Stderr = io.Discard

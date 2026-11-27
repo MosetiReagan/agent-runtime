@@ -47,21 +47,35 @@ func main() {
 	if os.MkdirAll(*root, 0700) != nil {
 		os.Exit(1)
 	}
+	guest, e := execution.NewGuest(bootstrap.Token, *root)
+	if e != nil {
+		slog.Error("open workspace", "error", e)
+		os.Exit(1)
+	}
+	defer guest.Close()
 	l, e := protocol.ListenVSock(1024)
 	if e != nil {
 		slog.Error("vsock listen failed", "error", e)
 		os.Exit(1)
 	}
-	server := &http.Server{Handler: execution.NewGuest(bootstrap.Token, *root), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	server := &http.Server{Handler: guest, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		c, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		server.Shutdown(c)
+		if err := server.Shutdown(c); err != nil {
+			_ = server.Close()
+		}
 	}()
-	if e = server.Serve(l); e != nil && e != http.ErrServerClosed {
+	e = server.Serve(l)
+	if ctx.Err() != nil {
+		<-shutdownDone
+	}
+	if e != nil && !errors.Is(e, http.ErrServerClosed) {
 		slog.Error("guest server failed", "error", e)
 		os.Exit(1)
 	}

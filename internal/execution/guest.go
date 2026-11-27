@@ -5,16 +5,12 @@ package execution
 import (
 	"bytes"
 	"context"
-	"encoding/base64"
-	"errors"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/pkg/api"
 	"example.org/agent-runtime/pkg/protocol"
-	"io"
 	"net/http"
 	"os"
 	"os/exec"
-	"path/filepath"
 	"strings"
 	"sync"
 	"syscall"
@@ -30,15 +26,21 @@ type job struct {
 }
 type Guest struct {
 	Token string
-	Root  string
+	root  *os.File
 	mu    sync.Mutex
 	jobs  map[string]*job
 	slots chan struct{}
 }
 
-func NewGuest(token, root string) *Guest {
-	return &Guest{Token: token, Root: root, jobs: map[string]*job{}, slots: make(chan struct{}, 16)}
+func NewGuest(token, root string) (*Guest, error) {
+	workspace, err := openWorkspace(root)
+	if err != nil {
+		return nil, err
+	}
+	return &Guest{Token: token, root: workspace, jobs: map[string]*job{}, slots: make(chan struct{}, 16)}, nil
 }
+
+func (g *Guest) Close() error { return g.root.Close() }
 func (g *Guest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !protocol.Authenticate(w, r, g.Token) {
 		return
@@ -200,131 +202,4 @@ func (g *Guest) execution(w http.ResponseWriter, r *http.Request) {
 	value := j.value
 	j.mu.Unlock()
 	protocol.JSON(w, 200, value)
-}
-func (g *Guest) safePath(path string) (string, error) {
-	p, e := security.GuestPath(g.Root, path)
-	if e != nil {
-		return "", e
-	}
-	relative, e := filepath.Rel(g.Root, p)
-	if e != nil {
-		return "", e
-	}
-	current := g.Root
-	for _, part := range strings.Split(relative, string(filepath.Separator)) {
-		if part == "." {
-			continue
-		}
-		current = filepath.Join(current, part)
-		info, e := os.Lstat(current)
-		if os.IsNotExist(e) {
-			continue
-		}
-		if e != nil {
-			return "", e
-		}
-		if info.Mode()&os.ModeSymlink != 0 {
-			return "", errors.New("symlink not allowed")
-		}
-	}
-	return p, nil
-}
-func (g *Guest) files(w http.ResponseWriter, r *http.Request) {
-	p, e := g.safePath(r.URL.Query().Get("path"))
-	if e != nil {
-		http.Error(w, "invalid file path", 400)
-		return
-	}
-	switch r.Method {
-	case "GET":
-		info, e := os.Stat(p)
-		if e != nil {
-			http.NotFound(w, r)
-			return
-		}
-		if info.IsDir() {
-			entries, e := os.ReadDir(p)
-			if e != nil {
-				http.Error(w, "directory read failed", 500)
-				return
-			}
-			files := []api.File{}
-			for _, entry := range entries {
-				if len(files) >= 10000 {
-					http.Error(w, "directory too large", 413)
-					return
-				}
-				i, e := entry.Info()
-				if e != nil {
-					continue
-				}
-				files = append(files, api.File{Name: entry.Name(), Size: i.Size(), Directory: i.IsDir()})
-			}
-			protocol.JSON(w, 200, map[string]any{"files": files})
-			return
-		}
-		if !info.Mode().IsRegular() || info.Size() > protocol.MaxFile {
-			http.Error(w, "file exceeds limit", 413)
-			return
-		}
-		f, e := os.Open(p)
-		if e != nil {
-			http.Error(w, "open failed", 500)
-			return
-		}
-		defer f.Close()
-		w.Header().Set("Content-Type", "application/octet-stream")
-		io.Copy(w, io.LimitReader(f, protocol.MaxFile))
-	case "POST":
-		var payload struct {
-			Content string `json:"content_base64"`
-		}
-		if protocol.Decode(w, r, &payload) != nil {
-			http.Error(w, "invalid upload", 400)
-			return
-		}
-		data, e := base64.StdEncoding.DecodeString(payload.Content)
-		if e != nil || len(data) > protocol.MaxFile {
-			http.Error(w, "upload exceeds limit", 413)
-			return
-		}
-		if e = os.MkdirAll(filepath.Dir(p), 0700); e != nil {
-			http.Error(w, "directory failed", 500)
-			return
-		}
-		f, e := os.CreateTemp(filepath.Dir(p), ".upload-")
-		if e != nil {
-			http.Error(w, "upload failed", 500)
-			return
-		}
-		defer os.Remove(f.Name())
-		_, e = f.Write(data)
-		if e == nil {
-			e = f.Sync()
-		}
-		closeErr := f.Close()
-		if e == nil {
-			e = closeErr
-		}
-		if e == nil {
-			e = os.Rename(f.Name(), p)
-		}
-		if e != nil {
-			http.Error(w, "upload failed", 500)
-			return
-		}
-		protocol.JSON(w, 201, map[string]string{"status": "written"})
-	case "DELETE":
-		if p == g.Root {
-			http.Error(w, "cannot remove root", 400)
-			return
-		}
-		if e = os.Remove(p); e != nil {
-			http.Error(w, "delete failed", 400)
-			return
-		}
-		protocol.JSON(w, 200, map[string]string{"status": "deleted"})
-	default:
-		http.Error(w, "method not allowed", 405)
-	}
 }

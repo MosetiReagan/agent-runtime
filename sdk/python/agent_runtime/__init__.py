@@ -1,20 +1,32 @@
-"""Experimental dependency-free runtime SDK; no infrastructure qualification implied."""
+"""Client for the experimental API over HTTP or a local Unix socket."""
+
 import base64
 import http.client
-import socket
 import json
 import os
+import socket
 import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
+
+_MAX_RESPONSE = 12 * 1024 * 1024
+_MAX_STREAM_LINE = _MAX_RESPONSE
+
 
 class RuntimeErrorResponse(Exception):
     def __init__(self, status, body):
         super().__init__(f"runtime HTTP {status}: {body}")
         self.status, self.body = status, body
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file, code, message, headers, target):
+        return None
+
 
 class Client:
     def __init__(self, api_key=None, base_url="unix:///run/agent-runtime/host.sock", timeout=310):
@@ -22,46 +34,102 @@ class Client:
         if not self.api_key:
             raise ValueError("api_key required")
         parsed = urllib.parse.urlparse(base_url)
-        if parsed.scheme not in ("https", "unix") and parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        if parsed.username is not None or parsed.query or parsed.fragment:
+            raise ValueError("invalid runtime endpoint")
+        if parsed.scheme == "unix":
+            if parsed.netloc or not os.path.isabs(parsed.path):
+                raise ValueError("absolute Unix socket path required")
+            self._socket_path = parsed.path
+        elif parsed.hostname and (
+            parsed.scheme == "https"
+            or (parsed.scheme == "http" and parsed.hostname in ("127.0.0.1", "localhost", "::1"))
+        ):
+            self._socket_path = None
+        else:
             raise ValueError("remote API requires HTTPS")
         self.base_url, self.timeout = base_url.rstrip("/"), timeout
         self.machines = Machines(self)
-    def request(self, method, path, payload=None, key=None, raw=False):
+        self._opener = urllib.request.build_opener(_NoRedirect())
+
+    @contextmanager
+    def _response(self, method, path, payload=None, key=None):
         headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
-        if key: headers["Idempotency-Key"] = key
+        if key:
+            headers["Idempotency-Key"] = key
         data = None if payload is None else json.dumps(payload).encode()
-        if self.base_url.startswith("unix://"):
-            sock_path = urllib.parse.urlparse(self.base_url).path
+        if self._socket_path is not None:
+            sock_path, timeout = self._socket_path, self.timeout
+
             class UnixHTTP(http.client.HTTPConnection):
                 def connect(inner):
                     inner.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                    inner.sock.settimeout(self.timeout)
+                    inner.sock.settimeout(timeout)
                     inner.sock.connect(sock_path)
+
             conn = UnixHTTP("localhost", timeout=self.timeout)
             try:
                 conn.request(method, "/v1" + path, body=data, headers=headers)
                 response = conn.getresponse()
-                body = response.read(12 * 1024 * 1024 + 1)
-                if len(body) > 12 * 1024 * 1024: raise ValueError("response exceeds SDK limit")
-                if response.status >= 400: raise RuntimeErrorResponse(response.status, body[:65536].decode(errors="replace"))
-                return body if raw else json.loads(body)
+                if not 200 <= response.status < 300:
+                    raise RuntimeErrorResponse(response.status, response.read(65536).decode(errors="replace"))
+                yield response
             finally:
                 conn.close()
+            return
         request = urllib.request.Request(self.base_url + "/v1" + path, data=data, headers=headers, method=method)
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                body = response.read(12 * 1024 * 1024 + 1)
-                if len(body) > 12 * 1024 * 1024: raise ValueError("response exceeds SDK limit")
-                return body if raw else json.loads(body)
+            response = self._opener.open(request, timeout=self.timeout)
         except urllib.error.HTTPError as error:
-            raise RuntimeErrorResponse(error.code, error.read(65536).decode(errors="replace")) from error
+            with error:
+                raise RuntimeErrorResponse(error.code, error.read(65536).decode(errors="replace")) from error
+        with response:
+            yield response
+
+    def request(self, method, path, payload=None, key=None, raw=False):
+        with self._response(method, path, payload, key) as response:
+            body = response.read(_MAX_RESPONSE + 1)
+        if len(body) > _MAX_RESPONSE:
+            raise ValueError("response exceeds SDK limit")
+        return body if raw else json.loads(body)
+
+    def _stream(self, path):
+        with self._response("GET", path) as response:
+            while True:
+                line = response.readline(_MAX_STREAM_LINE + 1)
+                if not line:
+                    raise RuntimeError("execution stream ended before an exit result")
+                if len(line) > _MAX_STREAM_LINE or not line.endswith(b"\n"):
+                    raise ValueError("oversized or incomplete execution stream event")
+                event = json.loads(line)
+                if not isinstance(event, dict) or event.get("type") not in ("output", "exit"):
+                    raise ValueError("invalid execution stream event")
+                yield event
+                if event["type"] == "exit":
+                    return
+
+
 class Machines:
-    def __init__(self, client): self.client = client
+    def __init__(self, client):
+        self.client = client
+
     def create(self, template, resources, persistence=True, idempotency_key=None):
-        value = self.client.request("POST", "/machines", {"template": template, "resources": resources, "persistence": persistence}, idempotency_key or str(uuid.uuid4()))
+        value = self.client.request(
+            "POST", "/machines", {"template": template, "resources": resources, "persistence": persistence},
+            idempotency_key or str(uuid.uuid4()),
+        )
         return Machine(self.client, value)
-    def list(self): return [Machine(self.client, v) for v in self.client.request("GET", "/machines")["machines"]]
-    def get(self, machine_id): return Machine(self.client, self.client.request("GET", "/machines/" + urllib.parse.quote(machine_id, safe="")))
+
+    def list(self):
+        return [Machine(self.client, v) for v in self.client.request("GET", "/machines")["machines"]]
+
+    def get(self, machine_id):
+        return Machine(self.client, self.client.request("GET", "/machines/" + _quote(machine_id)))
+
+
+def _quote(value):
+    return urllib.parse.quote(value, safe="")
+
+
 @dataclass
 class ExecutionResult:
     id: str
@@ -71,29 +139,91 @@ class ExecutionResult:
     exit_code: int
     truncated: bool = False
     error: str = ""
+
+
 class Machine:
-    def __init__(self, client, value): self.client, self.value, self.id = client, value, value["id"]
+    def __init__(self, client, value):
+        self.client, self.value, self.id = client, value, value["id"]
+
     @property
-    def path(self): return "/machines/" + urllib.parse.quote(self.id, safe="")
-    def stop(self): return self.client.request("POST", self.path + "/stop", {})
-    def start(self): return self.client.request("POST", self.path + "/start", {})
-    def restart(self): return self.client.request("POST", self.path + "/restart", {})
-    def destroy(self): return self.client.request("DELETE", self.path)
+    def path(self):
+        return "/machines/" + _quote(self.id)
+
+    def stop(self):
+        return self.client.request("POST", self.path + "/stop", {})
+
+    def start(self):
+        return self.client.request("POST", self.path + "/start", {})
+
+    def restart(self):
+        return self.client.request("POST", self.path + "/restart", {})
+
+    def destroy(self):
+        return self.client.request("DELETE", self.path)
+
+    def start_execution(self, command, timeout=60, env=None, working_directory=""):
+        return self.client.request("POST", self.path + "/exec", {
+            "command": command, "timeout_seconds": timeout, "env": env or {},
+            "working_directory": working_directory,
+        })
+
     def exec(self, command, timeout=60, env=None, working_directory=""):
-        value = self.client.request("POST", self.path + "/exec", {"command": command, "timeout_seconds": timeout, "env": env or {}, "working_directory": working_directory})
+        value = self.start_execution(command, timeout, env, working_directory)
         deadline = time.monotonic() + timeout + 10
         while value["state"] == "RUNNING":
-            if time.monotonic() > deadline: raise TimeoutError("execution polling deadline")
+            if time.monotonic() > deadline:
+                raise TimeoutError("execution polling deadline")
             time.sleep(0.1)
             value = self.execution(value["id"])
         return ExecutionResult(**value)
-    def execution(self, execution_id): return self.client.request("GET", self.path + "/executions/" + urllib.parse.quote(execution_id, safe=""))
-    def cancel(self, execution_id): return self.client.request("POST", self.path + "/executions/" + urllib.parse.quote(execution_id, safe="") + "/cancel", {})
+
+    def exec_stream(self, command, timeout=60, env=None, working_directory=""):
+        value = self.start_execution(command, timeout, env, working_directory)
+        yield from self.stream_execution(value["id"])
+
+    def _execution_path(self, execution_id):
+        return self.path + "/executions/" + _quote(execution_id)
+
+    def stream_execution(self, execution_id):
+        return self.client._stream(self._execution_path(execution_id) + "/stream")
+
+    def execution(self, execution_id):
+        return self.client.request("GET", self._execution_path(execution_id))
+
+    def cancel(self, execution_id):
+        return self.client.request("POST", self._execution_path(execution_id) + "/cancel", {})
+
+    def _file_path(self, path):
+        return self.path + "/files?" + urllib.parse.urlencode({"path": path})
+
     def upload(self, path, data):
-        if len(data) > 8 * 1024 * 1024: raise ValueError("upload exceeds 8 MiB")
-        return self.client.request("POST", self.path + "/files?" + urllib.parse.urlencode({"path": path}), {"content_base64": base64.b64encode(data).decode()})
-    def download(self, path): return self.client.request("GET", self.path + "/files?" + urllib.parse.urlencode({"path": path}), raw=True)
-    def delete_file(self, path): return self.client.request("DELETE", self.path + "/files?" + urllib.parse.urlencode({"path": path}))
-    def checkpoint(self): return self.client.request("POST", self.path + "/checkpoints", {})
-    def checkpoints(self): return self.client.request("GET", self.path + "/checkpoints")
-    def restore(self, checkpoint_id): return self.client.request("POST", self.path + "/checkpoints/" + urllib.parse.quote(checkpoint_id, safe="") + "/restore", {})
+        if len(data) > 8 * 1024 * 1024:
+            raise ValueError("upload exceeds 8 MiB")
+        return self.client.request("POST", self._file_path(path), {"content_base64": base64.b64encode(data).decode()})
+
+    def download(self, path):
+        return self.client.request("GET", self._file_path(path), raw=True)
+
+    def delete_file(self, path):
+        return self.client.request("DELETE", self._file_path(path))
+
+    def checkpoint(self):
+        return self.client.request("POST", self.path + "/checkpoints", {})
+
+    def checkpoints(self):
+        return self.client.request("GET", self.path + "/checkpoints")
+
+    def restore(self, checkpoint_id):
+        return self.client.request("POST", self.path + "/checkpoints/" + _quote(checkpoint_id) + "/restore", {})
+
+    def backup(self):
+        return self.client.request("POST", self.path + "/backups")
+
+    def backups(self):
+        return self.client.request("GET", self.path + "/backups")
+
+    def restore_backup(self, backup_id, source_machine=None):
+        path = self.path + "/backups/" + _quote(backup_id) + "/restore"
+        if source_machine is not None:
+            path += "?" + urllib.parse.urlencode({"source_machine": source_machine})
+        return self.client.request("POST", path)

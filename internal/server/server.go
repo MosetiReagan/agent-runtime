@@ -42,8 +42,8 @@ type bucket struct {
 }
 
 func (s *Server) tenant(r *http.Request) string {
-	raw := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if raw == "" || len(raw) > 256 {
+	raw, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || raw == "" || len(raw) > 256 {
 		return ""
 	}
 	digest := sha256.Sum256([]byte(raw))
@@ -248,6 +248,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode >= 400 {
+		s.fail(w, resp.StatusCode, guestErrorCode(resp.StatusCode), request)
+		return
+	}
 	w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
 	if strings.HasSuffix(path, "/stream") {
 		w.Header().Set("Cache-Control", "no-store")
@@ -271,6 +275,25 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	w.WriteHeader(resp.StatusCode)
 	io.Copy(w, io.LimitReader(resp.Body, protocol.MaxBody))
+}
+
+func guestErrorCode(status int) string {
+	switch status {
+	case http.StatusBadRequest:
+		return "INVALID_GUEST_REQUEST"
+	case http.StatusNotFound:
+		return "NOT_FOUND"
+	case http.StatusMethodNotAllowed:
+		return "METHOD_NOT_ALLOWED"
+	case http.StatusConflict:
+		return "GUEST_CONFLICT"
+	case http.StatusRequestEntityTooLarge:
+		return "REQUEST_TOO_LARGE"
+	case http.StatusTooManyRequests:
+		return "RATE_LIMITED"
+	default:
+		return "GUEST_ERROR"
+	}
 }
 
 func (s *Server) serveBackups(w http.ResponseWriter, r *http.Request, m api.Machine, parts []string, request string) {

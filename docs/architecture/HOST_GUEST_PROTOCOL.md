@@ -12,10 +12,14 @@ reads it before announcing readiness. Host provisioning does not parse or
 modify the guest root filesystem to deliver the token. The listener accepts
 connections from the host CID and supports connection deadlines.
 
-Guest operations: health/readiness, exec/cancel, output chunks, file upload,
-download/list/delete and graceful shutdown. Bind execution IDs to machine/tenant
-and process groups. Validate guest paths with race-resistant descriptor-relative
-resolution, reject traversal/symlink escape and limit environment/output/file size
-and concurrency. No host-control, arbitrary host paths or host network RPC exists.
+The guest supports readiness, exec, cancellation, output streaming, workspace
+file operations and shutdown. Workspace operations resolve each component from a
+directory descriptor without following symlinks. Uploads replace the destination
+only after staging and syncing the file. The host routes authenticated guest
+requests within the requesting tenant and returns structured errors.
+
+The Python client can submit with `start_execution` and read events with
+`stream_execution`, or combine the two with `exec_stream`. The stream ends
+with an exit event that reports the terminal state and exit code.
 Guest boot, transport interoperability, and credential lifecycle qualification
 remain pending.

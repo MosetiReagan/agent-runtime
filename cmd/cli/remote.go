@@ -190,6 +190,7 @@ func runRemote(args []string, out, errOut io.Writer) int {
 		scanner := bufio.NewScanner(resp.Body)
 		scanner.Buffer(make([]byte, 4096), 4<<20)
 		exit := 0
+		finished := false
 		for scanner.Scan() {
 			var event struct {
 				Type     string `json:"type"`
@@ -204,10 +205,14 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			fmt.Fprint(errOut, event.Stderr)
 			if event.Type == "exit" {
 				exit = event.ExitCode
+				finished = true
 			}
 		}
 		if e = scanner.Err(); e != nil {
 			return fail(e)
+		}
+		if !finished {
+			return fail(errors.New("execution stream ended before an exit result"))
 		}
 		if exit < 0 || exit > 255 {
 			return 1

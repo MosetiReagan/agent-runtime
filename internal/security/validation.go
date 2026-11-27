@@ -5,9 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"example.org/agent-runtime/pkg/api"
-	"path/filepath"
 	"regexp"
-	"strings"
 )
 
 var idRE = regexp.MustCompile(`^[a-z0-9][a-z0-9-]{0,63}$`)
@@ -26,15 +24,4 @@ func ValidateCreate(c api.CreateRequest) error {
 		return errors.New("resource limits out of range")
 	}
 	return nil
-}
-func GuestPath(root, path string) (string, error) {
-	if path == "" || strings.ContainsRune(path, 0) {
-		return "", errors.New("invalid path")
-	}
-	p := filepath.Join(root, filepath.Clean("/"+path))
-	rel, e := filepath.Rel(root, p)
-	if e != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", errors.New("path escapes root")
-	}
-	return p, nil
 }

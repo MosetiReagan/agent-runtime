@@ -44,3 +44,13 @@ reservations and orphan ownership remain incomplete. An installed namespace poli
 is not evidence of isolation. SDK transport and protocol code require real end-to-end
 validation. TypeScript dependency version is an unverified build-time selection and
 requires dependency/advisory audit before release.
+
+## Network/control-plane/tooling increment
+
+Routed plan application needs runtime integration, rollback, tested idempotent
+cleanup and explicit host-address policy; do not run it on production. PostgreSQL
+queries/schema are unexecuted and require transaction/concurrency/retry tests. The
+control-plane is a partial foundation, not a managed service. The psql adapter
+currently captures trusted DB output without a hard byte cap. Release/install
+scripts are experimental; no signatures, SBOM, vulnerability audit, packages or
+transactional upgrade/rollback exist. Compose tag is an unverified example.

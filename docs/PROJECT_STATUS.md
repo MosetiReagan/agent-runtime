@@ -76,3 +76,18 @@ needs durable collision-safe reservations across process restart, not only in-me
 checks. Hosted control plane, PostgreSQL adapter, monitoring, packaging/upgrades,
 backup encryption, credential expiry, orphan recovery, hardened path staging and
 release/qualification remain implementation gaps. Full master directive is not done.
+
+## Continued networking/control-plane/distribution increment
+
+Added routed namespace/NAT plans and operator-gated application, persistent slot
+reservation files, PostgreSQL schema/repository/serializable scheduling-reservation
+method, restricted control-plane daemon, authenticated Prometheus metrics, local
+installer/development archive scripts, supporting-DB Compose example and a real
+API-latency collection script. These are implementation increments, not complete
+networking, hosted service or distribution qualification.
+
+See MASTER_REQUIREMENTS_MATRIX.md for remaining source gaps. The full project is
+not complete apart from tests: runtime network integration, robust recovery, secure
+backup, hosted provisioning/RBAC/billing/admin, packages/upgrades and release supply
+chain still require implementation. No system/network/DB modifications or benchmark
+execution were performed. Compilation is recorded; tests remain deferred.

@@ -64,3 +64,10 @@ in source. See docs/api/RUNTIME_CLI.md and docs/api/openapi.json. Python support
 the local Unix API; TypeScript source is in sdk/typescript. Network policy/scaffold
 code exists but working routed guest networking is incomplete and disabled.
 These additions do not change the experimental, unqualified release decision.
+
+## Current completeness audit
+
+See docs/MASTER_REQUIREMENTS_MATRIX.md for the source-by-source gaps against the
+master directive. Recent code adds routed network planning/application, PostgreSQL
+control-plane foundations, metrics and installation/development-archive tooling.
+None changes the no-release decision. Whole-product completion is not claimed.

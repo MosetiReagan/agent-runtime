@@ -65,3 +65,17 @@ is complete. All security limitations are blockers, not infrastructure-only test
   allocator remains NOT_IMPLEMENTED.
 - Namespace/TAP/veth/policy scaffold: IMPLEMENTED, EXPERIMENTAL; routed NAT/IPAM
   and runtime integration NOT_IMPLEMENTED; connectivity BLOCKED/unverified.
+
+## Network/control-plane/tooling increment
+
+- Routed network/NAT plan generation and opt-in apply: IMPLEMENTED, EXPERIMENTAL;
+  no actual network execution, not wired to runtime backend.
+- PostgreSQL schema/repository and reservation method: IMPLEMENTED, EXPERIMENTAL;
+  database not contacted, semantics NOT TESTED.
+- Control-plane daemon/key auth/org create/list: IMPLEMENTED, EXPERIMENTAL; all
+  unimplemented hosted routes explicitly return 501 rather than fake success.
+- Authenticated Prometheus counters: IMPLEMENTED, EXPERIMENTAL; not load tested.
+- Install/development archive scripts and DB Compose example: IMPLEMENTED; not run.
+- API latency collector: IMPLEMENTED; not run, no results claimed.
+
+MASTER_REQUIREMENTS_MATRIX.md is the current source-completeness audit.

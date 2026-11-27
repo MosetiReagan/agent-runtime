@@ -21,3 +21,11 @@
 - TypeScript SDK and Python Unix-domain API transport.
 - Checkpoint lifecycle locking and per-machine derived VMM identities.
 - OpenAPI source and explicit incomplete network scaffold/policy code.
+
+### Network/control-plane/tooling source
+
+- Routed namespace/NAT plans and durable slot reservations (not runtime-integrated).
+- PostgreSQL schema/repository and serializable capacity reservation.
+- Partial restricted control-plane daemon and authenticated Prometheus counters.
+- Explicit install/development archive scripts and supporting DB Compose example.
+- Actual API-latency collector; no benchmark results.

@@ -1,0 +1,81 @@
+#!/usr/bin/env bash
+set -euo pipefail
+umask 022
+cd "$(dirname "$0")/.."
+
+format=${1:-}
+version=${2:-}
+output=${3:-.artifacts/packages}
+if [[ $# -lt 2 || $# -gt 3 || ! "$format" =~ ^(deb|rpm)$ ||
+      ! "$version" =~ ^0\.[0-9]+\.[0-9]+(-[A-Za-z0-9]+([.-][A-Za-z0-9]+)*)?$ ]]; then
+  echo 'usage: bash scripts/package.sh deb|rpm 0.MINOR.PATCH[-PRERELEASE] [OUTPUT_DIRECTORY]' >&2
+  exit 2
+fi
+
+if [[ "$format" == deb ]]; then
+  command -v dpkg-deb >/dev/null
+else
+  command -v rpmbuild >/dev/null
+fi
+export SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH:-$(git show -s --format=%ct HEAD)}
+[[ "$SOURCE_DATE_EPOCH" =~ ^[0-9]+$ ]] || exit 2
+bash scripts/build.sh "$version"
+mkdir -p "$output"
+output=$(cd "$output" && pwd -P)
+staging=$(mktemp -d "$output/.package-XXXXXX")
+trap 'rm -rf -- "$staging"' EXIT
+root="$staging/root"
+install -d "$root/usr/bin" "$root/usr/lib/agent-runtime" "$root/usr/lib/systemd/system" \
+  "$root/usr/share/doc/agent-runtime/examples" "$root/usr/share/doc/agent-runtime/migrations"
+install -m 0755 bin/agent-runtime "$root/usr/bin/agent-runtime"
+for binary in host-agent guest-agent runtime control-plane; do
+  install -m 0755 "bin/$binary" "$root/usr/lib/agent-runtime/$binary"
+done
+install -m 0644 deployments/systemd/agent-runtime-host.service "$root/usr/lib/systemd/system/"
+install -m 0644 deployments/systemd/agent-runtime-guest.service configs/*.json "$root/usr/share/doc/agent-runtime/examples/"
+install -m 0644 control-plane/migrations/*.sql "$root/usr/share/doc/agent-runtime/migrations/"
+install -m 0644 LICENSE README.md "$root/usr/share/doc/agent-runtime/"
+
+if [[ "$format" == deb ]]; then
+  deb_version=$version
+  if [[ "$version" == *-* ]]; then
+    deb_version="${version%%-*}~${version#*-}"
+  fi
+  name="agent-runtime_${deb_version}_amd64.deb"
+  install -d "$root/DEBIAN"
+  cat > "$root/DEBIAN/control" <<CONTROL
+Package: agent-runtime
+Version: $deb_version
+Architecture: amd64
+Section: admin
+Priority: optional
+Maintainer: Agent Runtime Contributors <contributors@localhost>
+Recommends: iproute2, nftables, conntrack
+Suggests: postgresql-client
+Description: Experimental Firecracker agent runtime
+ Local runtime, host and guest agents, and optional PostgreSQL control plane.
+ Firecracker, Jailer, a compatible kernel, and a trusted image are supplied by the operator.
+CONTROL
+  find "$root" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
+  package="$staging/$name"
+  dpkg-deb --build --root-owner-group --uniform-compression "$root" "$package"
+else
+  for dir in BUILD BUILDROOT RPMS SOURCES SPECS SRPMS; do
+    mkdir -p "$staging/rpm/$dir"
+  done
+  tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
+    -cf - -C "$root" usr | gzip -n > "$staging/rpm/SOURCES/agent-runtime-files.tar.gz"
+  numeric_version=${version%%-*}
+  rpm_release=1
+  if [[ "$version" == *-* ]]; then
+    rpm_release="0.${version#*-}"
+    rpm_release=${rpm_release//-/.}
+  fi
+  rpmbuild -bb --target x86_64 --define "_topdir $staging/rpm" \
+    --define "runtime_version $numeric_version" --define "runtime_release $rpm_release" \
+    deployments/packages/agent-runtime.spec
+  name="agent-runtime-$numeric_version-$rpm_release.x86_64.rpm"
+  package="$staging/rpm/RPMS/x86_64/$name"
+fi
+ln -- "$package" "$output/$name"
+printf 'Package built at %s/%s\n' "$output" "$name"

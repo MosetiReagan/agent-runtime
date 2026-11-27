@@ -1,6 +1,6 @@
 .PHONY: build test vet doctor qualify
 build:
-	go build -trimpath -o bin/agent-runtime ./cmd/cli
+	bash scripts/build.sh
 test:
 	go test -race ./...
 	python3 -m unittest discover -s tests -v

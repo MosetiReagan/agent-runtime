@@ -1,5 +1,35 @@
 # Self-hosted deployment
 
-NOT_IMPLEMENTED. Community runtime/API/SDK are not deployable yet. M0 tools
-run locally without any commercial cloud. Follow HARDWARE_REQUIREMENTS.md to
-qualify a host. Docker supporting services are not a VM isolation fallback.
+Qualify the hardware first. The host agent requires Linux x86-64, KVM, cgroup
+v2 and kernel pidfds. It starts Firecracker through the matching Jailer from the
+operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREMENTS.md)
+
+1. Build or install the runtime binaries. Prepare a trusted ext4 guest image with
+   the current guest agent, `resize2fs`, and the guest init unit. Keep Firecracker's
+   executable basename stable across updates so the Jailer can find each machine
+   directory. [Installation](INSTALLATION.md) and [base image inputs](../../images/base/README.md)
+2. Create a root-owned `/etc/agent-runtime/host.json` from the example. Configure
+   a SHA-256 digest of a high-entropy tenant API key, capacity and trusted jail
+   paths, and the manifest. Use distinct VMM UID and GID ranges reserved for this
+   daemon. [Host configuration](../../configs/host.example.json)
+3. Delegate CPU, memory and PID controllers under the configured cgroup parent.
+   The supplied Linux service uses `DelegateSubgroup=supervisor` on systemd 254+
+   and keeps the service's parent free for guest cgroups. A manually launched
+   daemon needs an operator-delegated cgroup path with the same controllers.
+4. Start the host service on the qualified node. Its API uses the private Unix
+   socket. Set `AGENT_RUNTIME_API_KEY` to the original tenant token before calling
+   the CLI. Optional routed networking and backups have separate configuration.
+   [Networking](../architecture/NETWORK_IMPLEMENTATION.md) and [Backup and restore](BACKUP_RESTORE.md)
+
+```sh
+agent-runtime machines create default 1 256 2
+agent-runtime machines list
+agent-runtime exec MACHINE_ID 'uname -m'
+agent-runtime machines stop MACHINE_ID
+agent-runtime checkpoints create MACHINE_ID
+agent-runtime machines start MACHINE_ID
+agent-runtime machines delete MACHINE_ID
+```
+
+This walkthrough awaits execution on an independent qualified host. The standalone
+runtime can operate without the managed control plane.

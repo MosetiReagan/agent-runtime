@@ -8,9 +8,8 @@ import (
 	"os"
 
 	"example.org/agent-runtime/internal/qualification"
+	"example.org/agent-runtime/pkg/api"
 )
-
-var version = "0.1.0-dev"
 
 func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
 	if len(args) > 0 {
@@ -23,7 +22,7 @@ func run(args []string, out, errOut io.Writer, collect func(string) qualificatio
 		return runArtifacts(args[1:], out, errOut)
 	}
 	if len(args) == 1 && (args[0] == "version" || args[0] == "--version") {
-		if _, err := fmt.Fprintln(out, version); err != nil {
+		if _, err := fmt.Fprintln(out, api.Version); err != nil {
 			return 1
 		}
 		return 0

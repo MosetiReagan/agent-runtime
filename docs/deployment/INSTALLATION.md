@@ -1,5 +1,27 @@
 # Installation
 
-Build only the qualification CLI with `make build` (Go 1.22+), then run
-`bin/agent-runtime doctor --json`. Python 3.10+ is required for diagnostic probes.
-No system package, privileged service, machine runtime installer or release exists.
+Build from source on Linux x86-64 using Go 1.22+.
+
+```sh
+make build
+./bin/agent-runtime version
+./bin/agent-runtime doctor --json --storage-path /approved/runtime-storage
+```
+
+An operator can copy the binaries with `bash scripts/install.sh --prefix /usr`.
+The package builders provide the same binaries, a host unit, example
+configuration, the guest unit, and the PostgreSQL migrations.
+
+```sh
+bash scripts/package.sh deb 0.1.0-dev
+bash scripts/package.sh rpm 0.1.0-dev
+```
+
+Build tools are `dpkg-deb` for Debian and `rpmbuild` for RPM. Packages appear in
+`.artifacts/packages` and require manually configured host artifacts and API
+keys before service start. Use the [self-hosted procedure](SELF_HOSTED.md) for
+the qualified node, guest image, and configuration paths.
+
+A local archive build emits the binaries, build information, an SPDX SBOM and
+a checksum manifest. Set `AGENT_RUNTIME_SIGNING_KEY` to an approved signing
+fingerprint to sign the manifest. See [versioned installation and rollback](UPGRADE.md).

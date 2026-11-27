@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"example.org/agent-runtime/internal/qualification"
+	"example.org/agent-runtime/pkg/api"
 )
 
 func neverCollect(string) qualification.Report { panic("unexpected probe") }
@@ -26,7 +27,7 @@ func TestHelp(t *testing.T) {
 }
 func TestVersion(t *testing.T) {
 	var out, err bytes.Buffer
-	if run([]string{"version"}, &out, &err, neverCollect) != 0 || out.String() != version+"\n" {
+	if run([]string{"version"}, &out, &err, neverCollect) != 0 || out.String() != api.Version+"\n" {
 		t.Fatal(out.String(), err.String())
 	}
 }

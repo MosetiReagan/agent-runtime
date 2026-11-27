@@ -1,5 +1,34 @@
-# Upgrade
+# Versioned installation and rollback
 
-NOT_IMPLEMENTED: no released binary/schema/runtime data exists. Future upgrades
-must verify backups, schema/version compatibility, image compatibility and rollback
-without data loss. No upgrade or rollback procedure has passed acceptance.
+The archive installer verifies a detached OpenPGP signature and the archive's
+SHA-256 digest. It copies the authenticated binaries into a versioned directory
+and atomically updates the `current` symlink. Keep the signing verification
+keyring in a root-owned protected directory and protect the installation prefix.
+
+```sh
+AGENT_RUNTIME_SIGNING_KEY=SIGNING_FINGERPRINT bash scripts/release.sh 0.1.0-dev
+```
+
+On the qualified installation host, supply the archive, manifest, signature
+and approved public keyring. Run the activation script as the host operator.
+
+```sh
+bash scripts/upgrade.sh install 0.1.0-dev \
+  agent-runtime-0.1.0-dev-linux-amd64.tar.gz SHA256SUMS SHA256SUMS.asc \
+  /etc/agent-runtime/trusted-signing.gpg
+```
+
+For the archive layout, set the service's `ExecStart` to
+`/opt/agent-runtime/current/bin/host-agent --config /etc/agent-runtime/host.json`.
+Keep the selected version and the previous compatible version on disk. Stop or
+drain the node according to its workload and take a verified backup before
+restarting the service after activation.
+
+```sh
+bash scripts/upgrade.sh rollback PREVIOUS_VERSION
+```
+
+The version switch changes binaries. PostgreSQL schema compatibility and disk
+format compatibility require a separate upgrade plan. The installer uses the
+existing protected configuration and data paths. Package installation, signature
+activation and recovery after interruption still need independent qualification.

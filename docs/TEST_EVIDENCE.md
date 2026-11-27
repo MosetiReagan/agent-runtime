@@ -58,3 +58,45 @@ The local `0.1.0-dev.1` archive was built from commit `1e783ea`. Runtime test
 execution remains deferred, including PostgreSQL integration, real guest
 boot, networking and backup recovery. The RPM builder was unavailable.
 Package installation, signing and signed activation remain unverified.
+
+## Local 0.1.0-dev.2 build
+
+Observed 2026-11-27 UTC. The artifacts were built from
+`92e94fdc7a31447e7d3f73470c7e9faf9d33a80b` with checksum-verified Go 1.27.4
+on Linux amd64. The Go distribution archive had SHA-256
+`7226736c2339719cda28fbf3a54d71aa63bcefe376e98cef00034268dab24840`.
+
+| Check | Result |
+|---|---|
+| `go build ./...` and `go vet ./...` | PASSED with Go 1.27.4 |
+| macOS arm64 CLI cross-build | PASSED. Output is a Mach-O arm64 executable. |
+| TypeScript 5.7.3 type check, Python and JavaScript syntax checks | PASSED during source verification. These inputs are unchanged in the build revision. |
+| `bash scripts/migrate.sh plan agent-runtime` | PASSED. Listed eight ordered migrations with SHA-256 digests. |
+| Firecracker v1.18.0 release lock | PASSED. The upstream archive matched its published checksum and the two extracted binary digests were recorded. [Release lock](../configs/firecracker.lock.json) |
+| Debian amd64 package | PASSED. Metadata reports `0.1.0~dev.2`. An independent build matched byte-for-byte. |
+| Linux amd64 archive, SPDX SBOM and build information | PASSED. `sha256sum --check --strict SHA256SUMS` verified all three files. |
+| Archive provenance and contents | PASSED. The archived Git revision matched the build revision. Five binary digests matched both the Debian package and SPDX inventory, eight migrations matched the Debian package, and the extracted CLI reported `0.1.0-dev.2`. |
+| `bash scripts/reproduce.sh 0.1.0-dev.2` | PASSED. Separate Git checkouts under umasks `022` and `077` produced byte-identical archives, SBOMs, build information and manifests. Both manifests matched the working checkout build. |
+| `govulncheck ./...` | PASSED. Scanner v1.10.0 with Go 1.27.4 and the Go vulnerability database updated 2026-11-24 15:56 UTC reported no vulnerabilities. |
+| `npm audit --package-lock-only --ignore-scripts --json` | PASSED. npm 11.19.1 reported zero vulnerabilities in the TypeScript lockfile. |
+
+The initial archive at `4677e78` reproduced between two checkouts using the same
+umask, but its digest differed from the working checkout build because 81
+archive entries inherited their checkout modes. The release script now exports
+tracked source inputs from Git and fixes the permission mode on the appended
+binaries.
+
+### Artifact SHA-256 digests
+
+```text
+ed3c72f4f4bf641e7b319a1fdf027182aedd1cbadbf2975306bb104490c827b7  agent-runtime-0.1.0-dev.2-linux-amd64.tar.gz
+4cef30c4cbd765c641c6436cb1bdce2a176d3737d0a491006ad921380ac1c4f7  agent-runtime-0.1.0-dev.2-linux-amd64.spdx.json
+9af4d5bde43f69ad09e04de14664c69bee95e4d763ac6aab4e5fe02f8ad0dcfe  agent-runtime-0.1.0-dev.2-linux-amd64.buildinfo.txt
+75c5014953c47ef2a125ddcc4aee80aa6626a363345fe64797c55cea94cea83c  agent-runtime_0.1.0~dev.2_amd64.deb
+```
+
+The artifacts are local and the archive manifest is unsigned. Runtime tests,
+PostgreSQL migration application and multi-node recovery trials remain deferred.
+KVM qualification remains blocked in the recorded environment. Package
+installation and signed activation remain unverified. The RPM build is blocked
+by the unavailable `rpmbuild`.

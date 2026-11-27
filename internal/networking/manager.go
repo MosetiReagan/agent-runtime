@@ -11,16 +11,18 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/storage"
 )
 
 // Manager owns durable network allocations within a locked supervisor root.
-// The caller serializes allocations and only cleans up after the VMM exits.
+// The caller cleans up only after the VMM exits.
 type Manager struct {
 	root   string
 	config *Config
+	mu     sync.Mutex
 }
 
 func NewManager(root string, config *Config) (*Manager, error) {
@@ -37,6 +39,8 @@ func (m *Manager) Prepare(ctx context.Context, id string, uid int) (*RoutedPlan,
 	if m.config == nil {
 		return nil, nil
 	}
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	if !security.ID(id) || uid < 1 {
 		return nil, errors.New("invalid network reservation owner")
 	}
@@ -232,6 +236,8 @@ func (r RoutedPlan) hasTable(ctx context.Context) (bool, error) {
 }
 
 func (m *Manager) Cleanup(ctx context.Context, id string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 	plan, err := m.read(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil

@@ -28,3 +28,10 @@ The daemon can resume an interrupted stop or destroy using the saved metadata.
 SUSPENDED is reserved for a separately qualified memory and device-state snapshot
 implementation. Filesystem checkpoints use stopped disks. Backend concurrency,
 real restart adoption and interrupted cleanup still need qualification.
+
+The engine serializes lifecycle and stopped-disk operations per machine. Create
+admission is coordinated at the node level. A lifecycle request can provide an
+Idempotency-Key, and hosted jobs always use their durable job ID. The active
+operation and restart phase are persisted before work, and the outcome is
+published before clearing the active pointer. The local operations endpoint
+returns recent history without key material.

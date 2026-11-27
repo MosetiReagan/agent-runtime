@@ -209,7 +209,7 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, t
 	switch {
 	case len(parts) == 3 && r.Method == http.MethodDelete:
 		action = "delete"
-	case len(parts) == 4 && r.Method == http.MethodPost && (parts[3] == "start" || parts[3] == "stop"):
+	case len(parts) == 4 && r.Method == http.MethodPost && (parts[3] == "start" || parts[3] == "stop" || parts[3] == "restart"):
 		action = parts[3]
 	}
 	if action == "" {
@@ -255,6 +255,20 @@ func (s Server) node(w http.ResponseWriter, r *http.Request, parts []string, dig
 	}
 	ctx, id := r.Context(), parts[2]
 	switch {
+	case len(parts) == 4 && parts[3] == "observations":
+		var observations []Observation
+		if protocol.Decode(w, r, &observations) != nil || !validObservations(observations) {
+			fail(w, http.StatusBadRequest, "INVALID_NODE_OBSERVATIONS")
+			return
+		}
+		ok, err := s.DB.Observe(ctx, id, digest, observations)
+		if err != nil {
+			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		} else if !ok {
+			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+		} else {
+			w.WriteHeader(http.StatusNoContent)
+		}
 	case len(parts) == 4 && parts[3] == "heartbeat":
 		authorized, err := s.DB.Heartbeat(ctx, id, digest)
 		if err != nil {

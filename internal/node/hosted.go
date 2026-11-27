@@ -113,7 +113,7 @@ func (w *hostedWorker) heartbeat(ctx context.Context) {
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
 	for ctx.Err() == nil {
-		if _, err := w.post(ctx, "/heartbeat", nil, nil); err != nil && ctx.Err() == nil {
+		if err := w.report(ctx); err != nil && ctx.Err() == nil {
 			slog.Warn("hosted node heartbeat", "error", err)
 		}
 		select {
@@ -122,6 +122,40 @@ func (w *hostedWorker) heartbeat(ctx context.Context) {
 		case <-ticker.C:
 		}
 	}
+}
+
+func (w *hostedWorker) report(ctx context.Context) error {
+	if _, err := w.post(ctx, "/heartbeat", nil, nil); err != nil {
+		return err
+	}
+	machines, err := w.engine.Store.List("")
+	if err != nil {
+		return err
+	}
+	batch := make([]controlplane.Observation, 0, 64)
+	for _, m := range machines {
+		if m.IdempotencyKey != "hosted-"+m.ID {
+			continue
+		}
+		switch m.State {
+		case api.Running, api.Stopped, api.Failed, api.Destroyed:
+			batch = append(batch, controlplane.Observation{
+				MachineID: m.ID, Generation: m.Generation, State: m.State,
+				RuntimeMilliseconds: m.RuntimeAt(time.Now().UTC()),
+			})
+		}
+		if len(batch) == cap(batch) {
+			if _, err := w.post(ctx, "/observations", batch, nil); err != nil {
+				return err
+			}
+			batch = batch[:0]
+		}
+	}
+	if len(batch) == 0 {
+		return nil
+	}
+	_, err = w.post(ctx, "/observations", batch, nil)
+	return err
 }
 
 func (w *hostedWorker) run(ctx context.Context) {
@@ -186,8 +220,8 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 	switch job.Action {
 	case "create":
 		current, err = w.engine.CreateAssigned(ctx, job.Tenant, job.MachineID, job.Request)
-	case "start", "stop", "delete":
-		current, err = w.engine.Action(ctx, job.MachineID, job.Tenant, job.Action)
+	case "start", "stop", "restart", "delete":
+		current, err = w.engine.ActionKey(ctx, job.MachineID, job.Tenant, job.Action, job.ID)
 		if job.Action == "delete" && errors.Is(err, machine.ErrNotFound) {
 			// A host writes its machine record before allocating resources.
 			current, err = api.Machine{State: api.Destroyed}, nil
@@ -198,7 +232,7 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 	result.Generation = current.Generation
 	if err == nil {
 		switch {
-		case (job.Action == "create" || job.Action == "start") && current.State == api.Running,
+		case (job.Action == "create" || job.Action == "start" || job.Action == "restart") && current.State == api.Running,
 			job.Action == "stop" && current.State == api.Stopped,
 			job.Action == "delete" && current.State == api.Destroyed:
 			result.State = current.State

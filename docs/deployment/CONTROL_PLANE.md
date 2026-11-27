@@ -1,6 +1,6 @@
 # Experimental PostgreSQL control plane
 
-Apply the two migrations in `control-plane/migrations` in order using the
+Apply the migrations in `control-plane/migrations` in order using the
 operator's protected libpq service and `ON_ERROR_STOP`. The runtime uses fixed SQL
 and quoted variables through `psql`. Keep database credentials in the libpq
 service and password files, and use a service role limited to the runtime schema.
@@ -46,7 +46,7 @@ outbound and needs HTTPS access to the control plane.
 }
 ```
 
-A tenant can create, list, inspect, start, stop and delete machines through
+A tenant can create, list, inspect, start, stop, restart and delete machines through
 `/v1/machines`. Mutation requests return the machine and use HTTP 202 when
 queued. Poll the machine for completion. A create requires an
 `Idempotency-Key`. Delete releases the placement reservation only after its
@@ -57,19 +57,25 @@ and a lost response can be retried without allocating a second machine.
 
 For hosted execution, file operations, checkpoints and backups, register the
 node gateway's HTTPS origin in the node's optional enrollment field
-\`endpoint\`. Set \`listen\`, \`tls_certificate\`, and \`tls_key\` on its unprivileged
-gateway. Provision an Ed25519 key pair and set \`relay_signing_key\` on the control
-plane and \`relay_public_key\` on the enrolled supervisor. The private signing key
+`endpoint`. Set `listen`, `tls_certificate`, and `tls_key` on its unprivileged
+gateway. Provision an Ed25519 key pair and set `relay_signing_key` on the control
+plane and `relay_public_key` on the enrolled supervisor. The private signing key
 stays with the control plane.
 
-\`\`\`sh
+```sh
 umask 077
 openssl genpkey -algorithm ED25519 -out relay-signing.pem
 openssl pkey -in relay-signing.pem -pubout -out relay-public.pem
-\`\`\`
+```
 
 The control plane authorizes each tenant before issuing a 30-second capability.
 The supervisor checks the signature, target node, method, route, query, and body
 digest and allows each capability once per supervisor lifetime. Lifecycle is
 dispatched through the job queue. Availability and security checks await the
 intended infrastructure.
+
+Nodes reconcile hosted machine state with monotonic local generations. Running
+time is accumulated in node metadata and reported as a cumulative total. The
+control plane records each new CPU and memory allocation interval once and adds
+it to the billing outbox. During an outage the node continues recording local
+state. A later report can include elapsed running time from the outage.

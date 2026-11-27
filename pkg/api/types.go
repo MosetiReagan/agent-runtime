@@ -30,18 +30,48 @@ type CreateRequest struct {
 	Persistence bool      `json:"persistence"`
 }
 type Machine struct {
-	ID             string    `json:"id"`
-	Tenant         string    `json:"tenant"`
-	Template       string    `json:"template"`
-	Resources      Resources `json:"resources"`
-	Persistence    bool      `json:"persistence"`
-	State          State     `json:"state"`
-	Generation     uint64    `json:"generation"`
-	CreatedAt      time.Time `json:"created_at"`
-	UpdatedAt      time.Time `json:"updated_at"`
-	LastError      string    `json:"last_error,omitempty"`
-	IdempotencyKey string    `json:"idempotency_key,omitempty"`
-	RequestDigest  string    `json:"request_digest,omitempty"`
+	ID                  string     `json:"id"`
+	Tenant              string     `json:"tenant"`
+	Template            string     `json:"template"`
+	Resources           Resources  `json:"resources"`
+	Persistence         bool       `json:"persistence"`
+	State               State      `json:"state"`
+	Generation          uint64     `json:"generation"`
+	CreatedAt           time.Time  `json:"created_at"`
+	UpdatedAt           time.Time  `json:"updated_at"`
+	LastError           string     `json:"last_error,omitempty"`
+	IdempotencyKey      string     `json:"idempotency_key,omitempty"`
+	RequestDigest       string     `json:"request_digest,omitempty"`
+	ActiveOperation     *Operation `json:"active_operation,omitempty"`
+	RunStartedAt        *time.Time `json:"run_started_at,omitempty"`
+	RuntimeMilliseconds int64      `json:"runtime_milliseconds,omitempty"`
+}
+
+func (m Machine) RuntimeAt(now time.Time) int64 {
+	if m.State != Running {
+		return m.RuntimeMilliseconds
+	}
+	start := m.UpdatedAt
+	if m.RunStartedAt != nil {
+		start = *m.RunStartedAt
+	}
+	return m.RuntimeMilliseconds + max(int64(0), now.Sub(start).Milliseconds())
+}
+
+func (m Machine) Public() Machine {
+	m.IdempotencyKey, m.RequestDigest = "", ""
+	m.ActiveOperation = nil
+	return m
+}
+
+type Operation struct {
+	ID        string    `json:"id"`
+	KeyHash   string    `json:"key_hash,omitempty"`
+	Action    string    `json:"action"`
+	Phase     string    `json:"phase,omitempty"`
+	Status    string    `json:"status"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
 }
 type Error struct {
 	Code      string `json:"code"`

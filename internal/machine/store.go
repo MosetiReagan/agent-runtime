@@ -15,6 +15,16 @@ import (
 
 var ErrNotFound = errors.New("machine not found")
 
+type Repository interface {
+	Get(id, tenant string) (api.Machine, error)
+	List(tenant string) ([]api.Machine, error)
+	Save(api.Machine) error
+	Operation(id, keyHash string) (api.Operation, error)
+	SaveOperation(id string, operation api.Operation) error
+	Operations(id string, limit int) ([]api.Operation, error)
+	Close() error
+}
+
 type Store struct {
 	mu   sync.Mutex
 	root string

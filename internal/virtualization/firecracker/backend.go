@@ -23,6 +23,7 @@ import (
 	"example.org/agent-runtime/internal/networking"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/storage"
+	"example.org/agent-runtime/internal/syncutil"
 	"example.org/agent-runtime/pkg/api"
 	"example.org/agent-runtime/pkg/protocol"
 )
@@ -36,14 +37,16 @@ type Config struct {
 	Network      *networking.Config `json:"network,omitempty"`
 }
 type Backend struct {
-	cfg      Config
-	manifest artifacts.Manifest
-	stateDir string
-	bootID   string
-	lock     *os.File
-	network  *networking.Manager
-	mu       sync.Mutex
-	guests   map[string]*protocol.Client
+	cfg        Config
+	manifest   artifacts.Manifest
+	stateDir   string
+	bootID     string
+	lock       *os.File
+	network    *networking.Manager
+	operations syncutil.Keyed
+	guestsMu   sync.RWMutex
+	identityMu sync.Mutex
+	guests     map[string]*protocol.Client
 }
 
 func validBinary(name string) bool {
@@ -128,8 +131,11 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if !security.ID(m.ID) {
 		return nil, errors.New("invalid machine ID")
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	release, err := b.operations.Lock(ctx, m.ID)
+	if err != nil {
+		return nil, err
+	}
+	defer release()
 	r, err := b.readReceipt(m.ID)
 	if errors.Is(err, os.ErrNotExist) {
 		if err = b.checkLegacyJail(m.ID); err != nil {
@@ -322,7 +328,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e = b.saveReceipt(m.ID, r); e != nil {
 		return nil, e
 	}
-	b.guests[m.ID] = guest
+	b.setGuest(m.ID, guest)
 	return guest, nil
 }
 
@@ -370,8 +376,11 @@ func (b *Backend) Stop(ctx context.Context, id string) error {
 	if !security.ID(id) {
 		return errors.New("invalid machine ID")
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	release, err := b.operations.Lock(ctx, id)
+	if err != nil {
+		return err
+	}
+	defer release()
 	return b.stopLocked(ctx, id)
 }
 
@@ -394,10 +403,7 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(id, r)); err != nil {
 		return err
 	}
-	if guest := b.guests[id]; guest != nil {
-		guest.HTTP.CloseIdleConnections()
-		delete(b.guests, id)
-	}
+	b.setGuest(id, nil)
 	jail := b.jailAt(id, r.JailBase)
 	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, "dev", "run", "sys", "old_root"} {
 		if err := os.RemoveAll(filepath.Join(jail, name)); err != nil {
@@ -457,8 +463,11 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 	if !security.ID(id) {
 		return false, errors.New("invalid machine ID")
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	release, err := b.operations.Lock(ctx, id)
+	if err != nil {
+		return false, err
+	}
+	defer release()
 	r, err := b.readReceipt(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return false, b.checkLegacyJail(id)
@@ -471,7 +480,7 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 		return false, err
 	}
 	defer fd.Close()
-	if b.guests[id] != nil {
+	if b.Guest(id) != nil {
 		return true, nil
 	}
 	guest := protocol.NewClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token)
@@ -481,7 +490,7 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 		guest.HTTP.CloseIdleConnections()
 		return false, fmt.Errorf("recover authenticated guest: %w", err)
 	}
-	b.guests[id] = guest
+	b.setGuest(id, guest)
 	return true, nil
 }
 
@@ -499,16 +508,32 @@ func guestReady(ctx context.Context, guest *protocol.Client) error {
 }
 
 func (b *Backend) Guest(id string) *protocol.Client {
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	b.guestsMu.RLock()
+	defer b.guestsMu.RUnlock()
 	return b.guests[id]
+}
+
+func (b *Backend) setGuest(id string, client *protocol.Client) {
+	b.guestsMu.Lock()
+	defer b.guestsMu.Unlock()
+	if previous := b.guests[id]; previous != nil {
+		previous.HTTP.CloseIdleConnections()
+	}
+	if client == nil {
+		delete(b.guests, id)
+	} else {
+		b.guests[id] = client
+	}
 }
 func (b *Backend) Destroy(ctx context.Context, id string) error {
 	if !security.ID(id) {
 		return errors.New("invalid ID")
 	}
-	b.mu.Lock()
-	defer b.mu.Unlock()
+	release, err := b.operations.Lock(ctx, id)
+	if err != nil {
+		return err
+	}
+	defer release()
 	if err := b.stopLocked(ctx, id); err != nil {
 		return err
 	}

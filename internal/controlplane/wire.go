@@ -21,6 +21,13 @@ type JobResult struct {
 	Generation uint64    `json:"generation"`
 }
 
+type Observation struct {
+	MachineID           string    `json:"machine_id"`
+	Generation          uint64    `json:"generation"`
+	State               api.State `json:"state"`
+	RuntimeMilliseconds int64     `json:"runtime_milliseconds"`
+}
+
 type placement struct {
 	Result  string          `json:"result"`
 	Machine json.RawMessage `json:"machine"`

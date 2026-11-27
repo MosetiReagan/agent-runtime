@@ -134,6 +134,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.fail(w, 500, "STORE_ERROR", request)
 				return
 			}
+			for i := range list {
+				list[i] = list[i].Public()
+			}
 			protocol.JSON(w, 200, map[string]any{"machines": list})
 		case "POST":
 			var req api.CreateRequest
@@ -146,7 +149,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.fail(w, 409, "PROVISIONING_FAILED", request)
 				return
 			}
-			protocol.JSON(w, 201, m)
+			protocol.JSON(w, 201, m.Public())
 		default:
 			s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
 		}
@@ -169,31 +172,45 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if len(parts) == 3 {
 		switch r.Method {
 		case "GET":
-			protocol.JSON(w, 200, m)
+			protocol.JSON(w, 200, m.Public())
 		case "DELETE":
-			m, e = s.Engine.Action(r.Context(), id, tenant, "delete")
+			m, e = s.Engine.ActionKey(r.Context(), id, tenant, "delete", r.Header.Get("Idempotency-Key"))
 			if e != nil {
 				s.fail(w, 409, "DELETE_FAILED", request)
 				return
 			}
-			protocol.JSON(w, 200, m)
+			protocol.JSON(w, 200, m.Public())
 		default:
 			s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
 		}
 		return
 	}
 	action := parts[3]
+	if len(parts) == 4 && action == "operations" && r.Method == http.MethodGet {
+		history, err := s.Engine.Store.Operations(id, 100)
+		if err != nil {
+			s.fail(w, http.StatusInternalServerError, "STORE_ERROR", request)
+			return
+		}
+		if m.ActiveOperation != nil {
+			active := *m.ActiveOperation
+			active.KeyHash = ""
+			history = append([]api.Operation{active}, history...)
+		}
+		protocol.JSON(w, http.StatusOK, map[string]any{"operations": history})
+		return
+	}
 	if action == "backups" {
 		s.serveBackups(w, r, m, parts[4:], request)
 		return
 	}
 	if len(parts) == 4 && r.Method == "POST" && (action == "start" || action == "stop" || action == "restart") {
-		m, e = s.Engine.Action(r.Context(), id, tenant, action)
+		m, e = s.Engine.ActionKey(r.Context(), id, tenant, action, r.Header.Get("Idempotency-Key"))
 		if e != nil {
 			s.fail(w, 409, "LIFECYCLE_FAILED", request)
 			return
 		}
-		protocol.JSON(w, 200, m)
+		protocol.JSON(w, 200, m.Public())
 		return
 	}
 	if action == "checkpoints" {
@@ -212,7 +229,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		if len(parts) == 4 && r.Method == "POST" {
 			var value api.Checkpoint
-			e := s.Engine.WithStopped(id, tenant, func(current api.Machine) error {
+			e := s.Engine.WithStopped(r.Context(), id, tenant, func(current api.Machine) error {
 				var err error
 				value, err = s.Checkpoints.Create(r.Context(), current, s.Disk(id))
 				return err
@@ -225,7 +242,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(parts) == 6 && parts[5] == "restore" && r.Method == "POST" {
-			if e = s.Engine.WithStopped(id, tenant, func(current api.Machine) error {
+			if e = s.Engine.WithStopped(r.Context(), id, tenant, func(current api.Machine) error {
 				return s.Checkpoints.Restore(r.Context(), current, parts[4], s.Disk(id))
 			}); e != nil {
 				s.fail(w, 409, "RESTORE_FAILED", request)
@@ -326,7 +343,7 @@ func (s *Server) serveBackups(w http.ResponseWriter, r *http.Request, m api.Mach
 		protocol.JSON(w, http.StatusOK, map[string]any{"backups": backups})
 	case len(parts) == 0 && r.Method == http.MethodPost:
 		var backup api.Backup
-		err := s.Engine.WithStopped(m.ID, m.Tenant, func(current api.Machine) error {
+		err := s.Engine.WithStopped(r.Context(), m.ID, m.Tenant, func(current api.Machine) error {
 			var err error
 			backup, err = s.Backups.Create(r.Context(), current, s.Disk(current.ID))
 			return err
@@ -345,7 +362,7 @@ func (s *Server) serveBackups(w http.ResponseWriter, r *http.Request, m api.Mach
 			s.fail(w, http.StatusBadRequest, "INVALID_REQUEST", request)
 			return
 		}
-		err := s.Engine.WithStopped(m.ID, m.Tenant, func(current api.Machine) error {
+		err := s.Engine.WithStopped(r.Context(), m.ID, m.Tenant, func(current api.Machine) error {
 			return s.Backups.Restore(r.Context(), current, source, parts[0], s.Disk(current.ID))
 		})
 		if err != nil {

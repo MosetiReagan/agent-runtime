@@ -122,6 +122,8 @@ func (b *Backend) saveReceipt(id string, r receipt) error {
 }
 
 func (b *Backend) reserveIdentity(id string) (receipt, error) {
+	b.identityMu.Lock()
+	defer b.identityMu.Unlock()
 	entries, err := os.ReadDir(b.stateDir)
 	if err != nil {
 		return receipt{}, err
@@ -136,6 +138,9 @@ func (b *Backend) reserveIdentity(id string) (receipt, error) {
 			return receipt{}, errors.New("invalid identity reservation entry")
 		}
 		r, err := b.readReceipt(owner)
+		if errors.Is(err, os.ErrNotExist) {
+			continue
+		}
 		if err != nil {
 			return receipt{}, err
 		}

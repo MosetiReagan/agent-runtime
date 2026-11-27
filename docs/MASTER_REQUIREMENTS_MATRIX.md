@@ -1,25 +1,20 @@
-# Master directive implementation matrix
+# Master requirements matrix
 
-This is a source audit, not release acceptance. No milestone is marked complete.
-Compilation is separate from tests; real KVM/network enforcement remains unverified.
+The source below is experimental. The qualified-host acceptance gates remain open.
 
-| Area | Implemented source | Remaining implementation (not just infra tests) |
+| Area | Implemented source | Remaining source work |
 |---|---|---|
-| Host qualification | Go doctor and actual host audit | supported release/advisory/provenance lock |
-| Runtime lifecycle | local engine, transitions, admission/idempotency | robust orphan adoption, per-machine locks, full durable operations |
-| Firecracker/Jailer | launch/configure/readiness/stop/destroy | durable identity reservations, namespace integration, cgroup cleanup, restart adoption |
-| Guest agent | vsock RPC, exec/cancel/streams/files | proven AF_VSOCK descriptor handling, race-resistant paths, credential expiry, graceful shutdown |
-| Persistence | atomic local metadata, disk copies/checkpoint digest restore | PostgreSQL runtime adapter, CoW integration, disk resize/quotas, encrypted backups/retention, atomic metadata |
-| Networking | policy/namespace scaffold, routed/NAT plan and opt-in apply | runtime NIC/IPAM lifecycle wiring, guest config, rollback/idempotent cleanup, host-address checks |
-| Security | local key hashes, tenant scoping, limits, Jailer configuration | narrow unprivileged API/helper split, durable audit, image signatures, dependency review |
-| REST/CLI/OpenAPI | source for machine operations/streams/files/checkpoints | contract coverage, consistent guest error envelopes, robust retry semantics |
-| SDKs | Python and TypeScript source | TypeScript build and end-to-end qualification, complete streaming Python interface |
-| Observability | structured logs, authenticated Prometheus counters | OpenTelemetry spans/export, lifecycle/resource/usage metrics |
-| PostgreSQL control plane | schema, repository, key auth/org create/list, transactional reservation | node enrollment/heartbeats integration, durable provisioning dispatch/reconciliation, complete RBAC/user/key/quota APIs |
-| Hosted cloud | usage/billing/image schema | metering, billing delivery/provider, hosted storage/image distribution, admin UI, multi-node failover |
-| Distribution | systemd examples, build/install/development archive scripts | deb/rpm packages, secure transactional upgrades/rollback, signed reproducible artifacts/SBOM |
-| QA/benchmark | early local tests and API latency collector | runtime unit/integration/security/recovery/stress suites, all real-machine benchmarks |
-
-The requirement that the entire product be complete except infrastructure tests
-is NOT satisfied. These source gaps must be implemented before that claim is true.
-No placeholders/501 responses are counted as working hosted capabilities.
+| Host qualification | Go doctor and actual host audit | Supported release, advisory and provenance lock |
+| Runtime lifecycle | Local metadata, state transitions, idempotent creation, live process recovery, stop and destroy reconciliation | Per-machine operation concurrency and richer durable operation history |
+| Firecracker and Jailer | Durable VMM identities, namespace attachment, cgroup verification and cleanup, read-only guest bootstrap | Broader recovery across unsupported legacy jails, production supervision qualification tooling |
+| Guest agent | Authenticated vsock, command execution, cancellation, streaming, descriptor-relative files and graceful shutdown | Live credential expiry and rotation, configurable workload identity and completed execution retention |
+| Persistence | Fixed-size reflink or sparse disks, stopped checkpoint restore, encrypted backups and retention | Runtime PostgreSQL metadata adapter, live disk resize, physical storage quotas, backup key rotation and managed replication |
+| Networking | Routed IPv4 and NAT, deny-by-default firewall, guest configuration, rollback and address release | Port exposure, bandwidth controls, policy event collection and stronger multi-allocator IPAM |
+| Security | Tenant scoping, key authentication, request limits, Jailer and hosted lifecycle audit | Unprivileged API and privileged helper split, local audit trail, signed image provenance and dependency review |
+| REST and CLI | Local lifecycle, exec, file APIs, streaming, checkpoints and backups | Full response-contract coverage, lifecycle operation idempotency and durable error reporting |
+| SDKs | Python and TypeScript source, Unix transport for Python, execution streaming | End-to-end qualification and API surface parity |
+| Observability | Structured logs and authenticated Prometheus request metrics | OpenTelemetry spans and export, lifecycle, resource and usage instrumentation |
+| PostgreSQL control plane | Enrollment, heartbeats, organization quotas, tenant key management, placement and leased lifecycle jobs | Hosted guest API routing, restart, state drift reconciliation and user and role management |
+| Hosted services | Usage, billing and image schema | Usage metering, billing provider, hosted images and storage, admin UI and multi-node failover |
+| Distribution | Installation tooling, Debian and RPM recipes, SPDX SBOM, optional manifest signing and binary rollback | Signed release inputs, reproducibility proof, dependency audit and coordinated database upgrades |
+| QA and benchmarks | Early qualification tests, proof tools and API latency collection | Full runtime, recovery, security and stress coverage, real-machine benchmarks and release evidence |

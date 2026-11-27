@@ -1,93 +1,37 @@
 # Project status
 
-Milestone 0: **INCOMPLETE; infrastructure acceptance BLOCKED**. No milestone is
-complete. No runtime release exists. Host classification: **UNSUPPORTED**.
+The runtime remains experimental. The current development host could not open
+KVM for guest provisioning, so Milestone 0 acceptance remains **BLOCKED**.
+Every later milestone still needs acceptance evidence.
+[Host audit](architecture/INITIAL_ENVIRONMENT_AUDIT.md)
 
-Implemented: Go doctor CLI, actual host audit, opt-in Firecracker/vsock proof tool,
-trusted guest echo diagnostic, scratch storage feasibility, local tests and design
-documents. Actual tests/results are in TEST_EVIDENCE.md; raw evidence is retained.
-No host service, firewall, routes, kernel modules or device permissions were changed.
+## Self-hosted runtime
 
-Incomplete: actual jailed guest boot/transport, trusted reproducible images, guest
-network/storage feasibility. No M1 runtime/backend/agents or later milestone code
-is claimed. No security or performance acceptance has passed through mocks.
+- Firecracker startup uses a read-only bootstrap drive, authenticated vsock and
+  per-machine UID/GID reservations. The supervisor records process identity
+  before launch, checks cgroup placement, and clears devices, networking and
+  empty cgroups after exit.
+- The optional routed IPv4 profile configures a guest interface and restricts
+  forwarding and egress through nftables. The default profile attaches no NIC.
+- Guest disks use reflinks or sparse copying and have a bounded virtual size.
+  Stopped guests can use integrity-checked checkpoints or encrypted backups
+  with expiry and same-tenant restore.
+- The local CLI and SDKs cover machine lifecycle and execution. Guest file APIs
+  use workspace-relative descriptors. The Python and TypeScript clients have
+  source for streaming execution.
 
-Next: fix any recorded local test failures; obtain a KVM-capable individually
-qualified host; verify/pin supported matching Firecracker/Jailer and trusted images;
-run actual jailed boot/vsock proof, approved guest network tests and guest disk
-persistence checks. Only then close M0 and proceed to M1.
+## Hosted control plane
 
-## Latest code increment — tests deferred
+PostgreSQL stores tenant quotas, hashed API keys, node enrollments, placement and
+lifecycle jobs. Enrolled nodes claim leases over HTTPS and report the outcome of
+create, start, stop and delete. Hosted guest API routing, user and role management,
+metering, billing, storage, image distribution and failover still require source
+work. [Hosted deployment](deployment/CONTROL_PLANE.md)
 
-Implemented experimental local artifact manifest validation/content hashing,
-`artifacts verify`, private evidence collection and mount-free diagnostic ext4
-rootfs population from a trusted userland. Authored artifact/parser/CLI tests.
-The user requested coding now and test execution later. No build, vet, test suite
-or infrastructure probe was run for this new code. Only formatting/static source
-review and Git whitespace checks were performed. Previous passing results apply
-to the earlier revision only. Runtime remains M0; no M1 gate is bypassed.
+## Distribution and acceptance
 
-The earlier unsupported upstream version/support claim has been withdrawn. No
-Firecracker release has been independently selected/pinned or qualified yet.
-
-## Runtime source implementation increment
-
-The user authorized implementation to continue despite blocked infrastructure.
-Added a first runtime vertical slice: typed machine API, atomic single-node file
-metadata with process lock, lifecycle/admission/idempotency, jailed Firecracker
-launcher, authenticated guest HTTP over vsock, bounded guest command execution
-and files, stopped-filesystem checkpoint copies, API authorization/rate limiting,
-Python SDK, guest/host daemon entrypoints, systemd examples and build script.
-This is source implementation, not completed product or verified acceptance.
-
-Outstanding source gaps: PostgreSQL metadata/control plane, hosted organizations
-/users/registration/scheduling/billing/admin, safe orphan adoption and cgroup
-cleanup, per-machine VMM identities, graceful guest shutdown, actual disk resize/
-quota allocation, encrypted/atomic checkpoint metadata and backup/retention, TAP/
-netns/nftables policies, streaming output, complete CLI/OpenAPI/TypeScript SDK,
-packages/install/upgrade/rollback, instrumentation, signed releases/SBOM/scanning,
-recovery/stress/security tests and benchmark runner. No network device is attached
-by this backend, so the current source provides no authorized network access.
-
-Important limitations: the initial version shared a configured VMM UID/GID; the later increment derives
-per-machine identities but lacks durable collision reservations. Do not run untrusted
-multi-tenant workloads. API and privileged launch currently share a local process;
-only a 0600 Unix socket is exposed. Existing metadata is fail-closed after host
-process restart; live VMM adoption and cleanup remain incomplete. File paths are
-checked for symlinks but are not race-resistant against concurrent malicious guest
-mutation. Credentials are per boot, without automatic expiry/rotation during boot.
-Checkpoint operations are not serialized with lifecycle actions and need locking.
-
-Build checks may be run to find compilation errors; test suite and real hardware
-validation remain deferred. This increment supersedes earlier NOT_IMPLEMENTED
-labels only for source modules listed here, not their acceptance or security.
-
-## Continued interface and safety implementation
-
-Added runtime CLI machine/exec/files/checkpoint/node commands, live bounded-output
-NDJSON execution streaming, transparent API stream forwarding, local node discovery,
-TypeScript SDK source, Python Unix-socket transport, per-machine derived VMM UID/GID
-with in-process collision detection, and checkpoint/lifecycle serialization.
-Added OpenAPI source and validated network policy/scaffold code.
-
-Compilation is checked separately; no tests or infrastructure acceptance run.
-Networking is still incomplete and not connected to runtime. Identity allocation
-needs durable collision-safe reservations across process restart, not only in-memory
-checks. Hosted control plane, PostgreSQL adapter, monitoring, packaging/upgrades,
-backup encryption, credential expiry, orphan recovery, hardened path staging and
-release/qualification remain implementation gaps. Full master directive is not done.
-
-## Continued networking/control-plane/distribution increment
-
-Added routed namespace/NAT plans and operator-gated application, persistent slot
-reservation files, PostgreSQL schema/repository/serializable scheduling-reservation
-method, restricted control-plane daemon, authenticated Prometheus metrics, local
-installer/development archive scripts, supporting-DB Compose example and a real
-API-latency collection script. These are implementation increments, not complete
-networking, hosted service or distribution qualification.
-
-See MASTER_REQUIREMENTS_MATRIX.md for remaining source gaps. The full project is
-not complete apart from tests: runtime network integration, robust recovery, secure
-backup, hosted provisioning/RBAC/billing/admin, packages/upgrades and release supply
-chain still require implementation. No system/network/DB modifications or benchmark
-execution were performed. Compilation is recorded; tests remain deferred.
+The repository includes Debian and RPM package builders, local versioned archives
+with an SPDX SBOM, optional manifest signing and a signature-verifying binary
+switch. Runtime test execution was deferred at the user's request. Keep release
+acceptance open until the build inputs and behavior are qualified on the intended
+infrastructure. [Evidence](TEST_EVIDENCE.md) and [remaining source work](MASTER_REQUIREMENTS_MATRIX.md)

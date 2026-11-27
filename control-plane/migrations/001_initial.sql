@@ -1,0 +1,17 @@
+-- Experimental control-plane schema. Apply transactionally with psql ON_ERROR_STOP.
+BEGIN;
+CREATE TABLE IF NOT EXISTS schema_migrations(version bigint PRIMARY KEY, applied_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS organizations(id text PRIMARY KEY, name text NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS users(id text PRIMARY KEY, subject text UNIQUE NOT NULL, created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS memberships(organization_id text NOT NULL REFERENCES organizations(id),user_id text NOT NULL REFERENCES users(id),role text NOT NULL CHECK(role IN ('owner','admin','member')),PRIMARY KEY(organization_id,user_id));
+CREATE TABLE IF NOT EXISTS api_keys(id text PRIMARY KEY,organization_id text NOT NULL REFERENCES organizations(id),sha256 char(64) UNIQUE NOT NULL,expires_at timestamptz NOT NULL,revoked_at timestamptz,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS nodes(id text PRIMARY KEY,endpoint text NOT NULL,token_reference text NOT NULL,total_cpu integer NOT NULL CHECK(total_cpu>0),total_memory_mb bigint NOT NULL CHECK(total_memory_mb>0),reserved_cpu integer NOT NULL DEFAULT 0 CHECK(reserved_cpu>=0),reserved_memory_mb bigint NOT NULL DEFAULT 0 CHECK(reserved_memory_mb>=0),last_heartbeat timestamptz NOT NULL DEFAULT now(),enabled boolean NOT NULL DEFAULT false);
+CREATE TABLE IF NOT EXISTS quotas(organization_id text PRIMARY KEY REFERENCES organizations(id),max_cpu integer NOT NULL CHECK(max_cpu>=0),max_memory_mb bigint NOT NULL CHECK(max_memory_mb>=0),max_machines integer NOT NULL CHECK(max_machines>=0));
+CREATE TABLE IF NOT EXISTS machines(id text PRIMARY KEY,organization_id text NOT NULL REFERENCES organizations(id),node_id text REFERENCES nodes(id),state text NOT NULL,generation bigint NOT NULL DEFAULT 1,resources jsonb NOT NULL,metadata jsonb NOT NULL DEFAULT '{}',idempotency_key text NOT NULL,request_digest char(64) NOT NULL,created_at timestamptz NOT NULL DEFAULT now(),updated_at timestamptz NOT NULL DEFAULT now(),UNIQUE(organization_id,idempotency_key));
+CREATE INDEX IF NOT EXISTS machines_organization_state ON machines(organization_id,state);
+CREATE TABLE IF NOT EXISTS audit_events(sequence bigserial PRIMARY KEY,organization_id text REFERENCES organizations(id),actor_id text NOT NULL,action text NOT NULL,resource_id text,request_id text NOT NULL,details jsonb NOT NULL DEFAULT '{}',created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS usage_records(id bigserial PRIMARY KEY,organization_id text NOT NULL REFERENCES organizations(id),machine_id text NOT NULL REFERENCES machines(id),period_start timestamptz NOT NULL,period_end timestamptz NOT NULL,cpu_milliseconds bigint NOT NULL CHECK(cpu_milliseconds>=0),memory_mb_milliseconds bigint NOT NULL CHECK(memory_mb_milliseconds>=0),UNIQUE(machine_id,period_start,period_end),CHECK(period_end>period_start));
+CREATE TABLE IF NOT EXISTS images(id text PRIMARY KEY,organization_id text REFERENCES organizations(id),digest char(64) NOT NULL,source text NOT NULL,version text NOT NULL,signature_reference text NOT NULL,created_at timestamptz NOT NULL DEFAULT now());
+CREATE TABLE IF NOT EXISTS billing_outbox(id bigserial PRIMARY KEY,organization_id text NOT NULL REFERENCES organizations(id),usage_record_id bigint NOT NULL UNIQUE REFERENCES usage_records(id),payload jsonb NOT NULL,delivered_at timestamptz,attempts integer NOT NULL DEFAULT 0);
+INSERT INTO schema_migrations(version) VALUES(1) ON CONFLICT DO NOTHING;
+COMMIT;

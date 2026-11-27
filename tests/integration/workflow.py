@@ -1,0 +1,84 @@
+"""Run the SDK and CLI against the private simulated-backend fixture."""
+
+import json
+import os
+import subprocess
+import sys
+
+from agent_runtime import Client, RuntimeErrorResponse
+
+
+def cli(*args):
+    return json.loads(subprocess.check_output([sys.argv[1], *args], timeout=10))
+
+
+def expect_http(status, operation):
+    try:
+        operation()
+    except RuntimeErrorResponse as error:
+        assert error.status == status, error
+        assert error.request_id, error
+    else:
+        raise AssertionError(f"expected HTTP {status}")
+
+
+def main():
+    endpoint = os.environ["AGENT_RUNTIME_URL"]
+    client = Client(base_url=endpoint, timeout=10)
+    second_tenant = Client(os.environ["AGENT_RUNTIME_TEST_OTHER_KEY"], endpoint, timeout=10)
+    resources = {"cpu": 1, "memory_mb": 256, "disk_gb": 1}
+    machine = client.machines.create("default", resources, idempotency_key="fixture-create")
+    assert client.machines.create("default", resources, idempotency_key="fixture-create").id == machine.id
+    assert client.machines.get(machine.id).value["state"] == "RUNNING"
+    expect_http(404, lambda: second_tenant.machines.get(machine.id))
+    expect_http(401, lambda: Client("invalid", endpoint, timeout=3).machines.get(machine.id))
+    expect_http(400, lambda: client.machines.list_page(0))
+    other = cli("machines", "create", "default", "1", "256", "1")
+    page, cursor = client.machines.list_page(1)
+    last, end = client.machines.list_page(1, cursor)
+    assert cursor and not end and {page[0].id, last[0].id} == {machine.id, other["id"]}
+    assert {item["id"] for item in cli("machines", "list")["machines"]} == {machine.id, other["id"]}
+
+    result = machine.exec("printf verified")
+    assert result.exit_code == 0 and result.stdout == "verified"
+    events = list(machine.exec_stream("printf first; sleep 0.15; printf second"))
+    assert events[-1]["type"] == "exit" and events[-1]["exit_code"] == 0
+    assert "".join(event["stdout"] for event in events[:-1]) == "firstsecond"
+    started = machine.start_execution("sleep 30")
+    machine.cancel(started["id"])
+    assert list(machine.stream_execution(started["id"]))[-1]["state"] == "CANCELLED"
+    expired = machine.start_execution("sleep 30", timeout=1)
+    assert list(machine.stream_execution(expired["id"]))[-1]["state"] == "CANCELLED"
+
+    marker = b"persistent fixture payload"
+    machine.upload("disk.bin", marker)
+    assert machine.download("disk.bin") == marker
+    assert any(item["name"] == "disk.bin" for item in machine.list_files())
+    expect_http(409, machine.checkpoint)
+    assert machine.stop()["state"] == "STOPPED"
+    checkpoint = machine.checkpoint()
+    assert checkpoint["kind"] == "filesystem"
+    assert machine.start()["state"] == "RUNNING"
+    assert machine.download("disk.bin") == marker
+    machine.upload("disk.bin", b"overwritten fixture")
+    machine.stop()
+    machine.restore(checkpoint["id"])
+    assert cli("checkpoints", "delete", machine.id, checkpoint["id"])["status"] == "deleted"
+    assert not machine.checkpoints()["checkpoints"]
+    machine.start()
+    assert machine.download("disk.bin") == marker
+    machine.delete_file("disk.bin")
+    expect_http(404, lambda: machine.download("disk.bin"))
+    assert machine.destroy()["state"] == "DESTROYED"
+    assert cli("machines", "delete", other["id"])["state"] == "DESTROYED"
+    disposable = client.machines.create("default", resources, discard_disk_on_stop=True)
+    disposable.upload("disk.bin", b"disposable fixture")
+    disposable.stop()
+    disposable.start()
+    expect_http(404, lambda: disposable.download("disk.bin"))
+    assert disposable.destroy()["state"] == "DESTROYED"
+    print("SDK and CLI lifecycle, output, files, checkpoint, pagination, disk policy and tenant checks passed")
+
+
+if __name__ == "__main__":
+    main()

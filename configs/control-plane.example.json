@@ -1,0 +1,5 @@
+{
+  "socket": "/run/agent-runtime-control/api.sock",
+  "postgres_service": "agent-runtime",
+  "admin_sha256": "replace-with-a-sha256-of-a-random-administrator-token"
+}

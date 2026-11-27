@@ -5,6 +5,14 @@ operator's protected libpq service and `ON_ERROR_STOP`. The runtime uses fixed S
 and quoted variables through `psql`. Keep database credentials in the libpq
 service and password files, and use a service role limited to the runtime schema.
 
+The package includes `agent-runtime-control-plane.service` and creates the
+`agent-runtime-control` account through its sysusers definition. Place the
+config in `/etc/agent-runtime/control-plane.json`, the libpq service file in
+`/etc/agent-runtime/pg_service.conf`, and the owner-only password file in
+`/etc/agent-runtime/pgpass`. Apply the migrations using the intended database
+role before starting the service. The authenticated `/v1/readiness` checks the
+current schema. [Socket configuration](../../configs/control-plane.example.json)
+
 The control-plane process can serve a private Unix socket behind a trusted HTTPS
 proxy or bind directly with a certificate and key.
 

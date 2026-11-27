@@ -1,0 +1,26 @@
+[Unit]
+Description=Agent Runtime hosted control plane
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=agent-runtime-control
+Group=agent-runtime-control
+ExecStart=/usr/lib/agent-runtime/control-plane --config /etc/agent-runtime/control-plane.json
+Environment=PGSERVICEFILE=/etc/agent-runtime/pg_service.conf
+Environment=PGPASSFILE=/etc/agent-runtime/pgpass
+RuntimeDirectory=agent-runtime-control
+RuntimeDirectoryMode=0700
+UMask=0077
+Restart=on-failure
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

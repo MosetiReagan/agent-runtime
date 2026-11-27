@@ -1,4 +1,5 @@
 {
   "socket": "/run/agent-runtime/host.sock",
-  "supervisor_socket": "/run/agent-runtime-supervisor/host.sock"
+  "supervisor_socket": "/run/agent-runtime-supervisor/host.sock",
+  "socket_group_access": true
 }

@@ -24,6 +24,11 @@ operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREME
    the CLI. Optional routed networking and backups have separate configuration.
    [Networking](../architecture/NETWORK_IMPLEMENTATION.md) and [Backup and restore](BACKUP_RESTORE.md)
 
+The example enables group access to the client socket. Put authorized local users
+in the `agent-runtime-api` group and start a new login session to pick up the group.
+The supervisor checks that its caller is the gateway service UID and independently
+requires tenant authentication.
+
 ```sh
 agent-runtime machines create default 1 256 2
 agent-runtime machines list

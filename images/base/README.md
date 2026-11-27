@@ -1,34 +1,35 @@
-# Trusted diagnostic image inputs
+# Trusted guest image inputs
 
-Status: EXPERIMENTAL tooling; no bootable image is distributed or verified.
+Use an approved x86-64 Linux userland tree and trusted kernel. Populate the
+userland in a disposable image-build workspace. Include systemd, e2fsprogs
+and iproute2 if the guest will be routed. Record the package versions,
+provenance, licenses and published digests.
 
-`scripts/build_guest_rootfs.sh` populates a new ext4 regular file from an
-operator-supplied trusted Linux root directory using `mkfs.ext4 -d`; it does not
-mount filesystems, install packages, run guest code or download artifacts. The
-source root must already contain a working `/sbin/init`, x86-64 userland, Python
-with AF_VSOCK, CA/packages appropriate to the image, and the diagnostic echo script
-at `/usr/local/lib/agent-runtime/guest_vsock_echo.py`. Init must launch that script.
-Do not include host secrets, cloud tokens, SSH private keys or shell history.
-
-The operator supplies all userland package origins and a kernel compatible with
-the selected Firecracker release. Record package manifests, licenses and trusted
-published hashes/signatures independently. A self-generated SHA256 is not image
-publisher authentication. The runtime image needs the current Go guest agent
-installed and started by init. Include `resize2fs` for the mounted ext4 root
-filesystem and `iproute2` for routed guests. The provided systemd unit supports
-orderly shutdown. Rebuild older runtime images to use the read-only bootstrap
-drive, exposed as `/dev/vdb`. The legacy token file is
-still accepted by the guest binary for boots without the bootstrap argument.
+For the runtime, install the released Linux amd64 `guest-agent` and enable its
+unit within the prepared tree. These commands target the image tree.
 
 ```sh
-bash scripts/build_guest_rootfs.sh \
-  --root-directory /approved/trusted-root \
-  --output /approved/artifacts/rootfs.ext4 \
-  --image-version 0.1.0 --size-mib 512
+root=/approved/trusted-root
+install -D -m 0755 bin/guest-agent "$root/usr/local/bin/guest-agent"
+install -D -m 0644 deployments/systemd/agent-runtime-guest.service \
+  "$root/etc/systemd/system/agent-runtime-guest.service"
+systemctl --root="$root" enable agent-runtime-guest.service
+bash scripts/build_guest_rootfs.sh --profile base --root-directory "$root" \
+  --output /approved/artifacts/rootfs.ext4 --image-version 0.1.0 --size-mib 512
 ```
 
-The output must not exist. Keep its parent directory protected against untrusted
-writers. Failed builds retain the new incomplete image for inspection. Sidecar
-metadata records its digest, size and explicit unverified boot/reproducibility
-status. This helper is not yet tested, reproducible, a package manager, a signed
-image pipeline or a runtime provisioning service. Image boot remains BLOCKED.
+The `python` and `node` profiles also check for the corresponding interpreter
+in the approved tree. Build each profile into a distinct output. The runtime
+guest reads the credential and optional network configuration from the
+read-only bootstrap disk. For a non-root workload, create the workload account
+in the image and set `--workload-user` on the guest service.
+
+The default `diagnostic` profile takes a tree with Python AF_VSOCK support
+that starts `scripts/guest_vsock_echo.py` from init. Use it for the basic hardware
+transport proof. [Hardware preparation](../../docs/deployment/HARDWARE_REQUIREMENTS.md)
+
+The helper writes a new ext4 file and runs a read-only consistency check without
+mounting it. The sidecar records its digest and profile. Prepare and sign an
+artifact manifest before configuring a node. Keep the selected versioned files
+available for existing guests. Reproducible guest image generation and boot are
+separate qualifications. [Artifact qualification](../../docs/deployment/ARTIFACT_QUALIFICATION.md)

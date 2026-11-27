@@ -28,5 +28,6 @@ tar -xzf %{SOURCE0} -C %{buildroot}
 /usr/lib/agent-runtime
 /usr/lib/systemd/system/agent-runtime-host.service
 /usr/lib/systemd/system/agent-runtime-api.service
+/usr/lib/systemd/system/agent-runtime-control-plane.service
 /usr/lib/sysusers.d/agent-runtime.conf
 %{_docdir}/agent-runtime

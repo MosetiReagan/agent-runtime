@@ -9,8 +9,9 @@ make build
 ```
 
 An operator can copy the binaries with `bash scripts/install.sh --prefix /usr`.
-The package builders provide the same binaries, a host unit, example
-configuration, the guest unit, and the PostgreSQL migrations.
+The package builders provide the same binaries, the host, API gateway and
+control-plane units, example configuration, the guest unit, the rootfs
+builder, and the PostgreSQL migrations.
 
 ```sh
 bash scripts/package.sh deb 0.1.0-dev

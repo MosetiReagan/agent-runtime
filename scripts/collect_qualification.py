@@ -68,9 +68,9 @@ def main():
     report = {
         "schema_version": 1,
         "observed_at": datetime.datetime.now(datetime.timezone.utc).isoformat(),
-        "milestone_0": "BLOCKED",
-        "guest_boot": "BLOCKED",
-        "network_isolation": "NOT_IMPLEMENTED",
+        "milestone_0": "BLOCKED_INFRASTRUCTURE",
+        "guest_boot": "BLOCKED_INFRASTRUCTURE",
+        "network_isolation": "BLOCKED_INFRASTRUCTURE",
         "test_execution": "DEFERRED_BY_USER",
         "preflight": {name: classify_result(value) for name, value in checks.items()},
         "evidence_sha256": hashes,

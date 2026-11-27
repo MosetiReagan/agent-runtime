@@ -7,11 +7,13 @@ import json
 import os
 from pathlib import Path
 import platform
+import shlex
 import statistics
 import sys
 import threading
 import time
 import uuid
+from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
 from agent_runtime import Client, RuntimeErrorResponse
@@ -77,6 +79,20 @@ def checked_exec(machine, command):
     return result
 
 
+def check_network(machine, fixture):
+    checked_exec(machine, "command -v curl >/dev/null")
+    for name, expected in (("allow", True), ("deny", False)):
+        for target in fixture[name]:
+            result = machine.exec(
+                "curl --noproxy '*' --proto '=http,https' --silent --output /dev/null "
+                "--connect-timeout 3 --max-time 6 -- " + shlex.quote(target), timeout=9
+            )
+            if expected:
+                require(result.exit_code == 0, "the allowed network fixture was unreachable")
+            else:
+                require(result.exit_code in (7, 28), "the denied network fixture accepted a connection")
+
+
 def exercise(client, other, args, evidence, number):
     key = str(uuid.uuid4())
     resource = {"cpu": args.cpu, "memory_mb": args.memory, "disk_gb": args.disk}
@@ -106,6 +122,8 @@ def exercise(client, other, args, evidence, number):
         if other:
             evidence.measure("tenant_boundary", lambda: confirm_isolation(other, machine.id))
         evidence.measure("guest_execution", check_output)
+        if args.network:
+            evidence.measure("network_fixture", lambda: check_network(machine, args.network))
         evidence.measure("upload", lambda: machine.upload(gate, marker))
         evidence.measure("download", lambda: check_download(marker))
         if args.resize_to:
@@ -155,6 +173,7 @@ def main():
     parser.add_argument("--disk", type=int, default=2)
     parser.add_argument("--resize-to", type=int)
     parser.add_argument("--backups", action="store_true")
+    parser.add_argument("--network-fixture", type=Path, help="JSON allow and deny lists of approved IP-literal HTTP(S) fixtures")
     parser.add_argument("--iterations", type=int, default=3)
     parser.add_argument("--parallel", type=int, default=1)
     parser.add_argument("--output", type=Path, required=True)
@@ -163,6 +182,23 @@ def main():
         parser.error("use an absolute Unix socket and valid iteration and concurrency counts")
     if args.resize_to is not None and args.resize_to <= args.disk:
         parser.error("--resize-to must exceed the initial disk size")
+    args.network = None
+    if args.network_fixture:
+        import ipaddress
+        try:
+            fixture = json.loads(args.network_fixture.read_text())
+            require(isinstance(fixture, dict) and set(fixture) == {"allow", "deny"}, "expected allow and deny")
+            for targets in fixture.values():
+                require(isinstance(targets, list) and 1 <= len(targets) <= 16, "expected 1–16 URLs per category")
+                for target in targets:
+                    url = urlsplit(target)
+                    require(url.scheme in ("http", "https") and not url.username and not url.password and not url.query
+                            and not url.fragment and url.hostname and len(target) <= 512, "invalid fixture URL")
+                    ipaddress.ip_address(url.hostname)
+            require(not set(fixture["allow"]) & set(fixture["deny"]), "fixture URLs must be distinct")
+            args.network = fixture
+        except (AttributeError, TypeError, ValueError, OSError, RuntimeError) as error:
+            parser.error(str(error))
     key = os.getenv("AGENT_RUNTIME_API_KEY")
     if not key:
         parser.error("set AGENT_RUNTIME_API_KEY")
@@ -186,6 +222,7 @@ def main():
         "unrequested_gates": [gate for gate, enabled in [
             ("tenant_boundary", other is not None), ("encrypted_backup", args.backups),
             ("live_disk_growth", args.resize_to is not None),
+            ("network_fixture", args.network is not None),
         ] if not enabled],
         "passed_iterations": sum(passed), "measurements": evidence.rows, "summary": evidence.summary(),
     }

@@ -8,6 +8,7 @@ import (
 	"errors"
 	"example.org/agent-runtime/internal/machine"
 	"example.org/agent-runtime/internal/observability"
+	"example.org/agent-runtime/internal/relay"
 	rt "example.org/agent-runtime/internal/runtime"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/storage"
@@ -33,6 +34,7 @@ type Server struct {
 	Checkpoints storage.Store
 	Backups     *storage.Backups
 	Disk        func(string) string
+	Relay       *relay.Authorizer
 	mu          sync.Mutex
 	rates       map[string]*bucket
 }
@@ -73,6 +75,15 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	tenant := s.tenant(r)
+	hosted := len(r.Header.Values(relay.Header)) != 0
+	if hosted {
+		var err error
+		tenant, err = s.Relay.Authorize(r, time.Now())
+		if err != nil {
+			s.fail(w, http.StatusUnauthorized, "INVALID_CAPABILITY", request)
+			return
+		}
+	}
 	if !security.ID(tenant) {
 		s.fail(w, 401, "UNAUTHORIZED", request)
 		return
@@ -149,6 +160,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		} else {
 			s.fail(w, 500, "STORE_ERROR", request)
 		}
+		return
+	}
+	if hosted && m.IdempotencyKey != "hosted-"+m.ID {
+		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
 		return
 	}
 	if len(parts) == 3 {

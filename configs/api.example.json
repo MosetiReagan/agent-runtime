@@ -1,0 +1,4 @@
+{
+  "socket": "/run/agent-runtime/host.sock",
+  "supervisor_socket": "/run/agent-runtime-supervisor/host.sock"
+}

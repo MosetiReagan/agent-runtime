@@ -139,17 +139,19 @@ type enrollment struct {
 	SHA256   string `json:"sha256"`
 	CPU      int    `json:"total_cpu"`
 	MemoryMB int64  `json:"total_memory_mb"`
+	Endpoint string `json:"endpoint,omitempty"`
 }
 
 func (p Postgres) Enroll(ctx context.Context, req enrollment) (json.RawMessage, error) {
 	return p.Query(ctx, `WITH written AS (
  INSERT INTO nodes(id,endpoint,token_reference,token_sha256,total_cpu,total_memory_mb,last_heartbeat,enabled)
- VALUES(:'id','','sha256',:'digest',:'cpu'::int,:'memory'::bigint,'-infinity',true)
+ VALUES(:'id',:'endpoint','sha256',:'digest',:'cpu'::int,:'memory'::bigint,'-infinity',true)
  ON CONFLICT(id) DO UPDATE SET token_sha256=EXCLUDED.token_sha256,token_reference=EXCLUDED.token_reference,
- enabled=true,total_cpu=EXCLUDED.total_cpu,total_memory_mb=EXCLUDED.total_memory_mb,last_heartbeat='-infinity'
+ enabled=true,total_cpu=EXCLUDED.total_cpu,total_memory_mb=EXCLUDED.total_memory_mb,last_heartbeat='-infinity',
+ endpoint=EXCLUDED.endpoint
  WHERE nodes.reserved_cpu<=EXCLUDED.total_cpu AND nodes.reserved_memory_mb<=EXCLUDED.total_memory_mb
  RETURNING id,total_cpu,total_memory_mb,enabled) SELECT row_to_json(written) FROM written;`,
-		map[string]string{"id": req.ID, "digest": req.SHA256, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB)})
+		map[string]string{"id": req.ID, "digest": req.SHA256, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "endpoint": req.Endpoint})
 }
 
 func (p Postgres) DisableNode(ctx context.Context, id string) (json.RawMessage, error) {

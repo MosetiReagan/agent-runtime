@@ -53,7 +53,23 @@ queued. Poll the machine for completion. A create requires an
 node reports completion. A disabled or offline node's jobs stay pinned to it,
 and a lost response can be retried without allocating a second machine.
 
-Hosted guest RPC, restart, drift reconciliation, cross-node failover, user and
-role management, metering, billing, storage, and image distribution remain
-pending. Migrations, database concurrency, and node dispatch still need
-verification on the intended infrastructure.
+### Hosted guest access
+
+For hosted execution, file operations, checkpoints and backups, register the
+node gateway's HTTPS origin in the node's optional enrollment field
+\`endpoint\`. Set \`listen\`, \`tls_certificate\`, and \`tls_key\` on its unprivileged
+gateway. Provision an Ed25519 key pair and set \`relay_signing_key\` on the control
+plane and \`relay_public_key\` on the enrolled supervisor. The private signing key
+stays with the control plane.
+
+\`\`\`sh
+umask 077
+openssl genpkey -algorithm ED25519 -out relay-signing.pem
+openssl pkey -in relay-signing.pem -pubout -out relay-public.pem
+\`\`\`
+
+The control plane authorizes each tenant before issuing a 30-second capability.
+The supervisor checks the signature, target node, method, route, query, and body
+digest and allows each capability once per supervisor lifetime. Lifecycle is
+dispatched through the job queue. Availability and security checks await the
+intended infrastructure.

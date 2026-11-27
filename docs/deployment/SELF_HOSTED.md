@@ -16,8 +16,11 @@ operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREME
    The supplied Linux service uses `DelegateSubgroup=supervisor` on systemd 254+
    and keeps the service's parent free for guest cgroups. A manually launched
    daemon needs an operator-delegated cgroup path with the same controllers.
-4. Start the host service on the qualified node. Its API uses the private Unix
-   socket. Set `AGENT_RUNTIME_API_KEY` to the original tenant token before calling
+4. Create the dedicated account from the packaged sysusers definition and
+   configure the API service from the gateway example. Start the supervisor and
+   then the unprivileged API service. The CLI uses the API service's Unix socket.
+   [Gateway configuration](../../configs/api.example.json)
+5. Set `AGENT_RUNTIME_API_KEY` to the original tenant token before calling
    the CLI. Optional routed networking and backups have separate configuration.
    [Networking](../architecture/NETWORK_IMPLEMENTATION.md) and [Backup and restore](BACKUP_RESTORE.md)
 
@@ -33,3 +36,9 @@ agent-runtime machines delete MACHINE_ID
 
 This walkthrough awaits execution on an independent qualified host. The standalone
 runtime can operate without the managed control plane.
+
+The gateway runs as the dedicated service user. The root supervisor accepts
+gateway connections on a separate Unix socket and checks the peer UID. It
+independently checks each tenant credential and VM ownership. A manually
+configured legacy node can omit the gateway user and continue to serve a
+root-private Unix socket. Hosted guest relay requires the split configuration.

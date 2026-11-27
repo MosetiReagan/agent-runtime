@@ -25,13 +25,14 @@ output=$(cd "$output" && pwd -P)
 staging=$(mktemp -d "$output/.package-XXXXXX")
 trap 'rm -rf -- "$staging"' EXIT
 root="$staging/root"
-install -d "$root/usr/bin" "$root/usr/lib/agent-runtime" "$root/usr/lib/systemd/system" \
+install -d "$root/usr/bin" "$root/usr/lib/agent-runtime" "$root/usr/lib/systemd/system" "$root/usr/lib/sysusers.d" \
   "$root/usr/share/doc/agent-runtime/examples" "$root/usr/share/doc/agent-runtime/migrations"
 install -m 0755 bin/agent-runtime "$root/usr/bin/agent-runtime"
 for binary in host-agent guest-agent runtime control-plane; do
   install -m 0755 "bin/$binary" "$root/usr/lib/agent-runtime/$binary"
 done
-install -m 0644 deployments/systemd/agent-runtime-host.service "$root/usr/lib/systemd/system/"
+install -m 0644 deployments/systemd/agent-runtime-{host,api}.service "$root/usr/lib/systemd/system/"
+install -m 0644 deployments/systemd/agent-runtime.conf "$root/usr/lib/sysusers.d/"
 install -m 0644 deployments/systemd/agent-runtime-guest.service configs/*.json "$root/usr/share/doc/agent-runtime/examples/"
 install -m 0644 control-plane/migrations/*.sql "$root/usr/share/doc/agent-runtime/migrations/"
 install -m 0644 LICENSE README.md "$root/usr/share/doc/agent-runtime/"

@@ -2,11 +2,13 @@ package node
 
 import (
 	"context"
+	"crypto/ed25519"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"example.org/agent-runtime/internal/machine"
 	"example.org/agent-runtime/internal/observability"
+	"example.org/agent-runtime/internal/relay"
 	rt "example.org/agent-runtime/internal/runtime"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/server"
@@ -16,10 +18,14 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"os/user"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -35,6 +41,8 @@ type Config struct {
 	Backend     firecracker.Config    `json:"backend"`
 	Backups     *storage.BackupConfig `json:"backups,omitempty"`
 	Hosted      *HostedConfig         `json:"hosted,omitempty"`
+	GatewayUser string                `json:"api_gateway_user,omitempty"`
+	RelayKey    string                `json:"relay_public_key,omitempty"`
 }
 
 func Main() int {
@@ -62,12 +70,26 @@ func Main() int {
 		slog.Error("invalid config")
 		return 1
 	}
-	for _, k := range c.Keys {
+	for i, k := range c.Keys {
 		_, hashErr := hex.DecodeString(k.SHA256)
 		if !security.ID(k.Tenant) || len(k.SHA256) != 64 || hashErr != nil {
 			slog.Error("invalid key mapping")
 			return 1
 		}
+		c.Keys[i].SHA256 = strings.ToLower(k.SHA256)
+	}
+	var authorizer *relay.Authorizer
+	if c.RelayKey != "" {
+		if c.Hosted == nil || c.GatewayUser == "" || !security.ID(c.Hosted.NodeID) {
+			slog.Error("hosted guest relay requires a split API gateway and enrolled node")
+			return 1
+		}
+		key, err := security.ReadEd25519Public(c.RelayKey)
+		if err != nil {
+			slog.Error("relay public key unavailable", "error", err)
+			return 1
+		}
+		authorizer = &relay.Authorizer{ClusterKey: ed25519.PublicKey(key), Node: c.Hosted.NodeID}
 	}
 	store, e := machine.Open(c.Metadata)
 	if e != nil {
@@ -101,9 +123,9 @@ func Main() int {
 	metrics := observability.New()
 	handler := &server.Server{
 		Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints},
-		Backups: backups, Disk: backend.Disk, Metrics: metrics,
+		Backups: backups, Disk: backend.Disk, Metrics: metrics, Relay: authorizer,
 	}
-	listener, e := server.ListenPrivateUnix(c.Socket)
+	listener, e := listen(c)
 	if e != nil {
 		slog.Error("listen failed", "error", e)
 		return 1
@@ -118,7 +140,8 @@ func Main() int {
 	if hosted != nil {
 		go hosted.run(ctx)
 	}
-	httpServer := &http.Server{Handler: metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	httpServer := &http.Server{Handler: metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second,
+		ReadTimeout: 30 * time.Second, WriteTimeout: 320 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)
@@ -139,6 +162,22 @@ func Main() int {
 		return 1
 	}
 	return 0
+}
+
+func listen(c Config) (net.Listener, error) {
+	if c.GatewayUser == "" {
+		return server.ListenPrivateUnix(c.Socket)
+	}
+	account, err := user.Lookup(c.GatewayUser)
+	if err != nil {
+		return nil, err
+	}
+	uid, uidErr := strconv.Atoi(account.Uid)
+	gid, gidErr := strconv.Atoi(account.Gid)
+	if uidErr != nil || gidErr != nil || uid <= 0 || gid <= 0 {
+		return nil, errors.New("invalid gateway service account")
+	}
+	return server.ListenGatewayUnix(c.Socket, uid, gid)
 }
 
 func pruneBackups(ctx context.Context, backups *storage.Backups) {

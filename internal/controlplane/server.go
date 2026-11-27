@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"example.org/agent-runtime/internal/relay"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/pkg/api"
 	"example.org/agent-runtime/pkg/protocol"
@@ -19,6 +20,7 @@ import (
 type Server struct {
 	DB          Postgres
 	AdminDigest string
+	Relay       *Relay
 }
 
 func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -97,6 +99,14 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 			return
 		}
 		req.SHA256 = strings.ToLower(req.SHA256)
+		if req.Endpoint != "" {
+			endpoint, err := relay.HTTPSOrigin(req.Endpoint)
+			if err != nil {
+				fail(w, http.StatusBadRequest, "INVALID_NODE_ENDPOINT")
+				return
+			}
+			req.Endpoint = endpoint.String()
+		}
 		result, err := s.DB.Enroll(ctx, req)
 		if err == nil && string(result) == "null" {
 			fail(w, http.StatusConflict, "NODE_CAPACITY_BELOW_RESERVATIONS")
@@ -143,6 +153,10 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 
 func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, tenant string) {
 	ctx := r.Context()
+	if machine := relay.Machine(r.Method, r.URL); machine != "" {
+		s.relayGuest(w, r, tenant, machine)
+		return
+	}
 	if len(parts) < 2 || parts[0] != "v1" || parts[1] != "machines" {
 		fail(w, http.StatusNotFound, "NOT_FOUND")
 		return

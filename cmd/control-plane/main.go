@@ -30,6 +30,7 @@ type config struct {
 	TLSKey          string `json:"tls_key"`
 	PostgresService string `json:"postgres_service"`
 	AdminSHA256     string `json:"admin_sha256"`
+	RelayKey        string `json:"relay_signing_key,omitempty"`
 }
 
 func main() { os.Exit(run()) }
@@ -56,9 +57,18 @@ func run() int {
 	defer listener.Close()
 
 	handler := controlplane.Server{DB: controlplane.Postgres{Service: c.PostgresService}, AdminDigest: strings.ToLower(c.AdminSHA256)}
+	if c.RelayKey != "" {
+		key, err := security.ReadEd25519Private(c.RelayKey)
+		if err != nil {
+			slog.Error("relay signing key unavailable", "error", err)
+			return 1
+		}
+		handler.Relay = controlplane.NewRelay(key)
+		defer handler.Relay.Close()
+	}
 	httpServer := &http.Server{
 		Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
-		WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192,
+		WriteTimeout: 330 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)

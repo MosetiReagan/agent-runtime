@@ -1,0 +1,24 @@
+[Unit]
+Description=Agent computer runtime API
+Requires=agent-runtime-host.service
+After=agent-runtime-host.service
+
+[Service]
+Type=simple
+User=agent-runtime-api
+Group=agent-runtime-api
+ExecStart=/usr/lib/agent-runtime/runtime --api --config /etc/agent-runtime/api.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+RuntimeDirectory=agent-runtime
+RuntimeDirectoryMode=0700
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectHome=true
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

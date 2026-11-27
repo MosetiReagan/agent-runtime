@@ -1,5 +1,6 @@
 {
-  "socket": "/run/agent-runtime/host.sock",
+  "socket": "/run/agent-runtime-supervisor/host.sock",
+  "api_gateway_user": "agent-runtime-api",
   "metadata": "/var/lib/agent-runtime/metadata",
   "checkpoints": "/var/lib/agent-runtime/checkpoints",
   "max_cpu": 4,

@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"example.org/agent-runtime/internal/machine"
+	"example.org/agent-runtime/internal/observability"
 	rt "example.org/agent-runtime/internal/runtime"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/server"
@@ -76,7 +77,8 @@ func Main() int {
 		return 1
 	}
 	engine := &rt.Engine{Store: store, Backend: backend, MaxCPU: c.MaxCPU, MaxMemoryMB: c.MaxMemoryMB}
-	handler := &server.Server{Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints}, Disk: backend.Disk}
+	metrics := observability.New()
+	handler := &server.Server{Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints}, Disk: backend.Disk, Metrics: metrics}
 	if e = os.MkdirAll(filepath.Dir(c.Socket), 0700); e != nil {
 		return 1
 	}
@@ -94,7 +96,7 @@ func Main() int {
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go handler.Reconcile(ctx)
-	httpServer := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	httpServer := &http.Server{Handler: metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	go func() {
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)

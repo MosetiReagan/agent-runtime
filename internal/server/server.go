@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"example.org/agent-runtime/internal/machine"
+	"example.org/agent-runtime/internal/observability"
 	rt "example.org/agent-runtime/internal/runtime"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/storage"
@@ -26,6 +27,7 @@ type Key struct {
 	SHA256 string `json:"sha256"`
 }
 type Server struct {
+	Metrics     *observability.Metrics
 	Engine      *rt.Engine
 	Keys        []Key
 	Checkpoints storage.Store
@@ -96,7 +98,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.URL.Path == "/metrics" {
-		http.Error(w, "metrics not implemented", 501)
+		if s.Metrics == nil {
+			http.Error(w, "metrics unavailable", 503)
+			return
+		}
+		s.Metrics.ServeHTTP(w, r)
 		return
 	}
 	if r.URL.Path == "/v1/nodes" && r.Method == "GET" {

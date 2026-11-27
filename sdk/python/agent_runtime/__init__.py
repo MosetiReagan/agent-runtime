@@ -1,5 +1,7 @@
 """Experimental dependency-free runtime SDK; no infrastructure qualification implied."""
 import base64
+import http.client
+import socket
 import json
 import os
 import time
@@ -15,12 +17,12 @@ class RuntimeErrorResponse(Exception):
         self.status, self.body = status, body
 
 class Client:
-    def __init__(self, api_key=None, base_url="http://127.0.0.1:8080", timeout=310):
+    def __init__(self, api_key=None, base_url="unix:///run/agent-runtime/host.sock", timeout=310):
         self.api_key = api_key or os.environ.get("AGENT_RUNTIME_API_KEY", "")
         if not self.api_key:
             raise ValueError("api_key required")
         parsed = urllib.parse.urlparse(base_url)
-        if parsed.scheme != "https" and parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
+        if parsed.scheme not in ("https", "unix") and parsed.hostname not in ("127.0.0.1", "localhost", "::1"):
             raise ValueError("remote API requires HTTPS")
         self.base_url, self.timeout = base_url.rstrip("/"), timeout
         self.machines = Machines(self)
@@ -28,6 +30,23 @@ class Client:
         headers = {"Authorization": "Bearer " + self.api_key, "Content-Type": "application/json"}
         if key: headers["Idempotency-Key"] = key
         data = None if payload is None else json.dumps(payload).encode()
+        if self.base_url.startswith("unix://"):
+            sock_path = urllib.parse.urlparse(self.base_url).path
+            class UnixHTTP(http.client.HTTPConnection):
+                def connect(inner):
+                    inner.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+                    inner.sock.settimeout(self.timeout)
+                    inner.sock.connect(sock_path)
+            conn = UnixHTTP("localhost", timeout=self.timeout)
+            try:
+                conn.request(method, "/v1" + path, body=data, headers=headers)
+                response = conn.getresponse()
+                body = response.read(12 * 1024 * 1024 + 1)
+                if len(body) > 12 * 1024 * 1024: raise ValueError("response exceeds SDK limit")
+                if response.status >= 400: raise RuntimeErrorResponse(response.status, body[:65536].decode(errors="replace"))
+                return body if raw else json.loads(body)
+            finally:
+                conn.close()
         request = urllib.request.Request(self.base_url + "/v1" + path, data=data, headers=headers, method=method)
         try:
             with urllib.request.urlopen(request, timeout=self.timeout) as response:

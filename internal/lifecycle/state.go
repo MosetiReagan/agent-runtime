@@ -6,7 +6,7 @@ import (
 )
 
 var transitions = map[api.State][]api.State{
-	api.Creating:   {api.Starting, api.Failed, api.Destroying},
+	api.Creating:   {api.Starting, api.Stopped, api.Failed, api.Destroying},
 	api.Starting:   {api.Running, api.Stopping, api.Failed, api.Destroying},
 	api.Running:    {api.Stopping, api.Failed, api.Recovering, api.Destroying},
 	api.Stopping:   {api.Stopped, api.Failed, api.Destroying},

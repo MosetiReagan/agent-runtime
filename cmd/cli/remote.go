@@ -9,14 +9,18 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"flag"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"os"
+	"strconv"
 	"strings"
 	"time"
+
+	"example.org/agent-runtime/pkg/api"
 )
 
 // The CLI defaults to the restricted local Unix socket. Remote credentials are
@@ -26,6 +30,7 @@ func remoteClient() (*http.Client, string, error) {
 	if endpoint == "" {
 		endpoint = "unix:///run/agent-runtime/host.sock"
 	}
+	noRedirect := func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
 	u, e := url.Parse(endpoint)
 	if e != nil {
 		return nil, "", e
@@ -37,12 +42,12 @@ func remoteClient() (*http.Client, string, error) {
 		tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 			return (&net.Dialer{Timeout: 5 * time.Second}).DialContext(ctx, "unix", u.Path)
 		}}
-		return &http.Client{Transport: tr, Timeout: 310 * time.Second}, "http://runtime", nil
+		return &http.Client{Transport: tr, Timeout: 310 * time.Second, CheckRedirect: noRedirect}, "http://runtime", nil
 	}
 	if u.Scheme != "https" && (u.Scheme != "http" || (u.Hostname() != "localhost" && u.Hostname() != "127.0.0.1" && u.Hostname() != "::1")) {
 		return nil, "", errors.New("remote endpoint requires HTTPS")
 	}
-	return &http.Client{Timeout: 310 * time.Second}, strings.TrimRight(endpoint, "/"), nil
+	return &http.Client{Timeout: 310 * time.Second, CheckRedirect: noRedirect}, strings.TrimRight(endpoint, "/"), nil
 }
 func remoteRequest(method, path string, body any, key string) (*http.Response, error) {
 	client, base, e := remoteClient()
@@ -74,7 +79,7 @@ func remoteRequest(method, path string, body any, key string) (*http.Response, e
 	if e != nil {
 		return nil, e
 	}
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
 		defer resp.Body.Close()
 		b, _ := io.ReadAll(io.LimitReader(resp.Body, 65536))
 		return nil, fmt.Errorf("HTTP %d: %s", resp.StatusCode, b)
@@ -95,8 +100,11 @@ func printRemote(out io.Writer, method, path string, body any, key string) error
 }
 func remoteUsage(out io.Writer) {
 	fmt.Fprintln(out, `runtime commands:
-  machines create TEMPLATE [CPU MEMORY_MB DISK_GB]
+  machines create TEMPLATE [CPU MEMORY_MB DISK_GB] [--port tcp:HOST:GUEST] [--idempotency-key KEY]
   machines list | inspect ID | start ID | stop ID | restart ID | delete ID
+  machines operations ID | resize-disk ID DISK_GB
+  images list | inspect ID
+  usage
   exec MACHINE_ID COMMAND...
   files upload MACHINE_ID LOCAL_PATH GUEST_PATH
   files download MACHINE_ID GUEST_PATH LOCAL_PATH
@@ -126,42 +134,88 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			}
 			return 0
 		}
-		if action == "create" && (len(args) == 3 || len(args) == 6) {
-			cpu, mem, disk := 1, 512, 1
-			if len(args) == 6 {
-				if _, e := fmt.Sscan(strings.Join(args[3:], " "), &cpu, &mem, &disk); e != nil {
-					return fail(e)
-				}
+		if action == "create" {
+			if len(args) < 3 {
+				return 2
 			}
-			random := make([]byte, 16)
-			if _, e := rand.Read(random); e != nil {
-				return fail(e)
+			request, key, err := createArguments(args[2:], errOut)
+			if errors.Is(err, flag.ErrHelp) {
+				return 0
 			}
-			body := map[string]any{"template": args[2], "resources": map[string]int{"cpu": cpu, "memory_mb": mem, "disk_gb": disk}, "persistence": true}
-			if e := printRemote(out, "POST", "/v1/machines", body, hex.EncodeToString(random)); e != nil {
-				return fail(e)
+			if err != nil {
+				return fail(err)
+			}
+			if err := printRemote(out, "POST", "/v1/machines", request, key); err != nil {
+				return fail(err)
 			}
 			return 0
 		}
-		if len(args) != 3 {
+		if len(args) >= 3 && action == "resize-disk" {
+			if len(args) != 4 {
+				return 2
+			}
+			size, err := strconv.Atoi(args[3])
+			if err != nil {
+				return fail(err)
+			}
+			if err := printRemote(out, "PATCH", "/v1/machines/"+escape(args[2])+"/disk", api.ResizeDiskRequest{DiskGB: size}, ""); err != nil {
+				return fail(err)
+			}
+			return 0
+		}
+		if len(args) < 3 {
 			remoteUsage(errOut)
 			return 2
 		}
 		path := "/v1/machines/" + escape(args[2])
-		method := "POST"
+		method, key := "POST", ""
 		switch action {
-		case "inspect":
+		case "inspect", "operations":
+			if len(args) != 3 {
+				return 2
+			}
 			method = "GET"
-		case "delete":
-			method = "DELETE"
-		case "start", "stop", "restart":
-			path += "/" + action
+			if action == "operations" {
+				path += "/operations"
+			}
+		case "delete", "start", "stop", "restart":
+			flags := flag.NewFlagSet("machines "+action, flag.ContinueOnError)
+			flags.SetOutput(errOut)
+			flags.StringVar(&key, "idempotency-key", "", "retry key for this operation")
+			if err := flags.Parse(args[3:]); err == flag.ErrHelp {
+				return 0
+			} else if err != nil || flags.NArg() != 0 {
+				return 2
+			}
+			if action == "delete" {
+				method = "DELETE"
+			} else {
+				path += "/" + action
+			}
 		default:
-			remoteUsage(errOut)
 			return 2
 		}
-		if e := printRemote(out, method, path, nil, ""); e != nil {
+		if e := printRemote(out, method, path, nil, key); e != nil {
 			return fail(e)
+		}
+		return 0
+	case "images":
+		path := "/v1/images"
+		if len(args) == 3 && args[1] == "inspect" {
+			path += "/" + escape(args[2])
+		} else if len(args) != 2 || args[1] != "list" {
+			return 2
+		}
+		if err := printRemote(out, "GET", path, nil, ""); err != nil {
+			return fail(err)
+		}
+		return 0
+	case "usage":
+		if len(args) != 1 {
+			return 2
+		}
+		if err := printRemote(out, "GET", "/v1/usage", nil, ""); err != nil {
+			return fail(err)
 		}
 		return 0
 	case "exec":
@@ -319,4 +373,53 @@ func runRemote(args []string, out, errOut io.Writer) int {
 	}
 	remoteUsage(errOut)
 	return 2
+}
+
+func createArguments(args []string, errOut io.Writer) (api.CreateRequest, string, error) {
+	request := api.CreateRequest{Template: args[0], Persistence: true, Resources: api.Resources{CPU: 1, MemoryMB: 512, DiskGB: 1}}
+	args = args[1:]
+	if len(args) > 0 && !strings.HasPrefix(args[0], "-") {
+		if len(args) < 3 {
+			return request, "", errors.New("provide CPU, memory and disk together")
+		}
+		for i, value := range []*int{&request.Resources.CPU, &request.Resources.MemoryMB, &request.Resources.DiskGB} {
+			number, err := strconv.Atoi(args[i])
+			if err != nil {
+				return request, "", err
+			}
+			*value = number
+		}
+		args = args[3:]
+	}
+	var key string
+	flags := flag.NewFlagSet("machines create", flag.ContinueOnError)
+	flags.SetOutput(errOut)
+	flags.StringVar(&key, "idempotency-key", "", "retry key for creation")
+	flags.Func("port", "operator-approved protocol:host:guest publication", func(value string) error {
+		fields := strings.Split(value, ":")
+		if len(fields) != 3 {
+			return errors.New("port syntax is protocol:host:guest")
+		}
+		host, hostErr := strconv.Atoi(fields[1])
+		guest, guestErr := strconv.Atoi(fields[2])
+		if hostErr != nil || guestErr != nil {
+			return errors.New("port numbers must be integers")
+		}
+		request.Ports = append(request.Ports, api.PublishedPort{Protocol: fields[0], HostPort: host, GuestPort: guest})
+		return nil
+	})
+	if err := flags.Parse(args); err != nil {
+		return request, "", err
+	}
+	if flags.NArg() != 0 {
+		return request, "", errors.New("unexpected create argument")
+	}
+	if key == "" {
+		var nonce [16]byte
+		if _, err := rand.Read(nonce[:]); err != nil {
+			return request, "", err
+		}
+		key = hex.EncodeToString(nonce[:])
+	}
+	return request, key, nil
 }

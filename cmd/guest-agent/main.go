@@ -20,6 +20,7 @@ func main() {
 	tokenFile := flag.String("token-file", "/etc/agent-runtime/token", "root-only per-machine boot credential")
 	bootstrapDevice := flag.String("bootstrap-device", "/dev/vdb", "read-only bootstrap block device")
 	root := flag.String("file-root", "/workspace", "guest file API root")
+	workload := flag.String("workload-user", "", "unprivileged guest execution account")
 	flag.Parse()
 	bootstrap, e := loadBootstrap(*bootstrapDevice, *tokenFile)
 	if e != nil {
@@ -47,7 +48,12 @@ func main() {
 	if os.MkdirAll(*root, 0700) != nil {
 		os.Exit(1)
 	}
-	guest, e := execution.NewGuest(bootstrap.Token, *root)
+	identity, e := execution.LookupIdentity(*workload)
+	if e != nil {
+		slog.Error("guest workload identity", "error", e)
+		os.Exit(1)
+	}
+	guest, e := execution.NewGuest(bootstrap.Token, *root, bootstrap.RotatingToken, identity)
 	if e != nil {
 		slog.Error("open workspace", "error", e)
 		os.Exit(1)

@@ -24,12 +24,14 @@ import (
 )
 
 type HostedConfig struct {
-	URL       string `json:"url"`
-	NodeID    string `json:"node_id"`
-	TokenFile string `json:"token_file"`
+	URL       string        `json:"url"`
+	NodeID    string        `json:"node_id"`
+	TokenFile string        `json:"token_file"`
+	Images    *HostedImages `json:"images,omitempty"`
 }
 
 type hostedWorker struct {
+	images *imageCache
 	engine *rt.Engine
 	client *http.Client
 	base   string
@@ -186,9 +188,13 @@ func (w *hostedWorker) handle(ctx context.Context, job controlplane.Job) {
 		return
 	}
 	// Leave time before the PostgreSQL lease expires to send the final result.
-	lease, end := context.WithTimeout(ctx, 155*time.Second)
+	leaseTimeout, operationTimeout := 155*time.Second, 115*time.Second
+	if job.Action == "recover" || (job.Action == "create" && w.images != nil) {
+		leaseTimeout, operationTimeout = 57*time.Minute, 55*time.Minute
+	}
+	lease, end := context.WithTimeout(ctx, leaseTimeout)
 	defer end()
-	operation, cancel := context.WithTimeout(lease, 115*time.Second)
+	operation, cancel := context.WithTimeout(lease, operationTimeout)
 	result, err := w.execute(operation, job)
 	cancel()
 	if err != nil && ctx.Err() == nil {
@@ -217,7 +223,16 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 	var current api.Machine
 	var err error
 	result := controlplane.JobResult{Lease: job.Lease, State: api.Failed}
+	if job.Action == "create" || job.Action == "recover" {
+		if err := w.fetchImage(ctx, job.Request.Template, job.Tenant); err != nil {
+			return result, err
+		}
+	}
 	switch job.Action {
+	case "resize":
+		current, err = w.engine.ResizeDisk(ctx, job.MachineID, job.Tenant, job.DiskGB)
+	case "recover":
+		current, err = w.engine.RecoverAssigned(ctx, job.Tenant, job.MachineID, job.ID, job.BackupID, job.Request)
 	case "create":
 		current, err = w.engine.CreateAssigned(ctx, job.Tenant, job.MachineID, job.Request)
 	case "start", "stop", "restart", "delete":
@@ -232,8 +247,9 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 	result.Generation = current.Generation
 	if err == nil {
 		switch {
-		case (job.Action == "create" || job.Action == "start" || job.Action == "restart") && current.State == api.Running,
+		case (job.Action == "create" || job.Action == "start" || job.Action == "restart" || job.Action == "recover") && current.State == api.Running,
 			job.Action == "stop" && current.State == api.Stopped,
+			job.Action == "resize" && (current.State == api.Running || current.State == api.Stopped),
 			job.Action == "delete" && current.State == api.Destroyed:
 			result.State = current.State
 		default:

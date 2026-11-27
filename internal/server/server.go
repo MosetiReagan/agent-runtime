@@ -106,7 +106,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, 429, "RATE_LIMITED", request)
 		return
 	}
-	if s.Audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodDelete || r.Method == http.MethodPut) {
+	if s.Audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodDelete || r.Method == http.MethodPut || r.Method == http.MethodPatch) {
 		event := audit.Event{RequestID: request, Tenant: tenant, Path: r.URL.Path, Method: r.Method, Stage: "requested"}
 		if err := s.Audit.Append(event); err != nil {
 			slog.Error("append runtime audit", "request_id", request, "error", err)
@@ -205,6 +205,24 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action := parts[3]
+	if len(parts) == 4 && action == "disk" && r.Method == http.MethodPatch {
+		if m.IdempotencyKey == "hosted-"+m.ID {
+			s.fail(w, http.StatusConflict, "USE_HOSTED_DISK_ADMISSION", request)
+			return
+		}
+		var size api.ResizeDiskRequest
+		if protocol.Decode(w, r, &size) != nil {
+			s.fail(w, http.StatusBadRequest, "INVALID_REQUEST", request)
+			return
+		}
+		updated, err := s.Engine.ResizeDisk(r.Context(), id, tenant, size.DiskGB)
+		if err != nil {
+			s.fail(w, http.StatusConflict, "DISK_RESIZE_FAILED", request)
+			return
+		}
+		protocol.JSON(w, http.StatusOK, updated.Public())
+		return
+	}
 	if len(parts) == 4 && action == "operations" && r.Method == http.MethodGet {
 		history, err := s.Engine.Store.Operations(id, 100)
 		if err != nil {

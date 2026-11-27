@@ -162,7 +162,7 @@ func gatewayHTTP(transport http.RoundTripper, hosted bool) *http.Server {
 			request.Out.URL.Scheme, request.Out.URL.Host, request.Out.Host = "http", "supervisor", "supervisor"
 			request.Out.URL.RawQuery = request.In.URL.RawQuery
 			request.Out.Header = make(http.Header)
-			for _, name := range []string{"Content-Type", "Accept"} {
+			for _, name := range []string{"Content-Type", "Accept", "Traceparent"} {
 				copyHeader(request.Out.Header, request.In.Header, name)
 			}
 			if hosted {

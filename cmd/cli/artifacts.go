@@ -7,12 +7,19 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"time"
 
 	"example.org/agent-runtime/internal/artifacts"
 	"example.org/agent-runtime/internal/security"
 )
 
 func runArtifacts(args []string, out, errOut io.Writer) int {
+	if len(args) > 0 && args[0] == "image-sign" {
+		return runImageSign(args[1:], out, errOut)
+	}
+	if len(args) > 0 && args[0] == "image-fetch" {
+		return runImageFetch(args[1:], out, errOut)
+	}
 	if len(args) > 0 && args[0] == "sign" {
 		return signArtifacts(args[1:], out, errOut)
 	}
@@ -26,6 +33,7 @@ func runArtifacts(args []string, out, errOut io.Writer) int {
 	asJSON := flags.Bool("json", false, "JSON output")
 	public := flags.String("public-key", "", "trusted Ed25519 publisher public key")
 	signature := flags.String("signature", "", "detached manifest signature")
+	releaseLock := flags.String("release-lock", "", "reviewed Firecracker release lock")
 	if err := flags.Parse(args[1:]); err != nil {
 		if err == flag.ErrHelp {
 			return 0
@@ -54,6 +62,16 @@ func runArtifacts(args []string, out, errOut io.Writer) int {
 	if err != nil {
 		fmt.Fprintln(errOut, "manifest:", err)
 		return 1
+	}
+	if *releaseLock != "" {
+		lock, err := artifacts.ReadReleaseLock(*releaseLock)
+		if err == nil {
+			err = lock.Verify(m, time.Now())
+		}
+		if err != nil {
+			fmt.Fprintln(errOut, "release lock:", err)
+			return 1
+		}
 	}
 	result := artifacts.Verify(m)
 	if *public != "" {

@@ -71,8 +71,15 @@ func (g *Guest) directory(parts []string, create bool) (*os.File, error) {
 		child, err := openAt(parent, part, directoryFlags, 0)
 		if create && errors.Is(err, syscall.ENOENT) {
 			err = syscall.Mkdirat(int(parent.Fd()), part, 0700)
-			if err == nil || errors.Is(err, syscall.EEXIST) {
+			created := err == nil
+			if created || errors.Is(err, syscall.EEXIST) {
 				child, err = openAt(parent, part, directoryFlags, 0)
+			}
+			if err == nil && created && g.identity != nil {
+				err = child.Chown(int(g.identity.UID), int(g.identity.GID))
+				if err != nil {
+					child.Close()
+				}
 			}
 		}
 		parent.Close()
@@ -253,14 +260,14 @@ func (g *Guest) writeFile(w http.ResponseWriter, r *http.Request, parts []string
 		workspaceError(w, err)
 		return
 	}
-	if err := writeAt(parent, target, data); err != nil {
+	if err := writeAt(parent, target, data, g.identity); err != nil {
 		workspaceError(w, err)
 		return
 	}
 	protocol.JSON(w, http.StatusCreated, map[string]string{"status": "written"})
 }
 
-func writeAt(parent *os.File, target string, data []byte) error {
+func writeAt(parent *os.File, target string, data []byte, identity *Identity) error {
 	id, err := security.RandomID()
 	if err != nil {
 		return err
@@ -272,6 +279,11 @@ func writeAt(parent *os.File, target string, data []byte) error {
 	}
 	defer file.Close()
 	defer syscall.Unlinkat(int(parent.Fd()), scratch)
+	if identity != nil {
+		if err := file.Chown(int(identity.UID), int(identity.GID)); err != nil {
+			return err
+		}
+	}
 	if _, err := file.Write(data); err != nil {
 		return err
 	}

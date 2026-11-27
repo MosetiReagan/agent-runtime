@@ -12,9 +12,11 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/storage"
+	"example.org/agent-runtime/pkg/api"
 )
 
 // Manager owns durable network allocations within a locked supervisor root.
@@ -27,6 +29,20 @@ type Manager struct {
 
 func NewManager(root string, config *Config) (*Manager, error) {
 	if config != nil {
+		if config.Publish != nil {
+			if err := config.Publish.validate(); err != nil {
+				return nil, err
+			}
+		}
+		if config.IngressKiB < 0 || config.EgressKiB < 0 || config.IngressKiB > 10<<20 || config.EgressKiB > 10<<20 {
+			return nil, errors.New("invalid network bandwidth limit")
+		}
+		if config.ReservationRoot != "" {
+			if !filepath.IsAbs(config.ReservationRoot) || filepath.Clean(config.ReservationRoot) != config.ReservationRoot {
+				return nil, errors.New("shared reservation directory must be an absolute path")
+			}
+			root = config.ReservationRoot
+		}
 		_, err := BuildRouted("network-validation", 0, config.Uplink, config.Policy, config.ManagementCIDRs)
 		if err != nil {
 			return nil, err
@@ -35,8 +51,11 @@ func NewManager(root string, config *Config) (*Manager, error) {
 	return &Manager{root: root, config: config}, nil
 }
 
-func (m *Manager) Prepare(ctx context.Context, id string, uid int) (*RoutedPlan, error) {
+func (m *Manager) Prepare(ctx context.Context, id string, uid int, ports []api.PublishedPort) (*RoutedPlan, error) {
 	if m.config == nil {
+		if len(ports) != 0 {
+			return nil, errors.New("networking is disabled")
+		}
 		return nil, nil
 	}
 	m.mu.Lock()
@@ -50,7 +69,16 @@ func (m *Manager) Prepare(ctx context.Context, id string, uid int) (*RoutedPlan,
 	if err := storage.SyncDirectory(filepath.Dir(m.root)); err != nil {
 		return nil, err
 	}
-	used, err := m.reservations()
+	release, err := m.lock()
+	if err != nil {
+		return nil, err
+	}
+	defer release()
+	used, reserved, err := m.reservations()
+	if err != nil {
+		return nil, err
+	}
+	publication, err := m.publication(ctx, ports, reserved)
 	if err != nil {
 		return nil, err
 	}
@@ -67,6 +95,7 @@ func (m *Manager) Prepare(ctx context.Context, id string, uid int) (*RoutedPlan,
 		if err != nil {
 			return nil, err
 		}
+		plan.Publish = publication
 		if overlaps(routes, netip.MustParsePrefix(plan.Plan.Subnet), netip.MustParsePrefix(plan.TransitSubnet)) {
 			continue
 		}
@@ -111,30 +140,40 @@ func (m *Manager) read(id string) (RoutedPlan, error) {
 	return plan, plan.Validate()
 }
 
-func (m *Manager) reservations() (map[int]bool, error) {
+func (m *Manager) reservations() (map[int]bool, map[string]bool, error) {
 	files, err := os.ReadDir(m.root)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	used := make(map[int]bool)
+	reserved := make(map[string]bool)
 	for _, file := range files {
 		id, ok := strings.CutSuffix(file.Name(), ".json")
 		if !ok {
 			continue
 		}
 		if !file.Type().IsRegular() {
-			return nil, errors.New("invalid network reservation file")
+			return nil, nil, errors.New("invalid network reservation file")
 		}
 		plan, err := m.read(id)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
 		if used[plan.Slot] {
-			return nil, errors.New("duplicate network reservation")
+			return nil, nil, errors.New("duplicate network reservation")
 		}
 		used[plan.Slot] = true
+		if plan.Publish != nil {
+			for _, port := range plan.Publish.Ports {
+				key := plan.Publish.Policy.Address + "/" + portKey(port)
+				if reserved[key] {
+					return nil, nil, errors.New("duplicate published port lease")
+				}
+				reserved[key] = true
+			}
+		}
 	}
-	return used, nil
+	return used, reserved, nil
 }
 
 func (m *Manager) hostRoutes(ctx context.Context) ([]netip.Prefix, error) {
@@ -238,6 +277,14 @@ func (r RoutedPlan) hasTable(ctx context.Context) (bool, error) {
 func (m *Manager) Cleanup(ctx context.Context, id string) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
+	release, err := m.lock()
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	defer release()
 	plan, err := m.read(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil
@@ -298,4 +345,23 @@ func (r RoutedPlan) cleanup(ctx context.Context) error {
 	}
 	_, err = run(ctx, "", "nft", "delete", "table", "inet", r.Table)
 	return err
+}
+
+func (m *Manager) lock() (func(), error) {
+	info, err := os.Lstat(m.root)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+		return nil, errors.New("reservation directory must be protected and root-owned")
+	}
+	fd, err := syscall.Open(filepath.Join(m.root, ".lock"), syscall.O_CREAT|syscall.O_RDWR|syscall.O_CLOEXEC|syscall.O_NOFOLLOW, 0600)
+	if err != nil {
+		return nil, err
+	}
+	if err := syscall.Flock(fd, syscall.LOCK_EX); err != nil {
+		syscall.Close(fd)
+		return nil, err
+	}
+	return func() { _ = syscall.Close(fd) }, nil
 }

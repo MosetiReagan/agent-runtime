@@ -21,13 +21,16 @@ import (
 )
 
 type Engine struct {
-	Store       machine.Repository
-	Backend     virtualization.Backend
-	admission   sync.Mutex
-	machines    syncutil.Keyed
-	MaxCPU      int
-	MaxMemoryMB int
-	MaxDiskGB   int
+	Store            machine.Repository
+	Backend          virtualization.Backend
+	DiskRecovery     func(context.Context, api.Machine, string) error
+	admission        sync.Mutex
+	machines         syncutil.Keyed
+	MaxCPU           int
+	MaxMemoryMB      int
+	MaxDiskGB        int
+	Transitioned     func(api.State)
+	ObserveOperation func(string, bool, time.Time, time.Time)
 }
 
 var errLifecycle = errors.New("invalid lifecycle transition")
@@ -62,6 +65,9 @@ func (e *Engine) transition(m *api.Machine, state api.State) error {
 		next.RunStartedAt = &now
 	}
 	next.State = state
+	if state == api.Destroyed {
+		next.DiskResizePending = false
+	}
 	if state != api.Failed {
 		next.LastError = ""
 	}
@@ -69,6 +75,9 @@ func (e *Engine) transition(m *api.Machine, state api.State) error {
 		return err
 	}
 	*m = next
+	if e.Transitioned != nil {
+		e.Transitioned(state)
+	}
 	return nil
 }
 
@@ -96,7 +105,7 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 	if err := security.ValidateCreate(req); err != nil {
 		return api.Machine{}, err
 	}
-	m, unlock, err := e.reserve(ctx, tenant, key, assigned, req)
+	m, unlock, err := e.reserve(ctx, tenant, key, assigned, req, nil)
 	if err != nil {
 		return m, err
 	}
@@ -119,7 +128,7 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 
 // reserve serializes admission alone. The acquired machine lock protects a new
 // reservation from reconciliation until its initial lifecycle attempt finishes.
-func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req api.CreateRequest) (api.Machine, func(), error) {
+func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req api.CreateRequest, op *api.Operation) (api.Machine, func(), error) {
 	e.admission.Lock()
 	defer e.admission.Unlock()
 	if err := ctx.Err(); err != nil {
@@ -165,8 +174,8 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 		return api.Machine{}, nil, err
 	}
 	now := time.Now().UTC()
-	m := api.Machine{ID: id, Tenant: tenant, Template: req.Template, Resources: req.Resources, Persistence: req.Persistence,
-		State: api.Creating, Generation: 1, CreatedAt: now, UpdatedAt: now, IdempotencyKey: key, RequestDigest: digest}
+	m := api.Machine{ID: id, Tenant: tenant, Template: req.Template, Resources: req.Resources, Persistence: req.Persistence, Ports: req.Ports,
+		State: api.Creating, Generation: 1, CreatedAt: now, UpdatedAt: now, IdempotencyKey: key, RequestDigest: digest, ActiveOperation: op}
 	if err := e.Store.Save(m); err != nil {
 		unlock()
 		return m, nil, err
@@ -174,7 +183,11 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	return m, unlock, nil
 }
 
-func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) error {
+func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (result error) {
+	start := time.Now()
+	if e.ObserveOperation != nil {
+		defer func() { e.ObserveOperation(action, result != nil, start, time.Now()) }()
+	}
 	var interim, target api.State
 	var operate func() error
 	switch action {
@@ -247,7 +260,7 @@ func (e *Engine) Reconcile(ctx context.Context) {
 	for _, candidate := range list {
 		switch candidate.State {
 		case api.Stopped, api.Destroyed, api.Failed:
-			if candidate.ActiveOperation == nil {
+			if candidate.ActiveOperation == nil && !candidate.DiskResizePending {
 				continue
 			}
 		}
@@ -279,10 +292,17 @@ func (e *Engine) Reconcile(ctx context.Context) {
 }
 
 func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
-	ctx, cancel := context.WithTimeout(ctx, 100*time.Second)
+	timeout := 100 * time.Second
+	if m.ActiveOperation != nil && m.ActiveOperation.Action == "recover" {
+		timeout = 55 * time.Minute
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	if m.ActiveOperation != nil {
 		return e.resumeOperation(ctx, m)
+	}
+	if m.DiskResizePending && (m.State == api.Running || m.State == api.Stopped) {
+		return e.finishDiskGrowth(ctx, m)
 	}
 	switch m.State {
 	case api.Creating, api.Starting:

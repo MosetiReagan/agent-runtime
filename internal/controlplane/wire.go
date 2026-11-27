@@ -13,6 +13,8 @@ type Job struct {
 	MachineID string            `json:"machine_id"`
 	Tenant    string            `json:"tenant"`
 	Request   api.CreateRequest `json:"request"`
+	BackupID  string            `json:"backup_id,omitempty"`
+	DiskGB    int               `json:"disk_gb,omitempty"`
 }
 
 type JobResult struct {

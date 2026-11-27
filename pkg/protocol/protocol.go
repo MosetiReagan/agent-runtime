@@ -20,8 +20,16 @@ const MaxBody = 12 << 20
 const MaxFile = 8 << 20
 
 func Authenticate(w http.ResponseWriter, r *http.Request, token string) bool {
+	return AuthenticateGuest(w, r, token, false)
+}
+
+func AuthenticateGuest(w http.ResponseWriter, r *http.Request, token string, rotating bool) bool {
 	provided, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if !ok || len(token) < 32 || len(provided) != len(token) || subtle.ConstantTimeCompare([]byte(provided), []byte(token)) != 1 {
+	match := len(provided) == len(token) && subtle.ConstantTimeCompare([]byte(provided), []byte(token)) == 1
+	if rotating {
+		match = validRotatingToken(token, provided, time.Now())
+	}
+	if !ok || len(token) < 32 || !match {
 		http.Error(w, "unauthorized", 401)
 		return false
 	}
@@ -52,11 +60,16 @@ func JSON(w http.ResponseWriter, status int, v any) {
 }
 
 type Client struct {
-	HTTP  *http.Client
-	Token string
+	HTTP     *http.Client
+	Token    string
+	rotating bool
 }
 
 func NewClient(socketPath, token string) *Client {
+	return NewGuestClient(socketPath, token, false)
+}
+
+func NewGuestClient(socketPath, token string, rotating bool) *Client {
 	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		d := net.Dialer{Timeout: 3 * time.Second}
 		c, e := d.DialContext(ctx, "unix", socketPath)
@@ -77,7 +90,7 @@ func NewClient(socketPath, token string) *Client {
 		c.SetDeadline(time.Time{})
 		return &bufferedConn{Conn: c, r: reader}, nil
 	}}
-	return &Client{HTTP: &http.Client{Transport: tr, Timeout: 310 * time.Second}, Token: token}
+	return &Client{HTTP: &http.Client{Transport: tr, Timeout: 310 * time.Second}, Token: token, rotating: rotating}
 }
 
 type bufferedConn struct {
@@ -91,7 +104,11 @@ func (c *Client) Do(ctx context.Context, method, path string, body io.Reader) (*
 	if e != nil {
 		return nil, e
 	}
-	r.Header.Set("Authorization", "Bearer "+c.Token)
+	credential := c.Token
+	if c.rotating {
+		credential = rotatingToken(c.Token, time.Now().Unix()/int64(credentialWindow/time.Second))
+	}
+	r.Header.Set("Authorization", "Bearer "+credential)
 	r.Header.Set("X-Protocol-Version", Version)
 	r.Header.Set("Content-Type", "application/json")
 	return c.HTTP.Do(r)

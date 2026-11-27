@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"example.org/agent-runtime/internal/controlplane"
+	"example.org/agent-runtime/internal/observability"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/server"
 )
@@ -32,6 +33,8 @@ type config struct {
 	AdminSHA256     string                      `json:"admin_sha256"`
 	RelayKey        string                      `json:"relay_signing_key,omitempty"`
 	Billing         *controlplane.BillingConfig `json:"billing,omitempty"`
+	Images          *controlplane.ImageConfig   `json:"images,omitempty"`
+	Trace           *observability.TraceConfig  `json:"trace,omitempty"`
 }
 
 func main() { os.Exit(run()) }
@@ -67,13 +70,31 @@ func run() int {
 		handler.Relay = controlplane.NewRelay(key)
 		defer handler.Relay.Close()
 	}
+	if c.Images != nil {
+		handler.Images, err = controlplane.NewImages(*c.Images)
+		if err != nil {
+			slog.Error("image registry configuration", "error", err)
+			return 1
+		}
+	}
+	handler.Metrics = observability.New()
+	if c.Trace != nil {
+		handler.Metrics.Trace, err = observability.NewTrace(*c.Trace)
+		if err != nil {
+			slog.Error("control plane trace configuration", "error", err)
+			return 1
+		}
+	}
 	httpServer := &http.Server{
-		Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
+		Handler: handler.Metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 330 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if handler.Metrics.Trace != nil {
+		go handler.Metrics.Trace.Run(ctx)
+	}
 	if c.Billing != nil {
 		billing, err := controlplane.NewBilling(handler.DB, *c.Billing)
 		if err != nil {

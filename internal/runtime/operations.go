@@ -113,6 +113,29 @@ func (e *Engine) resumeOperation(ctx context.Context, m *api.Machine) error {
 	}
 
 	action := op.Action
+	if action == "recover" {
+		if op.Phase != "starting" {
+			if m.State == api.Creating {
+				if err := e.transition(m, api.Stopped); err != nil {
+					return err
+				}
+			}
+			if m.State != api.Stopped || e.DiskRecovery == nil {
+				return e.operationError(m, op, errLifecycle)
+			}
+			if err := e.DiskRecovery(ctx, *m, op.BackupID); err != nil {
+				slog.Warn("restore hosted guest", "machine", m.ID, "error", err)
+				return errors.Join(err, e.completeOperation(m, op, "FAILED"))
+			}
+			op.Phase = "starting"
+			op.UpdatedAt = time.Now().UTC()
+			m.ActiveOperation = &op
+			if err := e.save(m); err != nil {
+				return err
+			}
+		}
+		action = "start"
+	}
 	if action == "restart" {
 		if op.Phase != "starting" {
 			if err := e.perform(ctx, m, "stop"); err != nil {

@@ -25,26 +25,29 @@ type Resources struct {
 	DiskGB   int `json:"disk_gb"`
 }
 type CreateRequest struct {
-	Template    string    `json:"template"`
-	Resources   Resources `json:"resources"`
-	Persistence bool      `json:"persistence"`
+	Template    string          `json:"template"`
+	Resources   Resources       `json:"resources"`
+	Persistence bool            `json:"persistence"`
+	Ports       []PublishedPort `json:"ports,omitempty"`
 }
 type Machine struct {
-	ID                  string     `json:"id"`
-	Tenant              string     `json:"tenant"`
-	Template            string     `json:"template"`
-	Resources           Resources  `json:"resources"`
-	Persistence         bool       `json:"persistence"`
-	State               State      `json:"state"`
-	Generation          uint64     `json:"generation"`
-	CreatedAt           time.Time  `json:"created_at"`
-	UpdatedAt           time.Time  `json:"updated_at"`
-	LastError           string     `json:"last_error,omitempty"`
-	IdempotencyKey      string     `json:"idempotency_key,omitempty"`
-	RequestDigest       string     `json:"request_digest,omitempty"`
-	ActiveOperation     *Operation `json:"active_operation,omitempty"`
-	RunStartedAt        *time.Time `json:"run_started_at,omitempty"`
-	RuntimeMilliseconds int64      `json:"runtime_milliseconds,omitempty"`
+	ID                  string          `json:"id"`
+	Tenant              string          `json:"tenant"`
+	Template            string          `json:"template"`
+	Resources           Resources       `json:"resources"`
+	Persistence         bool            `json:"persistence"`
+	State               State           `json:"state"`
+	Generation          uint64          `json:"generation"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
+	LastError           string          `json:"last_error,omitempty"`
+	IdempotencyKey      string          `json:"idempotency_key,omitempty"`
+	RequestDigest       string          `json:"request_digest,omitempty"`
+	ActiveOperation     *Operation      `json:"active_operation,omitempty"`
+	RunStartedAt        *time.Time      `json:"run_started_at,omitempty"`
+	RuntimeMilliseconds int64           `json:"runtime_milliseconds,omitempty"`
+	DiskResizePending   bool            `json:"disk_resize_pending,omitempty"`
+	Ports               []PublishedPort `json:"ports,omitempty"`
 }
 
 func (m Machine) RuntimeAt(now time.Time) int64 {
@@ -72,6 +75,7 @@ type Operation struct {
 	Status    string    `json:"status"`
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
+	BackupID  string    `json:"backup_id,omitempty"`
 }
 type Error struct {
 	Code      string `json:"code"`
@@ -113,4 +117,14 @@ type Backup struct {
 	Size      int64     `json:"size_bytes"`
 	CreatedAt time.Time `json:"created_at"`
 	ExpiresAt time.Time `json:"expires_at"`
+}
+
+type ResizeDiskRequest struct {
+	DiskGB int `json:"disk_gb"`
+}
+
+type PublishedPort struct {
+	Protocol  string `json:"protocol"`
+	HostPort  int    `json:"host_port"`
+	GuestPort int    `json:"guest_port"`
 }

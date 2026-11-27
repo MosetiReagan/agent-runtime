@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	"example.org/agent-runtime/internal/observability"
 	"example.org/agent-runtime/internal/relay"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/pkg/api"
@@ -21,6 +22,8 @@ type Server struct {
 	DB          Postgres
 	AdminDigest string
 	Relay       *Relay
+	Images      *Images
+	Metrics     *observability.Metrics
 }
 
 func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -43,12 +46,24 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	sum := sha256.Sum256([]byte(token))
 	digest := hex.EncodeToString(sum[:])
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
-	if parts[0] == "admin" {
+	if parts[0] == "admin" || r.URL.Path == "/metrics" || r.URL.Path == "/v1/readiness" {
+
 		if len(s.AdminDigest) != 64 || subtle.ConstantTimeCompare([]byte(s.AdminDigest), []byte(digest)) != 1 {
 			fail(w, http.StatusForbidden, "FORBIDDEN")
 			return
 		}
-		s.admin(w, r, parts[1:])
+		switch {
+		case r.URL.Path == "/metrics" && r.Method == http.MethodGet && s.Metrics != nil:
+			s.Metrics.ServeHTTP(w, r)
+		case r.URL.Path == "/v1/readiness" && r.Method == http.MethodGet:
+			if !s.DB.Ready(r.Context()) {
+				fail(w, http.StatusServiceUnavailable, "SCHEMA_UNAVAILABLE")
+				return
+			}
+			protocol.JSON(w, http.StatusOK, map[string]string{"status": "ready"})
+		default:
+			s.admin(w, r, parts[1:])
+		}
 		return
 	}
 	if parts[0] == "internal" {
@@ -91,6 +106,10 @@ func validDigest(value string) bool {
 func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	ctx := r.Context()
 	switch {
+	case len(parts) == 3 && parts[0] == "machines" && security.ID(parts[1]) && parts[2] == "recover" && r.Method == http.MethodPost:
+		s.recoverMachine(w, r, parts[1])
+	case len(parts) == 1 && parts[0] == "images" && r.Method == http.MethodPost:
+		s.publishImage(w, r)
 	case len(parts) >= 1 && parts[0] == "users":
 		s.adminUsers(w, r, parts)
 	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "tariffs" && r.Method == http.MethodPost:
@@ -105,7 +124,7 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodPost:
 		var req enrollment
 		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || !validDigest(req.SHA256) || req.CPU < 1 ||
-			req.CPU > math.MaxInt32 || req.MemoryMB < 128 {
+			req.CPU > math.MaxInt32 || req.MemoryMB < 128 || (req.Disk != nil && *req.Disk < 1) {
 			fail(w, http.StatusBadRequest, "INVALID_NODE")
 			return
 		}
@@ -120,7 +139,7 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 		}
 		result, err := s.DB.Enroll(ctx, req)
 		if err == nil && string(result) == "null" {
-			fail(w, http.StatusConflict, "NODE_CAPACITY_BELOW_RESERVATIONS")
+			fail(w, http.StatusConflict, "NODE_ENROLLMENT_CONFLICT")
 			return
 		}
 		output(w, result, err, http.StatusCreated)
@@ -138,7 +157,7 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "quota" && r.Method == http.MethodPut:
 		var req quota
 		if protocol.Decode(w, r, &req) != nil || req.CPU < 0 || req.CPU > math.MaxInt32 || req.MemoryMB < 0 ||
-			req.Machines < 0 || req.Machines > math.MaxInt32 {
+			req.Machines < 0 || req.Machines > math.MaxInt32 || (req.Disk != nil && *req.Disk < 0) {
 			fail(w, http.StatusBadRequest, "INVALID_QUOTA")
 			return
 		}
@@ -167,6 +186,9 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
 	tenant := actor.Tenant
 	if len(parts) >= 2 && parts[0] == "v1" {
 		switch {
+		case parts[1] == "images":
+			s.imageRoutes(w, r, parts, tenant)
+			return
 		case parts[1] == "organization":
 			s.manageOrganization(w, r, parts, actor)
 			return
@@ -227,6 +249,24 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
 		output(w, value, err, http.StatusOK)
 		return
 	}
+	if len(parts) == 4 && parts[3] == "operations" && r.Method == http.MethodGet {
+		value, err := s.DB.Query(ctx, `SELECT jsonb_build_object('operations',COALESCE((
+ SELECT jsonb_agg(to_jsonb(history) ORDER BY history.created_at DESC) FROM (
+   SELECT j.id,j.action,j.created_at,COALESCE(j.completed_at,j.created_at) AS updated_at,
+     CASE j.state WHEN 'LEASED' THEN 'RUNNING' WHEN 'DONE' THEN 'SUCCEEDED' ELSE j.state END AS status
+   FROM hosted_jobs j WHERE j.machine_id=m.id ORDER BY j.created_at DESC,j.id DESC LIMIT 100
+ ) history
+ ),'[]'::jsonb)) FROM machines m WHERE m.id=:'id' AND m.organization_id=:'tenant';`,
+			map[string]string{"id": id, "tenant": tenant})
+		output(w, value, err, http.StatusOK)
+		return
+	}
+
+	if len(parts) == 4 && parts[3] == "disk" && r.Method == http.MethodPatch {
+		s.resizeDisk(w, r, tenant, id, key)
+		return
+	}
+
 	action := ""
 	switch {
 	case len(parts) == 3 && r.Method == http.MethodDelete:
@@ -271,6 +311,11 @@ func writePlacement(w http.ResponseWriter, result placement, err error) {
 }
 
 func (s Server) node(w http.ResponseWriter, r *http.Request, parts []string, digest string) {
+	if r.Method == http.MethodGet && (len(parts) == 5 || (len(parts) == 6 && parts[5] == "data")) &&
+		parts[0] == "v1" && parts[1] == "nodes" && security.ID(parts[2]) && parts[3] == "images" && security.ID(parts[4]) {
+		s.nodeImage(w, r, parts[2], digest, parts[4], len(parts) == 6)
+		return
+	}
 	if r.Method != http.MethodPost || len(parts) < 4 || parts[0] != "v1" || parts[1] != "nodes" || !security.ID(parts[2]) {
 		fail(w, http.StatusNotFound, "NOT_FOUND")
 		return

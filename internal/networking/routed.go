@@ -16,19 +16,24 @@ import (
 )
 
 type Config struct {
-	Uplink          string   `json:"uplink"`
-	ManagementCIDRs []string `json:"management_cidrs"`
-	Policy          Policy   `json:"policy"`
+	Uplink          string         `json:"uplink"`
+	ManagementCIDRs []string       `json:"management_cidrs"`
+	Policy          Policy         `json:"policy"`
+	Publish         *PublishConfig `json:"publish,omitempty"`
+	IngressKiB      int            `json:"ingress_kib_per_second,omitempty"`
+	EgressKiB       int            `json:"egress_kib_per_second,omitempty"`
+	ReservationRoot string         `json:"reservation_root,omitempty"`
 }
 
 type RoutedPlan struct {
-	Plan            Plan     `json:"plan"`
-	Slot            int      `json:"slot"`
-	HostIP          string   `json:"host_ip"`
-	NamespaceIP     string   `json:"namespace_ip"`
-	TransitSubnet   string   `json:"transit_subnet"`
-	ManagementCIDRs []string `json:"management_cidrs"`
-	Table           string   `json:"table"`
+	Plan            Plan        `json:"plan"`
+	Slot            int         `json:"slot"`
+	HostIP          string      `json:"host_ip"`
+	NamespaceIP     string      `json:"namespace_ip"`
+	TransitSubnet   string      `json:"transit_subnet"`
+	ManagementCIDRs []string    `json:"management_cidrs"`
+	Table           string      `json:"table"`
+	Publish         *Publishing `json:"publish,omitempty"`
 }
 
 func BuildRouted(id string, slot int, uplink string, policy Policy, management []string) (RoutedPlan, error) {
@@ -62,6 +67,12 @@ func (r RoutedPlan) Validate() error {
 	if err != nil {
 		return err
 	}
+	if r.Publish != nil {
+		if err := r.Publish.validate(); err != nil {
+			return err
+		}
+		expected.Publish = r.Publish
+	}
 	if !reflect.DeepEqual(expected, r) {
 		return errors.New("routed plan ownership or address mismatch")
 	}
@@ -79,6 +90,7 @@ func (r RoutedPlan) GuestNetwork() *protocol.GuestNetwork {
 func (r RoutedPlan) owner() string { return "agent-runtime:" + r.Plan.MachineID }
 
 func (r RoutedPlan) Rules() string {
+	translation, ingress, reply := r.publishHost()
 	var management strings.Builder
 	for _, cidr := range r.ManagementCIDRs {
 		fmt.Fprintf(&management, "iifname %q ip daddr %s drop\n", r.Plan.HostVeth, cidr)
@@ -90,19 +102,22 @@ table inet %[1]s {
  chain forward { type filter hook forward priority -30; policy accept;
   iifname "%[4]s" meta nfproto ipv6 drop
   iifname "%[4]s" ip saddr != %[5]s drop
+  %[10]s
   iifname "%[4]s" ct status dnat drop
   iifname "%[4]s" ip daddr @blocked4 drop
   %[6]s
   iifname "%[4]s" oifname != "%[7]s" drop
   iifname "%[7]s" oifname "%[4]s" ip daddr %[5]s ct state established,related accept
-  oifname "%[4]s" drop
+  %[9]s
+  oifname "%[4]s" counter drop
  }
+ %[8]s
  chain postrouting {
   type nat hook postrouting priority srcnat; policy accept;
   iifname "%[4]s" oifname "%[7]s" ip saddr %[5]s masquerade
  }
 }
-`, r.Table, r.owner(), blockedIPv4, r.Plan.HostVeth, r.Plan.GuestIP, management.String(), r.Plan.Uplink)
+`, r.Table, r.owner(), blockedIPv4, r.Plan.HostVeth, r.Plan.GuestIP, management.String(), r.Plan.Uplink, translation, ingress, reply)
 }
 
 func run(ctx context.Context, input, name string, args ...string) ([]byte, error) {
@@ -137,7 +152,8 @@ func (r RoutedPlan) apply(ctx context.Context, uid int) error {
 		}
 	}
 	// Install both filters before allowing any forwarding through the links.
-	if _, err := run(ctx, p.NamespaceRules(), "ip", "netns", "exec", p.Namespace, "nft", "-f", "-"); err != nil {
+	ingress, replies := r.publishIngress()
+	if _, err := run(ctx, p.namespaceRules(ingress, replies), "ip", "netns", "exec", p.Namespace, "nft", "-f", "-"); err != nil {
 		return err
 	}
 	if _, err := run(ctx, r.Rules(), "nft", "-f", "-"); err != nil {

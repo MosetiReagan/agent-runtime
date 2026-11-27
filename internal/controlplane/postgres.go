@@ -22,6 +22,24 @@ var errUnauthorized = errors.New("credentials not authorized")
 
 type Postgres struct{ Service string }
 
+func (p Postgres) Ready(ctx context.Context) bool {
+	result, err := p.Query(ctx, `SELECT to_json(EXISTS (SELECT 1 FROM schema_migrations WHERE version=8));`, nil)
+	return err == nil && string(result) == "true"
+}
+
+const databaseOutputLimit = 16 << 20
+
+var databaseSlots = make(chan struct{}, 32)
+
+type databaseOutput struct{ data bytes.Buffer }
+
+func (w *databaseOutput) Write(data []byte) (int, error) {
+	if w.data.Len()+len(data) > databaseOutputLimit {
+		return 0, errors.New("PostgreSQL response exceeds limit")
+	}
+	return w.data.Write(data)
+}
+
 func (p Postgres) Query(ctx context.Context, sql string, vars map[string]string) (json.RawMessage, error) {
 	if !security.ID(p.Service) {
 		return nil, errors.New("invalid PostgreSQL service name")
@@ -36,13 +54,20 @@ func (p Postgres) Query(ctx context.Context, sql string, vars map[string]string)
 	}
 	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
+	select {
+	case databaseSlots <- struct{}{}:
+		defer func() { <-databaseSlots }()
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 	cmd := exec.CommandContext(ctx, "psql", args...)
 	cmd.Stdin = strings.NewReader(sql)
-	out, err := cmd.Output()
-	if err != nil {
+	var out databaseOutput
+	cmd.Stdout = &out
+	if err := cmd.Run(); err != nil {
 		return nil, errors.New("PostgreSQL operation failed")
 	}
-	data := bytes.TrimSpace(out)
+	data := bytes.TrimSpace(out.data.Bytes())
 	if len(data) == 0 {
 		return json.RawMessage("null"), nil
 	}
@@ -54,7 +79,7 @@ func (p Postgres) Query(ctx context.Context, sql string, vars map[string]string)
 
 func (p Postgres) Nodes(ctx context.Context) (json.RawMessage, error) {
 	return p.Query(ctx, `SELECT COALESCE(json_agg(row_to_json(n)),'[]'::json) FROM (
- SELECT id,endpoint,total_cpu,total_memory_mb,reserved_cpu,reserved_memory_mb,enabled,
+ SELECT id,endpoint,total_cpu,total_memory_mb,total_disk_gb,reserved_cpu,reserved_memory_mb,reserved_disk_gb,enabled,
  CASE WHEN isfinite(last_heartbeat) THEN last_heartbeat END AS last_heartbeat,
  enabled AND last_heartbeat > clock_timestamp() - interval '30 seconds' AS online
  FROM nodes ORDER BY id) n;`, nil)
@@ -81,19 +106,20 @@ func (p Postgres) CreateOrganization(ctx context.Context, req organization) (jso
 }
 
 type quota struct {
-	CPU      int   `json:"max_cpu"`
-	MemoryMB int64 `json:"max_memory_mb"`
-	Machines int   `json:"max_machines"`
+	CPU      int    `json:"max_cpu"`
+	MemoryMB int64  `json:"max_memory_mb"`
+	Machines int    `json:"max_machines"`
+	Disk     *int64 `json:"max_disk_gb,omitempty"`
 }
 
 func (p Postgres) SetQuota(ctx context.Context, tenant string, req quota) (json.RawMessage, error) {
 	return p.Query(ctx, `WITH changed AS (
- INSERT INTO quotas(organization_id,max_cpu,max_memory_mb,max_machines)
- SELECT id,:'cpu'::int,:'memory'::bigint,:'machines'::int FROM organizations WHERE id=:'tenant'
+ INSERT INTO quotas(organization_id,max_cpu,max_memory_mb,max_machines,max_disk_gb)
+ SELECT id,:'cpu'::int,:'memory'::bigint,:'machines'::int,NULLIF(:'disk','')::bigint FROM organizations WHERE id=:'tenant'
  ON CONFLICT(organization_id) DO UPDATE SET
- max_cpu=EXCLUDED.max_cpu,max_memory_mb=EXCLUDED.max_memory_mb,max_machines=EXCLUDED.max_machines
+ max_cpu=EXCLUDED.max_cpu,max_memory_mb=EXCLUDED.max_memory_mb,max_machines=EXCLUDED.max_machines,max_disk_gb=EXCLUDED.max_disk_gb
  RETURNING *) SELECT row_to_json(changed) FROM changed;`,
-		map[string]string{"tenant": tenant, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "machines": fmt.Sprint(req.Machines)})
+		map[string]string{"tenant": tenant, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "machines": fmt.Sprint(req.Machines), "disk": optionalInt(req.Disk)})
 }
 
 type tenantKey struct {
@@ -124,18 +150,21 @@ type enrollment struct {
 	CPU      int    `json:"total_cpu"`
 	MemoryMB int64  `json:"total_memory_mb"`
 	Endpoint string `json:"endpoint,omitempty"`
+	Disk     *int64 `json:"total_disk_gb,omitempty"`
 }
 
 func (p Postgres) Enroll(ctx context.Context, req enrollment) (json.RawMessage, error) {
 	return p.Query(ctx, `WITH written AS (
- INSERT INTO nodes(id,endpoint,token_reference,token_sha256,total_cpu,total_memory_mb,last_heartbeat,enabled)
- VALUES(:'id',:'endpoint','sha256',:'digest',:'cpu'::int,:'memory'::bigint,'-infinity',true)
+ INSERT INTO nodes(id,endpoint,token_reference,token_sha256,total_cpu,total_memory_mb,total_disk_gb,last_heartbeat,enabled)
+ VALUES(:'id',:'endpoint','sha256',:'digest',:'cpu'::int,:'memory'::bigint,NULLIF(:'disk','')::bigint,'-infinity',true)
  ON CONFLICT(id) DO UPDATE SET token_sha256=EXCLUDED.token_sha256,token_reference=EXCLUDED.token_reference,
- enabled=true,total_cpu=EXCLUDED.total_cpu,total_memory_mb=EXCLUDED.total_memory_mb,last_heartbeat='-infinity',
+ enabled=true,total_cpu=EXCLUDED.total_cpu,total_memory_mb=EXCLUDED.total_memory_mb,total_disk_gb=EXCLUDED.total_disk_gb,last_heartbeat='-infinity',
  endpoint=EXCLUDED.endpoint
  WHERE nodes.reserved_cpu<=EXCLUDED.total_cpu AND nodes.reserved_memory_mb<=EXCLUDED.total_memory_mb
- RETURNING id,total_cpu,total_memory_mb,enabled) SELECT row_to_json(written) FROM written;`,
-		map[string]string{"id": req.ID, "digest": req.SHA256, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "endpoint": req.Endpoint})
+ AND (EXCLUDED.total_disk_gb IS NULL OR nodes.reserved_disk_gb<=EXCLUDED.total_disk_gb)
+ AND NOT EXISTS (SELECT 1 FROM hosted_recoveries h WHERE h.source_node=nodes.id)
+ RETURNING id,total_cpu,total_memory_mb,total_disk_gb,enabled) SELECT row_to_json(written) FROM written;`,
+		map[string]string{"id": req.ID, "digest": req.SHA256, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "endpoint": req.Endpoint, "disk": optionalInt(req.Disk)})
 }
 
 func (p Postgres) DisableNode(ctx context.Context, id string) (json.RawMessage, error) {
@@ -186,12 +215,12 @@ func (p Postgres) Claim(ctx context.Context, node, digest, lease string) (*Job, 
  WHERE j.state='QUEUED' OR (j.state='LEASED' AND j.lease_expires_at<=clock_timestamp())
  ORDER BY j.created_at,j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED
  ), leased AS (
- UPDATE hosted_jobs SET state='LEASED',lease_id=:'lease',lease_expires_at=clock_timestamp()+interval '3 minutes',
+ UPDATE hosted_jobs SET state='LEASED',lease_id=:'lease',lease_expires_at=clock_timestamp()+CASE WHEN action IN ('recover','create') THEN interval '1 hour' ELSE interval '3 minutes' END,
  attempts=attempts+1 WHERE id=(SELECT id FROM ready) RETURNING *
  )
  SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM enrolled) THEN '"unauthorized"'::jsonb ELSE (
  SELECT jsonb_build_object('id',j.id,'lease',j.lease_id,'action',j.action,'machine_id',j.machine_id,
- 'tenant',m.organization_id,'request',j.request) FROM leased j JOIN machines m ON m.id=j.machine_id
+ 'tenant',m.organization_id,'request',j.request - 'backup_id' - 'disk_gb','backup_id',j.request->>'backup_id','disk_gb',j.request->'disk_gb') FROM leased j JOIN machines m ON m.id=j.machine_id
  ) END;`, map[string]string{"node": node, "digest": digest, "lease": lease})
 	if err != nil {
 		return nil, err
@@ -214,4 +243,11 @@ func (p Postgres) Complete(ctx context.Context, node, digest, job string, result
 	var status string
 	err = json.Unmarshal(raw, &status)
 	return status, err
+}
+
+func optionalInt(value *int64) string {
+	if value == nil {
+		return ""
+	}
+	return fmt.Sprint(*value)
 }

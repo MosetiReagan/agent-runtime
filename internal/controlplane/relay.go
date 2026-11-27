@@ -90,6 +90,9 @@ func (s Server) relayGuest(w http.ResponseWriter, request *http.Request, tenant,
 			pr.Out.URL.RawQuery = pr.In.URL.RawQuery
 			pr.Out.Header = make(http.Header)
 			pr.Out.Header.Set(relay.Header, capability)
+			if trace := pr.In.Header.Get("Traceparent"); trace != "" {
+				pr.Out.Header.Set("Traceparent", trace)
+			}
 			if contentType := pr.In.Header.Get("Content-Type"); contentType != "" {
 				pr.Out.Header.Set("Content-Type", contentType)
 			}

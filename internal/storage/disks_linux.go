@@ -71,7 +71,7 @@ func (r *diskReader) read(offset int64, block []byte) (bool, error) {
 
 // CloneDisk atomically stages a base image by reflink or by sparse copying.
 // The destination must be new and located in a protected machine directory.
-func CloneDisk(ctx context.Context, src, dest string, limit int64) error {
+func CloneDisk(ctx context.Context, src, dest string, limit int64, reserve bool) error {
 	base, info, err := openDisk(src)
 	if err != nil {
 		return err
@@ -86,8 +86,12 @@ func CloneDisk(ctx context.Context, src, dest string, limit int64) error {
 	}
 	defer out.Close()
 	defer os.Remove(out.Name())
-	_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, out.Fd(), cloneFile, base.Fd())
-	if errno != 0 {
+	cloned := false
+	if !reserve {
+		_, _, errno := syscall.Syscall(syscall.SYS_IOCTL, out.Fd(), cloneFile, base.Fd())
+		cloned = errno == 0
+	}
+	if !cloned {
 		if err := out.Truncate(0); err != nil {
 			return err
 		}
@@ -97,6 +101,11 @@ func CloneDisk(ctx context.Context, src, dest string, limit int64) error {
 	}
 	if err := ctx.Err(); err != nil {
 		return err
+	}
+	if reserve {
+		if err := syscall.Fallocate(int(out.Fd()), 0, 0, limit); err != nil {
+			return err
+		}
 	}
 	if err := out.Truncate(limit); err != nil {
 		return err
@@ -136,7 +145,7 @@ func copySparse(ctx context.Context, output, source *os.File, size int64) error 
 
 // SizeDisk expands an existing regular disk without interpreting guest filesystem
 // bytes on the host. Older, smaller disks are promoted on their next start.
-func SizeDisk(path string, limit int64) error {
+func SizeDisk(path string, limit int64, reserve bool) error {
 	fd, err := syscall.Open(path, syscall.O_RDWR|syscall.O_CLOEXEC|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)
 	if err != nil {
 		return err
@@ -147,8 +156,16 @@ func SizeDisk(path string, limit int64) error {
 	if err != nil || !info.Mode().IsRegular() {
 		return errors.New("regular disk required")
 	}
-	if size := info.Size(); size < 1 || size > limit {
+	size := info.Size()
+	if size < 1 || size > limit {
 		return fmt.Errorf("disk size %d exceeds the machine allocation or is empty", size)
+	}
+	if reserve {
+		// New reserved disks never share reflink extents. Reserve all holes
+		// before the VMM can write them, including newly expanded capacity.
+		if err := syscall.Fallocate(fd, 0, 0, limit); err != nil {
+			return err
+		}
 	} else if size == limit {
 		return nil
 	}

@@ -14,7 +14,7 @@ import (
 func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
 	if len(args) > 0 {
 		switch args[0] {
-		case "machines", "exec", "files", "checkpoints", "backups", "nodes":
+		case "machines", "exec", "files", "checkpoints", "backups", "nodes", "images", "usage":
 			return runRemote(args, out, errOut)
 		}
 	}

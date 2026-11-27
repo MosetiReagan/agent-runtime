@@ -1,0 +1,4 @@
+BEGIN;
+ALTER TABLE images ADD COLUMN IF NOT EXISTS descriptor jsonb;
+INSERT INTO schema_migrations(version) VALUES(6) ON CONFLICT DO NOTHING;
+COMMIT;

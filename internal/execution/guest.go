@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"os"
 	"os/exec"
+	"slices"
 	"strings"
 	"sync"
 	"syscall"
@@ -18,36 +19,54 @@ import (
 )
 
 type job struct {
-	out    *capBuffer
-	errOut *capBuffer
-	mu     sync.Mutex
-	value  api.Execution
-	cancel context.CancelFunc
+	out      *capBuffer
+	errOut   *capBuffer
+	mu       sync.Mutex
+	value    api.Execution
+	cancel   context.CancelFunc
+	finished time.Time
 }
 type Guest struct {
-	Token string
-	root  *os.File
-	mu    sync.Mutex
-	jobs  map[string]*job
-	slots chan struct{}
+	Token     string
+	rotating  bool
+	workspace string
+	identity  *Identity
+	root      *os.File
+	mu        sync.Mutex
+	jobs      map[string]*job
+	slots     chan struct{}
 }
 
-func NewGuest(token, root string) (*Guest, error) {
+func NewGuest(token, root string, rotating bool, identity *Identity) (*Guest, error) {
 	workspace, err := openWorkspace(root)
 	if err != nil {
 		return nil, err
 	}
-	return &Guest{Token: token, root: workspace, jobs: map[string]*job{}, slots: make(chan struct{}, 16)}, nil
+	if identity != nil {
+		if err := workspace.Chown(int(identity.UID), int(identity.GID)); err != nil {
+			workspace.Close()
+			return nil, err
+		}
+	}
+	return &Guest{Token: token, rotating: rotating, workspace: root, identity: identity, root: workspace, jobs: map[string]*job{}, slots: make(chan struct{}, 16)}, nil
 }
 
 func (g *Guest) Close() error { return g.root.Close() }
 func (g *Guest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if !protocol.Authenticate(w, r, g.Token) {
+	if !protocol.AuthenticateGuest(w, r, g.Token, g.rotating) {
 		return
 	}
 	switch {
 	case r.URL.Path == "/health" && r.Method == "GET":
 		protocol.JSON(w, 200, map[string]string{"status": "ready", "protocol": protocol.Version})
+	case r.URL.Path == "/disk/grow" && r.Method == "POST":
+		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
+		defer cancel()
+		if err := exec.CommandContext(ctx, "resize2fs", "/dev/vda").Run(); err != nil {
+			http.Error(w, "guest filesystem resize failed", http.StatusConflict)
+			return
+		}
+		w.WriteHeader(http.StatusNoContent)
 	case r.URL.Path == "/shutdown" && r.Method == "POST":
 		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
 		defer cancel()
@@ -113,7 +132,8 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(req.TimeoutSeconds)*time.Second)
 	j := &job{value: api.Execution{ID: id, State: "RUNNING", ExitCode: -1}, cancel: cancel}
 	g.mu.Lock()
-	if len(g.jobs) >= 1024 {
+	g.expireJobs(time.Now(), 127)
+	if len(g.jobs) >= 128 {
 		g.mu.Unlock()
 		cancel()
 		<-g.slots
@@ -123,7 +143,16 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 	g.jobs[id] = j
 	g.mu.Unlock()
 	go func() {
-		defer func() { <-g.slots; cancel() }()
+		defer func() {
+			<-g.slots
+			cancel()
+			j.mu.Lock()
+			j.finished = time.Now()
+			j.mu.Unlock()
+			g.mu.Lock()
+			g.expireJobs(time.Now(), 128)
+			g.mu.Unlock()
+		}()
 		out, errOut := &capBuffer{}, &capBuffer{}
 		j.mu.Lock()
 		j.out = out
@@ -151,6 +180,11 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 			}
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
+		if g.identity != nil {
+			cmd.SysProcAttr.Credential = &syscall.Credential{Uid: g.identity.UID, Gid: g.identity.GID}
+			cmd.Dir = g.workspace
+			cmd.Env[1] = "HOME=" + g.identity.Home
+		}
 		if req.WorkingDirectory != "" {
 			cmd.Dir = req.WorkingDirectory
 		}
@@ -164,6 +198,7 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 		j.value.Stdout = out.b.String()
 		j.value.Stderr = errOut.b.String()
 		j.value.Truncated = out.truncated || errOut.truncated
+		j.out, j.errOut = nil, nil
 		if err != nil {
 			j.value.Error = err.Error()
 		}
@@ -183,6 +218,7 @@ func (g *Guest) execution(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.mu.Lock()
+	g.expireJobs(time.Now(), 128)
 	j := g.jobs[parts[0]]
 	g.mu.Unlock()
 	if j == nil {
@@ -202,4 +238,36 @@ func (g *Guest) execution(w http.ResponseWriter, r *http.Request) {
 	value := j.value
 	j.mu.Unlock()
 	protocol.JSON(w, 200, value)
+}
+
+func (g *Guest) expireJobs(now time.Time, limit int) {
+	type ended struct {
+		id   string
+		at   time.Time
+		size int
+	}
+	var completed []ended
+	var retained int
+	for id, j := range g.jobs {
+		j.mu.Lock()
+		finished, size := j.finished, len(j.value.Stdout)+len(j.value.Stderr)
+		j.mu.Unlock()
+		if finished.IsZero() {
+			continue
+		}
+		if now.Sub(finished) >= 15*time.Minute {
+			delete(g.jobs, id)
+			continue
+		}
+		completed = append(completed, ended{id, finished, size})
+		retained += size
+	}
+	slices.SortFunc(completed, func(a, b ended) int { return a.at.Compare(b.at) })
+	for _, old := range completed {
+		if len(g.jobs) <= limit && retained <= 32<<20 {
+			break
+		}
+		delete(g.jobs, old.id)
+		retained -= old.size
+	}
 }

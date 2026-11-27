@@ -20,6 +20,7 @@ var interfaceName = regexp.MustCompile("^[A-Za-z0-9_.-]{1,15}$")
 type Policy struct {
 	AllowPublic bool     `json:"allow_public"`
 	AllowCIDRs  []string `json:"allow_cidrs"`
+	AuditDrops  bool     `json:"audit_drops,omitempty"`
 	DNS         string   `json:"dns"`
 }
 
@@ -81,7 +82,9 @@ func Build(id string, slot int, uplink string, policy Policy) (Plan, error) {
 	}, nil
 }
 
-func (p Plan) NamespaceRules() string {
+func (p Plan) NamespaceRules() string { return p.namespaceRules("", "") }
+
+func (p Plan) namespaceRules(ingress, replies string) string {
 	var allow strings.Builder
 	if p.Policy.DNS != "" {
 		fmt.Fprintf(&allow, "ip daddr %s udp dport 53 accept\nip daddr %s tcp dport 53 accept\n", p.Policy.DNS, p.Policy.DNS)
@@ -93,6 +96,10 @@ func (p Plan) NamespaceRules() string {
 	if p.Policy.AllowPublic {
 		allow.WriteString("meta nfproto ipv4 accept\n")
 	}
+	audit := ""
+	if p.Policy.AuditDrops {
+		audit = fmt.Sprintf("limit rate 5/second burst 10 packets log prefix %q", fmt.Sprintf("runtime namespace %.12s ", p.MachineID))
+	}
 	return fmt.Sprintf(`table inet agent_runtime {
  set blocked4 { type ipv4_addr; flags interval; elements = { %s } }
  chain forward { type filter hook forward priority -20; policy drop;
@@ -100,13 +107,17 @@ func (p Plan) NamespaceRules() string {
   meta nfproto ipv6 drop
   iifname "%s" ip saddr != %s drop
   iifname "%s" oifname "%s" ip daddr %s ct state established,related accept
-  iifname "%s" oifname "%s" ip daddr @blocked4 drop
+  %s
+  %s
+  iifname "%s" oifname "%s" ip daddr @blocked4 counter drop
   iifname "%s" oifname "%s" jump egress
+  %s
+  counter drop
  }
  chain egress { %s }
  chain input { type filter hook input priority -20; policy drop; iifname "lo" accept; }
  chain output { type filter hook output priority -20; policy drop; oifname "lo" accept; }
 }
 `, blockedIPv4, p.Tap, p.GuestIP, p.GuestVeth, p.Tap, p.GuestIP,
-		p.Tap, p.GuestVeth, p.Tap, p.GuestVeth, allow.String())
+		ingress, replies, p.Tap, p.GuestVeth, p.Tap, p.GuestVeth, audit, allow.String())
 }

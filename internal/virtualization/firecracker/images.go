@@ -6,6 +6,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -120,7 +121,9 @@ func loadTemplates(config Config) (artifacts.Manifest, map[string]string, map[st
 	return base, templates, images, nil
 }
 
-func (b *Backend) selectImage(template, pinned string, existing bool) (string, artifacts.Manifest, error) {
+func (b *Backend) selectImage(tenant, template, pinned string, existing bool) (string, artifacts.Manifest, error) {
+	b.imagesMu.RLock()
+	defer b.imagesMu.RUnlock()
 	if pinned != "" {
 		image, found := b.images[pinned]
 		if !found {
@@ -128,7 +131,14 @@ func (b *Backend) selectImage(template, pinned string, existing bool) (string, a
 		}
 		return pinned, image, nil
 	}
-	digest, found := b.templates[template]
+	digest := b.templates[template]
+	if digest == "" {
+		digest = b.published[publishedKey(tenant, template)]
+	}
+	if digest == "" {
+		digest = b.published[publishedKey("", template)]
+	}
+	found := digest != ""
 	if !found && (len(b.cfg.Templates) == 0 || existing) {
 		digest, found = b.templates["default"]
 	}
@@ -136,4 +146,49 @@ func (b *Backend) selectImage(template, pinned string, existing bool) (string, a
 		return "", artifacts.Manifest{}, errors.New("unknown machine template")
 	}
 	return digest, b.images[digest], nil
+}
+
+func (b *Backend) ValidateImageCache(path string) error { return trustedDirectory(path) }
+
+func publishedKey(tenant, template string) string { return tenant + "/" + template }
+
+func (b *Backend) HasTemplate(tenant, name string) bool {
+	b.imagesMu.RLock()
+	defer b.imagesMu.RUnlock()
+	return b.templates[name] != "" || b.published[publishedKey(tenant, name)] != "" || b.published[publishedKey("", name)] != ""
+}
+
+func (b *Backend) RegisterHostedImage(image artifacts.Image, filename string, key ed25519.PublicKey, publish func() error) error {
+	if err := image.Verify(key); err != nil {
+		return err
+	}
+	if err := protectArtifact(filename); err != nil {
+		return err
+	}
+	blob, err := os.Open(filename)
+	if err != nil {
+		return err
+	}
+	defer blob.Close()
+	if err := image.CopyVerified(io.Discard, blob); err != nil {
+		return err
+	}
+	if publish != nil {
+		if err := publish(); err != nil {
+			return err
+		}
+	}
+	manifest := b.manifest
+	manifest.Artifacts = make(map[string]artifacts.Artifact, len(b.manifest.Artifacts))
+	for name, asset := range b.manifest.Artifacts {
+		manifest.Artifacts[name] = asset
+	}
+	manifest.Artifacts["rootfs"] = artifacts.Artifact{Path: filename, SHA256: image.SHA256,
+		Version: image.Version, Source: "hosted publisher: " + image.ID}
+	b.imagesMu.Lock()
+	defer b.imagesMu.Unlock()
+	digest := imageID(manifest)
+	b.images[digest] = manifest
+	b.published[publishedKey(image.Organization, image.ID)] = digest
+	return nil
 }

@@ -38,6 +38,8 @@ type Config struct {
 	ArtifactPublisher string                 `json:"artifact_publisher,omitempty"`
 	ManifestSignature string                 `json:"manifest_signature,omitempty"`
 	Templates         map[string]ImageConfig `json:"templates,omitempty"`
+	ReserveDiskSpace  bool                   `json:"reserve_disk_space,omitempty"`
+	ReleaseLock       string                 `json:"release_lock,omitempty"`
 }
 type Backend struct {
 	cfg        Config
@@ -52,6 +54,8 @@ type Backend struct {
 	guests     map[string]*protocol.Client
 	templates  map[string]string
 	images     map[string]artifacts.Manifest
+	imagesMu   sync.RWMutex
+	published  map[string]string
 }
 
 func validBinary(name string) bool {
@@ -76,6 +80,18 @@ func New(c Config) (*Backend, error) {
 	if e != nil {
 		return nil, e
 	}
+	if c.ReleaseLock != "" {
+		if err := protectArtifact(c.ReleaseLock); err != nil {
+			return nil, err
+		}
+		release, err := artifacts.ReadReleaseLock(c.ReleaseLock)
+		if err != nil {
+			return nil, err
+		}
+		if err := release.Verify(m, time.Now()); err != nil {
+			return nil, err
+		}
+	}
 	if !validBinary(filepath.Base(m.Artifacts["firecracker"].Path)) {
 		return nil, errors.New("Firecracker executable name collides with a jail path")
 	}
@@ -89,7 +105,7 @@ func New(c Config) (*Backend, error) {
 		return nil, err
 	}
 	return &Backend{
-		cfg: c, manifest: m, templates: templates, images: images, stateDir: stateDirectory, lock: lock,
+		cfg: c, manifest: m, templates: templates, images: images, published: map[string]string{}, stateDir: stateDirectory, lock: lock,
 		bootID: bootID, network: network, guests: map[string]*protocol.Client{},
 	}, nil
 }
@@ -142,7 +158,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	digest, image, err := b.selectImage(m.Template, r.ImageID, existing)
+	digest, image, err := b.selectImage(m.Tenant, m.Template, r.ImageID, existing)
 	if err != nil {
 		return nil, err
 	}
@@ -175,6 +191,8 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, err
 	}
 	r.CgroupParent = b.cfg.CgroupParent
+	r.RotatingToken = true
+	r.LiveResize = true
 	fc := b.manifest.Artifacts["firecracker"].Path
 	jail := b.jail(m.ID)
 	if e := os.MkdirAll(filepath.Dir(jail), 0700); e != nil {
@@ -199,9 +217,9 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	disk := b.Disk(m.ID)
 	diskLimit := int64(m.Resources.DiskGB) << 30
 	if _, e = os.Lstat(disk); errors.Is(e, os.ErrNotExist) {
-		e = storage.CloneDisk(ctx, image.Artifacts["rootfs"].Path, disk, diskLimit)
+		e = storage.CloneDisk(ctx, image.Artifacts["rootfs"].Path, disk, diskLimit, b.cfg.ReserveDiskSpace)
 	} else if e == nil {
-		e = storage.SizeDisk(disk, diskLimit)
+		e = storage.SizeDisk(disk, diskLimit, b.cfg.ReserveDiskSpace)
 	}
 	if e != nil {
 		return nil, e
@@ -223,11 +241,11 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 			err = errors.Join(err, b.stopLocked(rollback, m.ID))
 		}
 	}()
-	network, e := b.network.Prepare(ctx, m.ID, uid)
+	network, e := b.network.Prepare(ctx, m.ID, uid, m.Ports)
 	if e != nil {
 		return nil, e
 	}
-	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token, GrowRoot: true}
+	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token, GrowRoot: true, RotatingToken: r.RotatingToken}
 	if network != nil {
 		bootstrap.Network = network.GuestNetwork()
 	}
@@ -242,7 +260,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		"--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent,
 		"--cgroup", "cpu.max=" + cpuMax, "--cgroup", "memory.max=" + memoryMax,
 		"--cgroup", "pids.max=" + pidsMax, "--resource-limit", "no-file=256",
-		"--resource-limit", fmt.Sprintf("fsize=%d", diskLimit),
+		"--resource-limit", "fsize=1099511627776",
 	}
 	if network != nil {
 		args = append(args, "--netns", network.NamespacePath())
@@ -312,9 +330,17 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		}
 	}
 	if network != nil {
-		err := put("/network-interfaces/eth0", map[string]string{
+		interfaceConfig := map[string]any{
 			"iface_id": "eth0", "host_dev_name": network.Plan.Tap, "guest_mac": network.Plan.GuestMAC,
-		})
+		}
+		for field, limit := range map[string]int{
+			"rx_rate_limiter": b.cfg.Network.IngressKiB, "tx_rate_limiter": b.cfg.Network.EgressKiB,
+		} {
+			if limit > 0 {
+				interfaceConfig[field] = map[string]any{"bandwidth": map[string]int{"size": limit * 1024, "refill_time": 1000}}
+			}
+		}
+		err := put("/network-interfaces/eth0", interfaceConfig)
 		if err != nil {
 			return nil, err
 		}
@@ -322,7 +348,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e = put("/actions", map[string]string{"action_type": "InstanceStart"}); e != nil {
 		return nil, e
 	}
-	guest = protocol.NewClient(filepath.Join(jail, "vsock.sock"), token)
+	guest = protocol.NewGuestClient(filepath.Join(jail, "vsock.sock"), token, r.RotatingToken)
 	readyCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	for {
@@ -438,7 +464,7 @@ func (b *Backend) requestShutdown(ctx context.Context, id string, r receipt) err
 		return err
 	}
 	fd.Close()
-	guest := protocol.NewClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token)
+	guest := protocol.NewGuestClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token, r.RotatingToken)
 	defer guest.HTTP.CloseIdleConnections()
 	request, cancel := context.WithTimeout(ctx, 2*time.Second)
 	resp, err := guest.Do(request, "POST", "/shutdown", nil)
@@ -496,7 +522,7 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 	if b.Guest(id) != nil {
 		return true, nil
 	}
-	guest := protocol.NewClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token)
+	guest := protocol.NewGuestClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token, r.RotatingToken)
 	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if err := guestReady(probe, guest); err != nil {

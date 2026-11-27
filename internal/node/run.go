@@ -16,6 +16,7 @@ import (
 	"example.org/agent-runtime/internal/server"
 	"example.org/agent-runtime/internal/storage"
 	"example.org/agent-runtime/internal/virtualization/firecracker"
+	"example.org/agent-runtime/pkg/api"
 	"flag"
 	"fmt"
 	"io"
@@ -33,20 +34,21 @@ import (
 )
 
 type Config struct {
-	Socket           string                `json:"socket"`
-	Metadata         string                `json:"metadata"`
-	Checkpoints      string                `json:"checkpoints"`
-	MaxCPU           int                   `json:"max_cpu"`
-	MaxMemoryMB      int                   `json:"max_memory_mb"`
-	MaxDiskGB        int                   `json:"max_disk_gb,omitempty"`
-	Keys             []server.Key          `json:"api_keys"`
-	Backend          firecracker.Config    `json:"backend"`
-	Backups          *storage.BackupConfig `json:"backups,omitempty"`
-	Hosted           *HostedConfig         `json:"hosted,omitempty"`
-	GatewayUser      string                `json:"api_gateway_user,omitempty"`
-	RelayKey         string                `json:"relay_public_key,omitempty"`
-	AuditLog         string                `json:"audit_log,omitempty"`
-	MetadataPostgres *postgresConfig       `json:"metadata_postgres,omitempty"`
+	Socket           string                     `json:"socket"`
+	Metadata         string                     `json:"metadata"`
+	Checkpoints      string                     `json:"checkpoints"`
+	MaxCPU           int                        `json:"max_cpu"`
+	MaxMemoryMB      int                        `json:"max_memory_mb"`
+	MaxDiskGB        int                        `json:"max_disk_gb,omitempty"`
+	Keys             []server.Key               `json:"api_keys"`
+	Backend          firecracker.Config         `json:"backend"`
+	Backups          *storage.BackupConfig      `json:"backups,omitempty"`
+	Hosted           *HostedConfig              `json:"hosted,omitempty"`
+	GatewayUser      string                     `json:"api_gateway_user,omitempty"`
+	RelayKey         string                     `json:"relay_public_key,omitempty"`
+	AuditLog         string                     `json:"audit_log,omitempty"`
+	MetadataPostgres *postgresConfig            `json:"metadata_postgres,omitempty"`
+	Trace            *observability.TraceConfig `json:"trace,omitempty"`
 }
 
 func Main() int {
@@ -126,6 +128,14 @@ func Main() int {
 		}
 	}
 	engine := &rt.Engine{Store: store, Backend: backend, MaxCPU: c.MaxCPU, MaxMemoryMB: c.MaxMemoryMB, MaxDiskGB: c.MaxDiskGB}
+	if backups != nil {
+		engine.DiskRecovery = func(ctx context.Context, m api.Machine, backup string) error {
+			if err := backend.PrepareRestore(ctx, m); err != nil {
+				return err
+			}
+			return backups.Restore(ctx, m, m.ID, backup, backend.Disk(m.ID))
+		}
+	}
 	var hosted *hostedWorker
 	if c.Hosted != nil {
 		hosted, e = newHostedWorker(*c.Hosted, engine)
@@ -133,8 +143,25 @@ func Main() int {
 			slog.Error("hosted node configuration unavailable", "error", e)
 			return 1
 		}
+		if c.Hosted.Images != nil {
+			hosted.images, e = newImageCache(*c.Hosted.Images, backend)
+			if e != nil {
+				slog.Error("hosted image cache unavailable", "error", e)
+				return 1
+			}
+		}
 	}
 	metrics := observability.New()
+	metrics.Snapshot = func() (observability.Fleet, error) { return fleet(store) }
+	engine.Transitioned = metrics.Transition
+	if c.Trace != nil {
+		metrics.Trace, e = observability.NewTrace(*c.Trace)
+		if e != nil {
+			slog.Error("trace configuration unavailable", "error", e)
+			return 1
+		}
+		engine.ObserveOperation = metrics.Trace.Lifecycle
+	}
 	handler := &server.Server{
 		Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints},
 		Backups: backups, Disk: backend.Disk, Metrics: metrics, Relay: authorizer, Audit: auditor,
@@ -147,6 +174,9 @@ func Main() int {
 	defer listener.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if metrics.Trace != nil {
+		go metrics.Trace.Run(ctx)
+	}
 	go handler.Reconcile(ctx)
 	if backups != nil {
 		go pruneBackups(ctx, backups)
@@ -250,4 +280,23 @@ func replicateBackups(ctx context.Context, backups *storage.Backups) {
 		case <-ticker.C:
 		}
 	}
+}
+
+func fleet(store machine.Repository) (observability.Fleet, error) {
+	list, err := store.List("")
+	if err != nil {
+		return observability.Fleet{}, err
+	}
+	state := observability.Fleet{States: make(map[api.State]int)}
+	now := time.Now()
+	for _, m := range list {
+		state.States[m.State]++
+		state.RunningMillis += m.RuntimeAt(now)
+		if m.State != api.Destroyed {
+			state.CPU += m.Resources.CPU
+			state.MemoryBytes += int64(m.Resources.MemoryMB) << 20
+			state.DiskBytes += int64(m.Resources.DiskGB) << 30
+		}
+	}
+	return state, nil
 }

@@ -31,16 +31,18 @@ const (
 )
 
 type receipt struct {
-	UID          int    `json:"uid"`
-	GID          int    `json:"gid"`
-	JailBase     string `json:"jail_base,omitempty"`
-	CgroupParent string `json:"cgroup_parent,omitempty"`
-	PID          int    `json:"pid,omitempty"`
-	Boot         string `json:"boot,omitempty"`
-	Start        uint64 `json:"start,omitempty"`
-	Token        string `json:"token,omitempty"`
-	Ready        bool   `json:"ready,omitempty"`
-	ImageID      string `json:"image_id,omitempty"`
+	UID           int    `json:"uid"`
+	GID           int    `json:"gid"`
+	JailBase      string `json:"jail_base,omitempty"`
+	CgroupParent  string `json:"cgroup_parent,omitempty"`
+	PID           int    `json:"pid,omitempty"`
+	Boot          string `json:"boot,omitempty"`
+	Start         uint64 `json:"start,omitempty"`
+	Token         string `json:"token,omitempty"`
+	Ready         bool   `json:"ready,omitempty"`
+	ImageID       string `json:"image_id,omitempty"`
+	RotatingToken bool   `json:"rotating_token,omitempty"`
+	LiveResize    bool   `json:"live_resize,omitempty"`
 }
 
 func trustedDirectory(path string) error {

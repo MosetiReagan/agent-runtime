@@ -11,6 +11,7 @@ import (
 // HTTP writes. Buffers remain capped at 2 MiB per stream; truncation is explicit.
 func (g *Guest) stream(w http.ResponseWriter, r *http.Request, id string) {
 	g.mu.Lock()
+	g.expireJobs(time.Now(), 128)
 	j := g.jobs[id]
 	g.mu.Unlock()
 	if j == nil {
@@ -35,6 +36,10 @@ func (g *Guest) stream(w http.ResponseWriter, r *http.Request, id string) {
 		out, errOut := j.out, j.errOut
 		j.mu.Unlock()
 		stdout, stderr := "", ""
+		if out == nil && outPos < len(value.Stdout) {
+			stdout = value.Stdout[outPos:]
+			outPos = len(value.Stdout)
+		}
 		if out != nil {
 			out.mu.Lock()
 			text := out.b.String()
@@ -43,6 +48,10 @@ func (g *Guest) stream(w http.ResponseWriter, r *http.Request, id string) {
 				outPos = len(text)
 			}
 			out.mu.Unlock()
+		}
+		if errOut == nil && errPos < len(value.Stderr) {
+			stderr = value.Stderr[errPos:]
+			errPos = len(value.Stderr)
 		}
 		if errOut != nil {
 			errOut.mu.Lock()

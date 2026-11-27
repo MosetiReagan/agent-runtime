@@ -99,6 +99,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "metrics not implemented", 501)
 		return
 	}
+	if r.URL.Path == "/v1/nodes" && r.Method == "GET" {
+		protocol.JSON(w, 200, map[string]any{"nodes": []map[string]any{{"id": "local", "max_cpu": s.Engine.MaxCPU, "max_memory_mb": s.Engine.MaxMemoryMB, "backend": "firecracker", "status": "experimental"}}})
+		return
+	}
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if len(parts) < 2 || parts[0] != "v1" || parts[1] != "machines" {
 		http.NotFound(w, r)
@@ -188,7 +192,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(parts) == 4 && r.Method == "POST" {
-			value, e := s.Checkpoints.Create(r.Context(), m, s.Disk(id))
+			var value api.Checkpoint
+			e := s.Engine.WithStopped(id, tenant, func(current api.Machine) error {
+				var err error
+				value, err = s.Checkpoints.Create(r.Context(), current, s.Disk(id))
+				return err
+			})
 			if e != nil {
 				s.fail(w, 409, "CHECKPOINT_ERROR", request)
 				return
@@ -197,7 +206,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if len(parts) == 6 && parts[5] == "restore" && r.Method == "POST" {
-			if e = s.Checkpoints.Restore(r.Context(), m, parts[4], s.Disk(id)); e != nil {
+			if e = s.Engine.WithStopped(id, tenant, func(current api.Machine) error {
+				return s.Checkpoints.Restore(r.Context(), current, parts[4], s.Disk(id))
+			}); e != nil {
 				s.fail(w, 409, "RESTORE_FAILED", request)
 				return
 			}
@@ -209,6 +220,8 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case action == "exec" && len(parts) == 4 && r.Method == "POST":
 		path = "/exec"
+	case action == "executions" && len(parts) == 6 && parts[5] == "stream" && r.Method == "GET":
+		path = "/executions/" + url.PathEscape(parts[4]) + "/stream"
 	case action == "executions" && len(parts) == 5 && r.Method == "GET":
 		path = "/executions/" + url.PathEscape(parts[4])
 	case action == "executions" && len(parts) == 6 && parts[5] == "cancel" && r.Method == "POST":
@@ -232,6 +245,26 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	defer resp.Body.Close()
 	w.Header().Set("Content-Type", resp.Header.Get("Content-Type"))
+	if strings.HasSuffix(path, "/stream") {
+		w.Header().Set("Cache-Control", "no-store")
+		w.Header().Set("X-Accel-Buffering", "no")
+		w.WriteHeader(resp.StatusCode)
+		buffer := make([]byte, 32768)
+		for {
+			n, readErr := resp.Body.Read(buffer)
+			if n > 0 {
+				if _, writeErr := w.Write(buffer[:n]); writeErr != nil {
+					return
+				}
+				if f, ok := w.(http.Flusher); ok {
+					f.Flush()
+				}
+			}
+			if readErr != nil {
+				return
+			}
+		}
+	}
 	w.WriteHeader(resp.StatusCode)
 	io.Copy(w, io.LimitReader(resp.Body, protocol.MaxBody))
 }

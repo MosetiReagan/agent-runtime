@@ -13,6 +13,12 @@ import (
 var version = "0.1.0-dev"
 
 func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
+	if len(args) > 0 {
+		switch args[0] {
+		case "machines", "exec", "files", "checkpoints", "nodes":
+			return runRemote(args, out, errOut)
+		}
+	}
 	if len(args) > 0 && args[0] == "artifacts" {
 		return runArtifacts(args[1:], out, errOut)
 	}

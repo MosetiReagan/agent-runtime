@@ -22,6 +22,8 @@ import (
 )
 
 type job struct {
+	out    *capBuffer
+	errOut *capBuffer
 	mu     sync.Mutex
 	value  api.Execution
 	cancel context.CancelFunc
@@ -113,6 +115,10 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 	go func() {
 		defer func() { <-g.slots; cancel() }()
 		out, errOut := &capBuffer{}, &capBuffer{}
+		j.mu.Lock()
+		j.out = out
+		j.errOut = errOut
+		j.mu.Unlock()
 		cmd := exec.CommandContext(ctx, "/bin/sh", "-lc", req.Command)
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 		cmd.Cancel = func() error {
@@ -162,6 +168,10 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 }
 func (g *Guest) execution(w http.ResponseWriter, r *http.Request) {
 	parts := strings.Split(strings.TrimPrefix(r.URL.Path, "/executions/"), "/")
+	if len(parts) == 2 && parts[1] == "stream" && r.Method == "GET" {
+		g.stream(w, r, parts[0])
+		return
+	}
 	g.mu.Lock()
 	j := g.jobs[parts[0]]
 	g.mu.Unlock()

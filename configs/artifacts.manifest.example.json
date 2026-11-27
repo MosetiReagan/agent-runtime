@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "architecture": "linux/amd64",
+  "provenance_reference": "REPLACE_WITH_VERIFIED_SIGNED_RELEASE_AND_IMAGE_MANIFEST",
+  "operator_trust_acknowledged": false,
+  "artifacts": {
+    "firecracker": {"path": "/approved/artifacts/firecracker", "sha256": "REPLACE_WITH_VERIFIED_SHA256", "version": "REPLACE_WITH_PINNED_VERSION", "source": "REPLACE_WITH_TRUSTED_SOURCE"},
+    "jailer": {"path": "/approved/artifacts/jailer", "sha256": "REPLACE_WITH_VERIFIED_SHA256", "version": "REPLACE_WITH_PINNED_VERSION", "source": "REPLACE_WITH_TRUSTED_SOURCE"},
+    "kernel": {"path": "/approved/artifacts/kernel", "sha256": "REPLACE_WITH_VERIFIED_SHA256", "version": "REPLACE_WITH_PINNED_IMAGE_VERSION", "source": "REPLACE_WITH_TRUSTED_SOURCE"},
+    "rootfs": {"path": "/approved/artifacts/rootfs.ext4", "sha256": "REPLACE_WITH_VERIFIED_SHA256", "version": "REPLACE_WITH_PINNED_IMAGE_VERSION", "source": "REPLACE_WITH_TRUSTED_SOURCE"}
+  }
+}

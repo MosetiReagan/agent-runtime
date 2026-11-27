@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Measure cgroups or recover after stopping a VMM created by this check."""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import signal
+import stat
+import sys
+import time
+import uuid
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
+from agent_runtime import Client
+
+
+def require(condition, message):
+    if not condition:
+        raise RuntimeError(message)
+
+
+def process_start(proc_stat):
+    closing = proc_stat.rfind(") ")
+    if closing < 0:
+        raise ValueError("invalid proc stat record")
+    fields = proc_stat[closing + 2:].split()
+    if len(fields) <= 19 or fields[0] in ("Z", "X"):
+        raise ValueError("process is unavailable")
+    return int(fields[19])
+
+
+def configured_receipt(root, identifier):
+    require(re.fullmatch(r"[a-f0-9]{32}", identifier), "unexpected local machine identifier")
+    directory = root / ".host-state"
+    info = directory.lstat()
+    require(stat.S_ISDIR(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o077,
+            "supervisor receipt directory must be private and root-owned")
+    fd = os.open(directory / f"{identifier}.json", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    with os.fdopen(fd, "rb") as stream:
+        info = os.fstat(stream.fileno())
+        require(stat.S_ISREG(info.st_mode) and info.st_uid == 0 and not info.st_mode & 0o077 and info.st_size <= 8192,
+                "unexpected supervisor receipt file")
+        return json.load(stream)
+
+
+def verify_process(receipt, identifier, resources, proc):
+    require(receipt.get("ready") and receipt["boot"] == Path("/proc/sys/kernel/random/boot_id").read_text().strip(),
+            "receipt does not identify a ready guest in this boot")
+    require(process_start((proc / "stat").read_text()) == receipt["start"], "recorded process start time differs")
+    status = dict(line.split(":", 1) for line in (proc / "status").read_text().splitlines() if ":" in line)
+    require(int(status["Uid"].split()[0]) == receipt["uid"] > 0 and int(status["Gid"].split()[0]) == receipt["gid"] > 0,
+            "Jailer UID/GID differs from the assigned identity")
+    require(status.get("Seccomp", "").strip() == "2", "VMM seccomp filters are not active")
+    group = "/" + receipt["cgroup_parent"] + "/" + identifier
+    require("0::" + group in (proc / "cgroup").read_text().splitlines(), "VMM is outside its assigned cgroup")
+    root = Path("/sys/fs/cgroup")
+    path = (root / group.lstrip("/")).resolve(strict=True)
+    require(path.is_relative_to(root) and path.name == identifier, "invalid delegated cgroup")
+    expected = {"cpu.max": f"{resources['cpu'] * 100000} 100000",
+                "memory.max": str((resources["memory_mb"] + 128) << 20), "pids.max": "128"}
+    checked = {field: (path / field).read_text().strip() for field in expected}
+    require(checked == expected, "kernel cgroup limits differ from the allocation")
+    return checked
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("resources", "recovery"))
+    parser.add_argument("--jail-root", type=Path, required=True)
+    parser.add_argument("--socket", required=True)
+    parser.add_argument("--template", default="default")
+    parser.add_argument("--disk", type=int, default=2)
+    args = parser.parse_args()
+    if os.environ.get("RUNTIME_VERIFY_KVM") != "1" or not args.jail_root.is_absolute() or not Path(args.socket).is_absolute():
+        parser.error("explicit KVM qualification and absolute jail and socket paths are required")
+    key = os.environ.get("AGENT_RUNTIME_API_KEY")
+    if not key:
+        parser.error("set the qualification tenant's API key")
+    client = Client(key, "unix://" + args.socket, read_retries=0)
+    resources = {"cpu": 1, "memory_mb": 256, "disk_gb": args.disk}
+    machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+    try:
+        machine.wait_for_state("RUNNING")
+        receipt = configured_receipt(args.jail_root, machine.id)
+        pid = receipt["pid"]
+        require(isinstance(pid, int) and pid > 1, "invalid receipt PID")
+        fd = os.pidfd_open(pid)
+        try:
+            checked = verify_process(receipt, machine.id, resources, Path(f"/proc/{pid}"))
+            if args.mode == "recovery":
+                marker = uuid.uuid4().hex.encode()
+                machine.upload("qualification-recovery-marker", marker)
+                signal.pidfd_send_signal(fd, signal.SIGTERM)
+                machine.wait_for_state("FAILED", timeout=90)
+                machine.start()
+                machine.wait_for_state("RUNNING", timeout=150)
+                require(machine.download("qualification-recovery-marker") == marker, "recovered disk differs")
+        finally:
+            os.close(fd)
+    finally:
+        machine.destroy()
+        machine.wait_for_state("DESTROYED", timeout=120)
+    print(json.dumps({"machine_id": machine.id, "check": args.mode, "cgroups": checked,
+                      "seccomp": "filter", "cleanup": "destroyed", "observed_at": int(time.time())}))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

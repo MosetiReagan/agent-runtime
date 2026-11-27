@@ -80,7 +80,10 @@ def check_contracts():
 
 
 def hardware():
-    return subprocess.run(["go", "run", "./cmd/cli", "doctor", "--json", "--storage-path", str(ROOT)], cwd=ROOT).returncode
+    binary = os.environ.get("RUNTIME_VERIFY_CLI")
+    command = [binary] if binary else ["go", "run", "./cmd/cli"]
+    storage = os.environ.get("RUNTIME_VERIFY_STORAGE", str(ROOT))
+    return subprocess.run([*command, "doctor", "--json", "--storage-path", storage], cwd=ROOT).returncode
 
 
 def python_sdk():

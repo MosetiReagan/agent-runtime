@@ -19,6 +19,7 @@ import (
 	"time"
 
 	"example.org/agent-runtime/internal/relay"
+	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/server"
 	"example.org/agent-runtime/pkg/api"
 	"example.org/agent-runtime/pkg/protocol"
@@ -187,18 +188,18 @@ func gatewayHTTP(transport http.RoundTripper, hosted bool) *http.Server {
 			}
 		},
 		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
-			protocol.JSON(w, http.StatusBadGateway, api.Error{Code: "SUPERVISOR_UNAVAILABLE", Message: "supervisor unavailable"})
+			gatewayError(w, http.StatusBadGateway, "SUPERVISOR_UNAVAILABLE", "supervisor unavailable")
 		},
 	}
 	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if hosted {
 			headers := r.Header.Values(relay.Header)
 			if relay.Machine(r.Method, r.URL) == "" || len(headers) != 1 || len(headers[0]) > 16<<10 {
-				http.NotFound(w, r)
+				gatewayError(w, http.StatusNotFound, "NOT_FOUND", "not found")
 				return
 			}
 		} else if !strings.HasPrefix(r.URL.Path, "/v1/") && r.URL.Path != "/metrics" {
-			http.NotFound(w, r)
+			gatewayError(w, http.StatusNotFound, "NOT_FOUND", "not found")
 			return
 		}
 		r.Body = http.MaxBytesReader(w, r.Body, protocol.MaxBody)
@@ -206,6 +207,13 @@ func gatewayHTTP(transport http.RoundTripper, hosted bool) *http.Server {
 	})
 	return &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second,
 		WriteTimeout: 330 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 32 << 10}
+}
+
+func gatewayError(w http.ResponseWriter, status int, code, message string) {
+	id, _ := security.RandomID()
+	w.Header().Set("X-Request-ID", id)
+	w.Header().Set("Cache-Control", "no-store")
+	protocol.JSON(w, status, api.Error{Code: code, Message: message, RequestID: id})
 }
 
 func copyHeader(dst, src http.Header, name string) {

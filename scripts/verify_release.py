@@ -88,8 +88,10 @@ def main():
             with tarfile.open(bundle / f"{BUNDLE}.tar.gz", "r:gz") as archive:
                 if archive.pax_headers.get("comment") != revision:
                     raise RuntimeError("archive provenance does not match the source")
+                go_root = Path(run("go", "env", "GOROOT", capture_output=True).stdout.strip())
                 with archive.extractfile("bin/GO-NOTICES") as notices:
-                    if b"Copyright (c)" not in notices.read():
+                    text = notices.read()
+                    if any((go_root / name).read_bytes() not in text for name in ("LICENSE", "PATENTS")):
                         raise RuntimeError("Go redistribution notices are missing")
                 for name in BINARIES:
                     with archive.extractfile("bin/" + name) as member:

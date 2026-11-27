@@ -113,13 +113,15 @@ def infrastructure(report, opt_in):
         for name in cases:
             report.record(name, "NOT_RUN", reason="Use the infrastructure target and the qualified-host test plan.")
         return
-    report.run("hardware-preflight", ["python3", "scripts/verify_source.py", "hardware"], required=("go",))
+    report.run("hardware-preflight", ["python3", "scripts/verify_source.py", "hardware"])
     if report.checks[-1]["status"] != "PASSED":
-        report.record("firecracker-jailer-guest", "BLOCKED_INFRASTRUCTURE", reason="Host preflight did not pass.")
+        for name in cases:
+            report.record(name, "BLOCKED_INFRASTRUCTURE", reason="Host preflight did not pass.")
         return
     output = report.directory / "qualified-runtime.json"
+    socket = os.environ.get("RUNTIME_VERIFY_SOCKET", "/run/agent-runtime/host.sock")
     command = ["python3", "scripts/qualify_runtime.py", "--output", str(output),
-               "--socket", os.environ.get("RUNTIME_VERIFY_SOCKET", "/run/agent-runtime/host.sock")]
+               "--socket", socket]
     if os.environ.get("RUNTIME_VERIFY_ARGS"):
         import shlex
         command.extend(shlex.split(os.environ["RUNTIME_VERIFY_ARGS"]))
@@ -131,8 +133,16 @@ def infrastructure(report, opt_in):
             report.record("guest-network-enforcement", "PASSED" if all(x["status"] == "PASSED" for x in network) else "FAILED")
         else:
             report.record("guest-network-enforcement", "NOT_RUN", reason="No approved network fixture was exercised.")
-    for name in cases[2:]:
-        report.record(name, "NOT_RUN", reason="Run the independent host checks in the infrastructure test plan.")
+    else:
+        report.record("guest-network-enforcement", "NOT_RUN", reason="The guest workload produced no network evidence.")
+    jail = os.environ.get("RUNTIME_VERIFY_JAIL_ROOT")
+    for name, mode in zip(cases[2:], ("resources", "recovery")):
+        if not jail:
+            report.record(name, "NOT_RUN", reason="Set RUNTIME_VERIFY_JAIL_ROOT for the dedicated qualification node.")
+            continue
+        report.run(name, ["python3", "scripts/qualify_host.py", mode, "--jail-root", jail, "--socket", socket,
+                          "--template", os.environ.get("RUNTIME_VERIFY_TEMPLATE", "default"),
+                          "--disk", os.environ.get("RUNTIME_VERIFY_DISK", "2")], timeout=600)
 
 
 def main():

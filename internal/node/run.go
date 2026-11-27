@@ -1,0 +1,110 @@
+package node
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"errors"
+	"example.org/agent-runtime/internal/machine"
+	rt "example.org/agent-runtime/internal/runtime"
+	"example.org/agent-runtime/internal/security"
+	"example.org/agent-runtime/internal/server"
+	"example.org/agent-runtime/internal/storage"
+	"example.org/agent-runtime/internal/virtualization/firecracker"
+	"flag"
+	"fmt"
+	"log/slog"
+	"net"
+	"net/http"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"syscall"
+	"time"
+)
+
+type Config struct {
+	Socket      string             `json:"socket"`
+	Metadata    string             `json:"metadata"`
+	Checkpoints string             `json:"checkpoints"`
+	MaxCPU      int                `json:"max_cpu"`
+	MaxMemoryMB int                `json:"max_memory_mb"`
+	Keys        []server.Key       `json:"api_keys"`
+	Backend     firecracker.Config `json:"backend"`
+}
+
+func Main() int {
+	flags := flag.NewFlagSet("host-agent", flag.ContinueOnError)
+	path := flags.String("config", "/etc/agent-runtime/host.json", "root-owned configuration")
+	if flags.Parse(os.Args[1:]) != nil {
+		return 2
+	}
+	f, e := os.Open(*path)
+	if e != nil {
+		slog.Error("config unavailable")
+		return 1
+	}
+	defer f.Close()
+	info, e := f.Stat()
+	if e != nil || info.Mode().Perm()&0022 != 0 {
+		slog.Error("config must not be group/world writable")
+		return 1
+	}
+	var c Config
+	d := json.NewDecoder(f)
+	d.DisallowUnknownFields()
+	if d.Decode(&c) != nil || c.MaxCPU < 1 || c.MaxMemoryMB < 128 || !filepath.IsAbs(c.Socket) || len(c.Keys) == 0 {
+		slog.Error("invalid config")
+		return 1
+	}
+	for _, k := range c.Keys {
+		_, hashErr := hex.DecodeString(k.SHA256)
+		if !security.ID(k.Tenant) || len(k.SHA256) != 64 || hashErr != nil {
+			slog.Error("invalid key mapping")
+			return 1
+		}
+	}
+	store, e := machine.Open(c.Metadata)
+	if e != nil {
+		slog.Error("metadata unavailable", "error", e)
+		return 1
+	}
+	defer store.Close()
+	backend, e := firecracker.New(c.Backend)
+	if e != nil {
+		slog.Error("backend unavailable", "error", e)
+		return 1
+	}
+	engine := &rt.Engine{Store: store, Backend: backend, MaxCPU: c.MaxCPU, MaxMemoryMB: c.MaxMemoryMB}
+	handler := &server.Server{Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints}, Disk: backend.Disk}
+	if e = os.MkdirAll(filepath.Dir(c.Socket), 0700); e != nil {
+		return 1
+	}
+	if _, e = os.Lstat(c.Socket); e == nil {
+		slog.Error("socket already exists; inspect ownership before removing")
+		return 1
+	}
+	listener, e := net.Listen("unix", c.Socket)
+	if e != nil {
+		slog.Error("listen failed", "error", e)
+		return 1
+	}
+	defer os.Remove(c.Socket)
+	os.Chmod(c.Socket, 0600)
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	go handler.Reconcile(ctx)
+	httpServer := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	go func() {
+		<-ctx.Done()
+		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		httpServer.Shutdown(shutdown)
+	}()
+	slog.Info("local runtime listening", "socket", c.Socket)
+	if e = httpServer.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) {
+		fmt.Fprintln(os.Stderr, e)
+		return 1
+	}
+	return 0
+}

@@ -37,3 +37,18 @@ completion. PASS/WARN/FAIL in doctor are separate diagnostic check results.
 
 Earlier TESTED labels refer to the prior code revision. Changed CLI wiring has
 not been regression-tested. M0 actual guest acceptance remains BLOCKED.
+
+## Runtime source increment (acceptance unverified)
+
+| Component | Source status | Acceptance |
+|---|---|---|
+| Typed API/lifecycle/local durable metadata | IMPLEMENTED, EXPERIMENTAL | NOT TESTED |
+| Jailed Firecracker launcher and guest readiness | IMPLEMENTED, EXPERIMENTAL | BLOCKED KVM |
+| Guest command execution, cancellation, bounded files | IMPLEMENTED, EXPERIMENTAL | NOT TESTED; guest boot BLOCKED |
+| Local authenticated API and admission | IMPLEMENTED, EXPERIMENTAL | NOT TESTED |
+| Stopped disk copies/digest restore | IMPLEMENTED, EXPERIMENTAL | NOT TESTED; atomicity/locking incomplete |
+| Python SDK and example | IMPLEMENTED, EXPERIMENTAL | NOT TESTED |
+| systemd/build examples | IMPLEMENTED, EXPERIMENTAL | NOT INSTALLED/QUALIFIED |
+
+Earlier NOT_IMPLEMENTED rows remain applicable to unlisted components. No milestone
+is complete. All security limitations are blockers, not infrastructure-only tests.

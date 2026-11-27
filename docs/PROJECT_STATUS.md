@@ -29,3 +29,34 @@ to the earlier revision only. Runtime remains M0; no M1 gate is bypassed.
 
 The earlier unsupported upstream version/support claim has been withdrawn. No
 Firecracker release has been independently selected/pinned or qualified yet.
+
+## Runtime source implementation increment
+
+The user authorized implementation to continue despite blocked infrastructure.
+Added a first runtime vertical slice: typed machine API, atomic single-node file
+metadata with process lock, lifecycle/admission/idempotency, jailed Firecracker
+launcher, authenticated guest HTTP over vsock, bounded guest command execution
+and files, stopped-filesystem checkpoint copies, API authorization/rate limiting,
+Python SDK, guest/host daemon entrypoints, systemd examples and build script.
+This is source implementation, not completed product or verified acceptance.
+
+Outstanding source gaps: PostgreSQL metadata/control plane, hosted organizations
+/users/registration/scheduling/billing/admin, safe orphan adoption and cgroup
+cleanup, per-machine VMM identities, graceful guest shutdown, actual disk resize/
+quota allocation, encrypted/atomic checkpoint metadata and backup/retention, TAP/
+netns/nftables policies, streaming output, complete CLI/OpenAPI/TypeScript SDK,
+packages/install/upgrade/rollback, instrumentation, signed releases/SBOM/scanning,
+recovery/stress/security tests and benchmark runner. No network device is attached
+by this backend, so the current source provides no authorized network access.
+
+Important limitations: one configured VMM UID/GID is shared; do not run untrusted
+multi-tenant workloads. API and privileged launch currently share a local process;
+only a 0600 Unix socket is exposed. Existing metadata is fail-closed after host
+process restart; live VMM adoption and cleanup remain incomplete. File paths are
+checked for symlinks but are not race-resistant against concurrent malicious guest
+mutation. Credentials are per boot, without automatic expiry/rotation during boot.
+Checkpoint operations are not serialized with lifecycle actions and need locking.
+
+Build checks may be run to find compilation errors; test suite and real hardware
+validation remain deferred. This increment supersedes earlier NOT_IMPLEMENTED
+labels only for source modules listed here, not their acceptance or security.

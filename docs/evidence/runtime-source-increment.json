@@ -1,0 +1,18 @@
+{
+  "observed_at": "2026-11-27T10:41:21.612550+00:00",
+  "scope": "runtime source vertical slice, incomplete master directive",
+  "build": {
+    "argv": [
+      "go",
+      "build",
+      "./..."
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "tests": "DEFERRED_BY_USER",
+  "kvm_acceptance": "BLOCKED",
+  "network_and_host_modifications": "NONE",
+  "remaining_source_gaps": "docs/PROJECT_STATUS.md"
+}

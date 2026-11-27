@@ -47,3 +47,12 @@ statuses. No startup benchmark or tenant-isolation claim exists.
 
 `example.org/agent-runtime` is a placeholder module namespace. Independent
 [brand candidates](docs/BRAND_CANDIDATES.md) are separate, unverified suggestions.
+
+## New runtime source (not release qualified)
+
+A first runtime vertical slice is now present under cmd/{runtime,host-agent,guest-agent},
+internal/{runtime,machine,virtualization,execution,server,storage}, pkg/{api,protocol}
+and sdk/python. This supersedes earlier statements of source absence for those
+modules. It does not make the runtime independently deployable or secure: see
+docs/PROJECT_STATUS.md and docs/KNOWN_LIMITATIONS.md for source/security gaps.
+Do not expose it or use it for untrusted multi-tenant workloads.

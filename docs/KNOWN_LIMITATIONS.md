@@ -27,3 +27,10 @@
   privileged staging. Binary version metadata is declared, not independently read.
 - Collector capture is capped, but temporary subprocess output spool disk usage
   is not hard-bounded. Use trusted local commands only; resource hardening is pending.
+
+## New runtime source: not ready for deployment
+
+Source exists for a runtime vertical slice; see PROJECT_STATUS.md for exact gaps.
+Shared VMM identity, incomplete orphan/cgroup cleanup, incomplete checkpoint atomicity
+and locking, guest path race resistance and absent network implementation prevent
+secure multi-tenant deployment. Full master directive is NOT complete.

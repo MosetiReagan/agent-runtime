@@ -1,0 +1,26 @@
+[Unit]
+Description=Experimental agent computer runtime host
+After=local-fs.target
+ConditionPathExists=/dev/kvm
+
+[Service]
+Type=simple
+ExecStart=/usr/lib/agent-runtime/host-agent --config /etc/agent-runtime/host.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+RuntimeDirectory=agent-runtime
+RuntimeDirectoryMode=0700
+StateDirectory=agent-runtime
+StateDirectoryMode=0700
+Delegate=cpu memory pids
+LimitNOFILE=4096
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/agent-runtime /run/agent-runtime /sys/fs/cgroup
+# Jailer requires namespace/chroot/identity/cgroup/device privileges. Do not add
+# incompatible hardening directives without testing the selected pinned release.
+
+[Install]
+WantedBy=multi-user.target

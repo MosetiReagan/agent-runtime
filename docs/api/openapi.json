@@ -960,7 +960,25 @@
         "summary": "Process health",
         "responses": {
           "200": {
-            "description": "Successful response"
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "enum": [
+                        "ok",
+                        "process-alive"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request"
@@ -990,7 +1008,22 @@
         "summary": "Experimental version",
         "responses": {
           "200": {
-            "description": "Successful response"
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "version": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "version"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request"
@@ -1025,7 +1058,72 @@
         "summary": "Local node capacity",
         "responses": {
           "200": {
-            "description": "Successful response"
+            "description": "Successful response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "nodes": {
+                      "type": "array",
+                      "items": {
+                        "oneOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                              },
+                              "online": {
+                                "type": "boolean"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "online"
+                            ]
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                              },
+                              "max_cpu": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "max_memory_mb": {
+                                "type": "integer",
+                                "minimum": 0
+                              },
+                              "backend": {
+                                "const": "firecracker"
+                              },
+                              "status": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "max_cpu",
+                              "max_memory_mb",
+                              "backend",
+                              "status"
+                            ]
+                          }
+                        ]
+                      }
+                    }
+                  },
+                  "required": [
+                    "nodes"
+                  ]
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request"
@@ -2646,7 +2744,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/HostedUser"
                   }
                 }
               }
@@ -2689,7 +2787,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedUser"
                 }
               }
             }
@@ -2743,7 +2841,21 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "disabled_at": {
+                      "type": "string",
+                      "format": "date-time"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "disabled_at"
+                  ]
                 }
               }
             }
@@ -2800,7 +2912,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/HostedOrganization"
                   }
                 }
               }
@@ -2843,7 +2955,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedOrganization"
                 }
               }
             }
@@ -2897,7 +3009,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedQuota"
                 }
               }
             }
@@ -2962,7 +3074,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedTenantKey"
                 }
               }
             }
@@ -3027,7 +3139,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedTenantKey"
                 }
               }
             }
@@ -3093,7 +3205,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "type": "object"
+                    "$ref": "#/components/schemas/HostedNode"
                   }
                 }
               }
@@ -3136,7 +3248,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedNode"
                 }
               }
             }
@@ -3190,7 +3302,20 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+                    },
+                    "enabled": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "enabled"
+                  ]
                 }
               }
             }
@@ -3245,7 +3370,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "ready"
+                    }
+                  },
+                  "required": [
+                    "status"
+                  ]
                 }
               }
             }
@@ -3289,7 +3422,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object"
+                  "$ref": "#/components/schemas/HostedTariff"
                 }
               }
             }
@@ -3356,6 +3489,323 @@
                 }
               }
             }
+          }
+        }
+      }
+    },
+    "/metrics": {
+      "get": {
+        "summary": "Read Prometheus metrics",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires a local tenant credential or the hosted administrator credential.",
+        "responses": {
+          "200": {
+            "description": "Prometheus text exposition",
+            "content": {
+              "text/plain": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/heartbeat": {
+      "post": {
+        "summary": "Report node liveness",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the bearer credential assigned to this enrolled node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted or no job available"
+          },
+          "default": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/observations": {
+      "post": {
+        "summary": "Report cumulative runtime and observed state",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the bearer credential assigned to this enrolled node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted or no job available"
+          },
+          "default": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 64,
+                "items": {
+                  "$ref": "#/components/schemas/NodeObservation"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/jobs/claim": {
+      "post": {
+        "summary": "Lease an assigned job",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the bearer credential assigned to this enrolled node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted or no job available"
+          },
+          "default": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "200": {
+            "description": "Leased job",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NodeJob"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/jobs/{job}/complete": {
+      "post": {
+        "summary": "Complete a leased job",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the bearer credential assigned to this enrolled node.",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "job",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Accepted or no job available"
+          },
+          "default": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NodeJobResult"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/images/{image}": {
+      "get": {
+        "summary": "Read the descriptor of an image assigned to this node",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching assigned image",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      }
+    },
+    "/internal/v1/nodes/{node}/images/{image}/data": {
+      "get": {
+        "summary": "Fetch the assigned image bytes",
+        "tags": [
+          "Node protocol"
+        ],
+        "x-internal": true,
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "node",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          },
+          {
+            "in": "path",
+            "name": "image",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Matching assigned image",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
           }
         }
       }
@@ -3586,6 +4036,28 @@
             "type": "boolean",
             "default": false,
             "description": "Discard the root disk on stop. Creation requires persistence=false when enabled."
+          },
+          "persistence": {
+            "type": "boolean"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "last_error": {
+            "type": "string"
+          },
+          "runtime_milliseconds": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "run_started_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       },
@@ -3873,6 +4345,312 @@
           "id",
           "sha256",
           "expires_at"
+        ]
+      },
+      "HostedOrganization": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "name": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "HostedUser": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "subject": {
+            "type": "string"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "disabled_at": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "subject",
+          "created_at"
+        ]
+      },
+      "HostedQuota": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "max_cpu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_memory_mb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_machines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_disk_gb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          }
+        },
+        "required": [
+          "organization_id",
+          "max_cpu",
+          "max_memory_mb",
+          "max_machines",
+          "max_disk_gb"
+        ]
+      },
+      "HostedNode": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "total_cpu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_memory_mb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "total_disk_gb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "minimum": 0
+          },
+          "enabled": {
+            "type": "boolean"
+          },
+          "endpoint": {
+            "type": "string"
+          },
+          "reserved_cpu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved_memory_mb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "reserved_disk_gb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "last_heartbeat": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date-time"
+          },
+          "online": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "total_cpu",
+          "total_memory_mb",
+          "total_disk_gb",
+          "enabled"
+        ]
+      },
+      "HostedTenantKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "organization_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "revoked_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "organization_id"
+        ]
+      },
+      "HostedTariff": {
+        "type": "object",
+        "properties": {
+          "organization_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "effective_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "cpu_hour_micros": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "memory_gib_hour_micros": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "organization_id",
+          "effective_at",
+          "currency",
+          "cpu_hour_micros",
+          "memory_gib_hour_micros"
+        ]
+      },
+      "NodeObservation": {
+        "type": "object",
+        "properties": {
+          "machine_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "state": {
+            "enum": [
+              "RUNNING",
+              "STOPPED",
+              "FAILED",
+              "DESTROYED"
+            ]
+          },
+          "runtime_milliseconds": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "machine_id",
+          "generation",
+          "state",
+          "runtime_milliseconds"
+        ]
+      },
+      "NodeJobResult": {
+        "type": "object",
+        "properties": {
+          "lease": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "state": {
+            "enum": [
+              "RUNNING",
+              "STOPPED",
+              "FAILED",
+              "DESTROYED"
+            ]
+          },
+          "generation": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "lease",
+          "state",
+          "generation"
+        ]
+      },
+      "NodeJob": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "lease": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "action": {
+            "enum": [
+              "create",
+              "start",
+              "stop",
+              "restart",
+              "delete",
+              "recover",
+              "resize"
+            ]
+          },
+          "machine_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "tenant": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "request": {
+            "type": "object"
+          },
+          "backup_id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "disk_gb": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "id",
+          "lease",
+          "action",
+          "machine_id",
+          "tenant",
+          "request"
         ]
       }
     },

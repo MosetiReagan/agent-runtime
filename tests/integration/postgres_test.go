@@ -140,6 +140,41 @@ func TestHostedDatabase(t *testing.T) {
 	if results.CPU != 2000 || results.Outbox != 2 || results.Events < 10 {
 		t.Fatalf("accounting and audit totals = %+v", results)
 	}
+	target := "node-three"
+	targetKey := strings.Repeat("Z", 40)
+	call("POST", "/admin/nodes", admin, map[string]any{"id": target, "sha256": keyDigest(targetKey),
+		"total_cpu": 1, "total_memory_mb": 256, "total_disk_gb": 1}, 201)
+	path := "/internal/v1/nodes/" + target
+	call("POST", path+"/heartbeat", targetKey, nil, 204)
+	recoveryPath := "/admin/machines/" + first.ID + "/recover"
+	recovery := map[string]any{"source_node": first.Node, "target_node": target, "backup_id": "fixture-backup",
+		"source_fenced": false, "fencing_reference": "fixture-fencing-record"}
+	request("POST", recoveryPath, admin, "recovery", recovery, 400)
+	recovery["source_fenced"] = true
+	request("POST", recoveryPath, admin, "recovery", recovery, 409)
+	call("DELETE", "/admin/nodes/"+first.Node, admin, nil, 200)
+	var moved record
+	decode(request("POST", recoveryPath, admin, "recovery", recovery, 202), &moved)
+	if moved.ID != first.ID || moved.Node != target {
+		t.Fatalf("recovery moved the wrong allocation: %+v", moved)
+	}
+	request("POST", recoveryPath, admin, "recovery", recovery, 200)
+	var recoveryJob controlplane.Job
+	decode(call("POST", path+"/jobs/claim", targetKey, nil, 200), &recoveryJob)
+	if recoveryJob.Action != "recover" || recoveryJob.MachineID != first.ID || recoveryJob.BackupID != "fixture-backup" {
+		t.Fatalf("incorrect recovery job: %+v", recoveryJob)
+	}
+	call("POST", path+"/jobs/"+recoveryJob.ID+"/complete", targetKey,
+		controlplane.JobResult{Lease: recoveryJob.Lease, State: api.Running, Generation: 4}, 204)
+	var allocation map[string]int
+	body, err = db.Query(ctx, `SELECT jsonb_object_agg(id,reserved_disk_gb) FROM nodes;`, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	decode(body, &allocation)
+	if allocation[first.Node] != 0 || allocation[second.Node] != 1 || allocation[target] != 1 {
+		t.Fatalf("disk reservations after recovery = %+v", allocation)
+	}
 	call("DELETE", "/v1/organization/members/member", fixtureKey, nil, 200)
 	call("GET", "/v1/organization", memberKey, nil, 401)
 

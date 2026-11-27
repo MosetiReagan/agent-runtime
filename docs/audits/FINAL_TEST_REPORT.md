@@ -1,0 +1,63 @@
+# Final test report
+
+The combined verification run on 2026-11-27 used Go 1.27.4, Python 3.12,
+Node.js 24, PostgreSQL 16.15, and RPM 4.18.2. It ran from clean revision
+`926381bc1370c58c4e146ff7c71833f9a4f3451a`. The result was **16 passed,
+zero failed, and four BLOCKED_INFRASTRUCTURE**. Individual logs and
+`report.json` are in `.artifacts/verification/all-ut3v1nmv`.
+[Verification commands](../VERIFYING.md)
+
+| Check | Result |
+|---|---|
+| Go formatting, compilation, and vet | PASSED |
+| Race-enabled Go tests | PASSED. 37 top-level tests and 58 passing test events including subtests. |
+| Python unit suite and installed wheel | PASSED. 12 tests and import of the installed wheel in a temporary target. |
+| TypeScript | PASSED. Built from the locked TypeScript dependency. |
+| SDK and compiled CLI workflow | PASSED. Actual API and guest handlers, private Unix sockets and a simulated backend. |
+| PostgreSQL migrations and hosted API | PASSED. Applied and reapplied nine migrations, rejected an altered checksum, and verified roles, quotas, multi-node placement, leases, metering, fenced reassignment and node metadata. |
+| Guest image builder | PASSED. Base, Python, and Node profiles produced and passed read-only ext4 checks in scratch fixtures. |
+| Dependency scans | PASSED. `govulncheck` found no vulnerabilities and npm audit reported zero in the locked dependency set. |
+| Archive, Debian, and RPM | PASSED. Archive reproducibility, temporary-key signature, SPDX hashes, license notices, and both package formats. |
+| Markdown links, OpenAPI references, Bash and Python syntax | PASSED. The combined run validated 43 Markdown files and 232 OpenAPI references before the final reports were added. |
+
+The PostgreSQL runner stopped its test instance and the SDK fixture verified
+that the created machines were destroyed and their test workspace directories
+removed. The production Firecracker request generator used a controlled HTTP
+double. Process-receipt and pidfd tests used an owned child process.
+[Initial baseline](INITIAL_IMPLEMENTATION_AUDIT.md)
+
+A separate activation test at `4b6424a` signed two local fixture builds,
+activated both in a disposable protected prefix, rejected a changed manifest
+without changing the active binary, and rolled back to the first build.
+The upgrade code is identical between that test and `926381b`. An intermediate
+archive verification failed because the notice test assumed a specific
+copyright spelling. The final run compares the actual Go license and patent
+files and passed.
+
+## Host acceptance
+
+| Case | Result |
+|---|---|
+| Firecracker, Jailer, real guest boot and lifecycle | BLOCKED_INFRASTRUCTURE |
+| Actual guest network enforcement | BLOCKED_INFRASTRUCTURE |
+| Kernel cgroup and VMM identity enforcement | BLOCKED_INFRASTRUCTURE |
+| Owned VMM termination and real disk recovery | BLOCKED_INFRASTRUCTURE |
+
+The current identity lacks access to `/dev/kvm`. Separate matrix rows cover
+additional deployment boundaries, including hosted operation with multiple
+real nodes. [Qualified-host procedure](NEXT_INFRASTRUCTURE_TEST_PLAN.md)
+
+## Local dev.3 artifacts
+
+The bundle has SHA-256 checksums but no release signature. The artifact
+verification suite used a temporary key in its scratch directory.
+The archived build revision matched the tested Git commit. All five binary
+digests matched the binaries in the Debian and RPM packages.
+
+```text
+e918eed5aafa8d6f06d827009ceb3486cc36c1c42add15708a1aca7a0bc33693  agent-runtime-0.1.0-dev.3-linux-amd64.tar.gz
+5227ba8fc46c14db89b238abb17c7c756dd4e75766ad318174f74af8ed970a83  agent-runtime-0.1.0-dev.3-linux-amd64.spdx.json
+9af4d5bde43f69ad09e04de14664c69bee95e4d763ac6aab4e5fe02f8ad0dcfe  agent-runtime-0.1.0-dev.3-linux-amd64.buildinfo.txt
+ade0b7bf323698c88fc918a0934131d0a024a21cb4420f0eacb91f115dcbf3cd  agent-runtime_0.1.0~dev.3_amd64.deb
+83ebc3363087c3704c2c54343666aa29dbc9bafcc8810be2eaff60beb9a37835  agent-runtime-0.1.0-0.dev.3.x86_64.rpm
+```

@@ -100,3 +100,11 @@ PostgreSQL migration application and multi-node recovery trials remain deferred.
 KVM qualification remains blocked in the recorded environment. Package
 installation and signed activation remain unverified. The RPM build is blocked
 by the unavailable `rpmbuild`.
+
+## Full audit and dev.3 verification
+
+The audit baseline compiled and passed the existing suite before source
+changes. The dev.3 verification then passed all 16 software gates, including
+the simulated SDK and CLI workflow, PostgreSQL, and the archive, Debian and
+RPM checks. The four host acceptance gates reported `BLOCKED_INFRASTRUCTURE`.
+[Baseline](audits/INITIAL_IMPLEMENTATION_AUDIT.md) · [Final commands, results, and checksums](audits/FINAL_TEST_REPORT.md)

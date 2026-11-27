@@ -2,6 +2,10 @@
 
 **Release is blocked.** The runtime remains experimental.
 
+Dev.3 passed local software verification and scratch signed activation.
+Production approval awaits qualified-host and independent release review.
+[Release readiness report](audits/RELEASE_READINESS_REPORT.md)
+
 | Acceptance gate | Status |
 |---|---|
 | M0 qualified KVM, real guest boot and authenticated transport | BLOCKED |

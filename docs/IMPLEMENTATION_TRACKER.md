@@ -9,11 +9,11 @@ prerequisite.
 |---|---|---|
 | Host audit and early qualification probes | IMPLEMENTED, VERIFIED | [Recorded development environment](architecture/INITIAL_ENVIRONMENT_AUDIT.md) |
 | Firecracker and Jailer distribution lock | IMPLEMENTED, VERIFIED | Upstream archive and binary digests verified |
-| Local lifecycle, API split, guest execution and network | IMPLEMENTED, EXPERIMENTAL | Qualified KVM execution remains BLOCKED |
-| Disk growth, checkpoints and encrypted replicated restore | IMPLEMENTED, EXPERIMENTAL | Real filesystem and recovery qualification open |
-| SDKs and OpenAPI | IMPLEMENTED, EXPERIMENTAL | Artifact builds and syntax checks only |
-| Hosted roles, relay, metering, images and recovery | IMPLEMENTED, EXPERIMENTAL | PostgreSQL integration and cold-failover trials deferred |
-| Release artifacts and migration tooling | IMPLEMENTED, EXPERIMENTAL | Package and signing acceptance open |
+| Local lifecycle, API split, guest execution and network | IMPLEMENTED, TESTED | Simulated backend and component tests passed. Qualified KVM execution remains BLOCKED_INFRASTRUCTURE. |
+| Disk growth, checkpoints and encrypted replicated restore | IMPLEMENTED, TESTED | Checkpoints and replica restore passed on scratch filesystems. Real disk growth and recovery remain open. |
+| SDKs and OpenAPI | IMPLEMENTED, TESTED | Python wheel installed, SDK and CLI workflow passed, and TypeScript and OpenAPI checks passed. |
+| Hosted roles, relay, metering, images and recovery | IMPLEMENTED, TESTED | PostgreSQL roles, usage, placement and fenced reassignment passed. Real multi-node recovery remains open. |
+| Release artifacts and migration tooling | IMPLEMENTED, TESTED | Debian, RPM, archive reproduction, scratch signed activation and nine migrations verified. |
 | Full production qualification | BLOCKED | [Release readiness](RELEASE_READINESS.md) |
 
-See the [requirements matrix](MASTER_REQUIREMENTS_MATRIX.md) and [verification record](TEST_EVIDENCE.md).
+[Detailed feature matrix](audits/FINAL_FEATURE_COMPLETENESS_MATRIX.md) · [Verification record](audits/FINAL_TEST_REPORT.md)

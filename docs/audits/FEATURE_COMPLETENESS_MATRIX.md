@@ -8,7 +8,7 @@ Baseline commit `add16b3`. Each row is one capability for the release score. `VE
 |---|---|---|---|
 | A1 | Initialization and local capacity | IMPLEMENTED_UNVERIFIED | internal/node/run.go → Engine and repository |
 | A2 | Create, configure, and replay a machine | PARTIALLY_IMPLEMENTED | Engine.create can return success on replay of a failed create |
-| A3 | Start, stop, restart and delete journal | VERIFIED_IMPLEMENTED | internal/runtime/operations_test.go covers restart replay and interruptions |
+| A3 | Start, stop, restart and delete journal | VERIFIED_IMPLEMENTED | internal/runtime/operations_test.go covers restart replay |
 | A4 | Transitions and metered runtime | IMPLEMENTED_UNVERIFIED | internal/lifecycle/state.go and Engine.transition |
 | A5 | Concurrent operations and allocation | IMPLEMENTED_UNVERIFIED | keyed machine locks and serialized admission |
 | A6 | Failure recovery, reconcile and clean up | PARTIALLY_IMPLEMENTED | cleanup failures can leave a failed machine outside periodic reconciliation |

@@ -1,5 +1,8 @@
 # Known limitations
 
+The current software verification, supply-chain and infrastructure status
+is tracked in the [final known limitations](audits/FINAL_KNOWN_LIMITATIONS.md).
+
 - The recorded host audit could not open KVM for guest provisioning. Real guest
   boot, network enforcement, backup recovery, and multi-node qualification
   remain open. [Host audit](architecture/INITIAL_ENVIRONMENT_AUDIT.md)

@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased — 0.1.0-dev
+## 0.1.0-dev.3
+
+- Preserve failed create results across replay and reconcile interrupted cleanup.
+- Add disposable root disks, stopped-checkpoint deletion, and paginated inventories.
+- Validate gateway credential scopes, audit hosted mutations, and document hosted
+  administrative and node protocols.
+- Verify the Python SDK and CLI through a test-only backend with real
+  guest handlers. Exercise PostgreSQL placement, leases, metering, and fenced
+  reassignment with a private database.
+- Package the hosted service and guest image profiles. Build Debian, RPM, and
+  reproducible archive artifacts with Go redistribution notices.
+- Add `make verify` and the qualified-host probes. [Audit results](docs/audits/FINAL_IMPLEMENTATION_AUDIT.md)
+
+## Earlier development increments
 
 - Initial Go host qualification CLI and raw actual host evidence.
 - Opt-in jailed VMM API/vsock diagnostic; real guest validation blocked.

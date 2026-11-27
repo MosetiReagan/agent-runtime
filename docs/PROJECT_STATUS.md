@@ -25,10 +25,15 @@ and operation leases. The control plane dispatches lifecycle and disk growth,
 relays scoped guest traffic, publishes signed images and accepts running-time
 reports. Billing deliveries use an idempotent signed outbox. Node recovery uses
 a previously fenced source and an authenticated backup on the destination.
+Software tests exercised fenced reassignment and reservations in PostgreSQL.
+Real node recovery and replica attachment require qualified hosts.
 
 ## Distribution and evidence
 
 The repository includes Debian and RPM recipes, an SPDX package inventory,
 manifest signing and activation, a Firecracker release lock, coordinated
-database migrations and a reproducibility check. Integration and acceptance
-checks remain deferred. [Verification record](TEST_EVIDENCE.md) and [requirements matrix](MASTER_REQUIREMENTS_MATRIX.md)
+database migrations and a reproducibility check. Non-KVM verification passed,
+including the simulated developer workflow, PostgreSQL, both package formats,
+and scratch signed activation and rollback. Hardware acceptance remains
+`BLOCKED_INFRASTRUCTURE` on the development host.
+[Final audit](audits/FINAL_IMPLEMENTATION_AUDIT.md) · [Final test report](audits/FINAL_TEST_REPORT.md)

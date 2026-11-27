@@ -8,7 +8,7 @@ The audit examined the 183 tracked paths at `add16b3` across the five entry poin
 |---|---|
 | `make build` with Go 1.27.4 | PASSED |
 | `make vet` with Go 1.27.4 | PASSED |
-| `make test` with Go 1.27.4 | PASSED. Go race suite, 22 Go test functions including subtests, and seven Python tests. |
+| `make test` with Go 1.27.4 | PASSED. Go race suite, 22 top-level Go tests, and seven Python tests. |
 | `gofmt -l` over tracked Go files | PASSED. No output. |
 | `bash scripts/migrate.sh apply agent-runtime` | PASSED against a private, temporary PostgreSQL 16.15 instance. Versions 1–8 present. |
 | Real Firecracker, Jailer, resource and networking acceptance | BLOCKED_INFRASTRUCTURE. Carries forward the recorded KVM limitation. |

@@ -40,6 +40,7 @@ type receipt struct {
 	Start        uint64 `json:"start,omitempty"`
 	Token        string `json:"token,omitempty"`
 	Ready        bool   `json:"ready,omitempty"`
+	ImageID      string `json:"image_id,omitempty"`
 }
 
 func trustedDirectory(path string) error {
@@ -102,7 +103,7 @@ func (b *Backend) readReceipt(id string) (receipt, error) {
 	}
 	if r.UID < 1 || r.GID < 1 || r.PID < 0 ||
 		(r.PID > 0 && (r.Boot == "" || r.Start == 0)) || (r.Ready && !r.hasToken()) ||
-		!validBinary(r.JailBase) || (r.CgroupParent != "" && !validCgroupParent(r.CgroupParent)) {
+		(r.ImageID != "" && (len(r.ImageID) != 64 || !security.ID(r.ImageID))) || !validBinary(r.JailBase) || (r.CgroupParent != "" && !validCgroupParent(r.CgroupParent)) {
 		return receipt{}, errors.New("invalid machine process receipt")
 	}
 	return r, nil

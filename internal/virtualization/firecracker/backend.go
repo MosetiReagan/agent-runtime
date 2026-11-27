@@ -29,12 +29,15 @@ import (
 )
 
 type Config struct {
-	Root         string             `json:"root"`
-	Manifest     string             `json:"manifest"`
-	UID          int                `json:"uid"`
-	GID          int                `json:"gid"`
-	CgroupParent string             `json:"cgroup_parent"`
-	Network      *networking.Config `json:"network,omitempty"`
+	Root              string                 `json:"root"`
+	Manifest          string                 `json:"manifest"`
+	UID               int                    `json:"uid"`
+	GID               int                    `json:"gid"`
+	CgroupParent      string                 `json:"cgroup_parent"`
+	Network           *networking.Config     `json:"network,omitempty"`
+	ArtifactPublisher string                 `json:"artifact_publisher,omitempty"`
+	ManifestSignature string                 `json:"manifest_signature,omitempty"`
+	Templates         map[string]ImageConfig `json:"templates,omitempty"`
 }
 type Backend struct {
 	cfg        Config
@@ -47,6 +50,8 @@ type Backend struct {
 	guestsMu   sync.RWMutex
 	identityMu sync.Mutex
 	guests     map[string]*protocol.Client
+	templates  map[string]string
+	images     map[string]artifacts.Manifest
 }
 
 func validBinary(name string) bool {
@@ -67,16 +72,12 @@ func New(c Config) (*Backend, error) {
 		int64(c.UID) > maxIdentityBase || int64(c.GID) > maxIdentityBase || !validCgroupParent(c.CgroupParent) {
 		return nil, errors.New("invalid isolated backend config")
 	}
-	m, e := artifacts.Read(c.Manifest)
+	m, templates, images, e := loadTemplates(c)
 	if e != nil {
 		return nil, e
 	}
 	if !validBinary(filepath.Base(m.Artifacts["firecracker"].Path)) {
 		return nil, errors.New("Firecracker executable name collides with a jail path")
-	}
-	v := artifacts.Verify(m)
-	if v.Status != "VERIFIED" {
-		return nil, errors.New("artifact integrity verification failed")
 	}
 	stateDirectory := filepath.Join(c.Root, ".host-state")
 	network, err := networking.NewManager(filepath.Join(stateDirectory, "network"), c.Network)
@@ -88,7 +89,7 @@ func New(c Config) (*Backend, error) {
 		return nil, err
 	}
 	return &Backend{
-		cfg: c, manifest: m, stateDir: stateDirectory, lock: lock,
+		cfg: c, manifest: m, templates: templates, images: images, stateDir: stateDirectory, lock: lock,
 		bootID: bootID, network: network, guests: map[string]*protocol.Client{},
 	}, nil
 }
@@ -137,7 +138,15 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	}
 	defer release()
 	r, err := b.readReceipt(m.ID)
-	if errors.Is(err, os.ErrNotExist) {
+	existing := err == nil
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	digest, image, err := b.selectImage(m.Template, r.ImageID, existing)
+	if err != nil {
+		return nil, err
+	}
+	if !existing {
 		if err = b.checkLegacyJail(m.ID); err != nil {
 			return nil, err
 		}
@@ -161,7 +170,11 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, err
 	}
 	uid, gid := r.UID, r.GID
-	r = receipt{UID: uid, GID: gid, JailBase: r.JailBase, CgroupParent: b.cfg.CgroupParent}
+	r = receipt{UID: uid, GID: gid, JailBase: r.JailBase, ImageID: digest}
+	if err := b.saveReceipt(m.ID, r); err != nil {
+		return nil, err
+	}
+	r.CgroupParent = b.cfg.CgroupParent
 	fc := b.manifest.Artifacts["firecracker"].Path
 	jail := b.jail(m.ID)
 	if e := os.MkdirAll(filepath.Dir(jail), 0700); e != nil {
@@ -179,14 +192,14 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e := os.Chown(jail, uid, gid); e != nil {
 		return nil, e
 	}
-	kernel, e := b.stageArtifact(jail, "kernel", "kernel", 0400)
+	kernel, e := b.stageArtifact(jail, "kernel", image.Artifacts["kernel"].Path, 0400)
 	if e != nil {
 		return nil, e
 	}
 	disk := b.Disk(m.ID)
 	diskLimit := int64(m.Resources.DiskGB) << 30
 	if _, e = os.Lstat(disk); errors.Is(e, os.ErrNotExist) {
-		e = storage.CloneDisk(ctx, b.manifest.Artifacts["rootfs"].Path, disk, diskLimit)
+		e = storage.CloneDisk(ctx, image.Artifacts["rootfs"].Path, disk, diskLimit)
 	} else if e == nil {
 		e = storage.SizeDisk(disk, diskLimit)
 	}
@@ -332,17 +345,17 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	return guest, nil
 }
 
-func (b *Backend) stageArtifact(jail, filename, artifact string, mode os.FileMode) (string, error) {
+func (b *Backend) stageArtifact(jail, filename, source string, mode os.FileMode) (string, error) {
 	path := filepath.Join(jail, filename)
 	info, err := os.Lstat(path)
 	if errors.Is(err, os.ErrNotExist) {
-		return path, copyFile(b.manifest.Artifacts[artifact].Path, path, mode)
+		return path, copyFile(source, path, mode)
 	}
 	if err != nil {
 		return "", err
 	}
 	if !info.Mode().IsRegular() {
-		return "", fmt.Errorf("invalid staged %s file", artifact)
+		return "", fmt.Errorf("invalid staged %s file", filename)
 	}
 	return path, nil
 }
@@ -413,7 +426,7 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	if r.PID == 0 {
 		return nil
 	}
-	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID, JailBase: r.JailBase})
+	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID, JailBase: r.JailBase, ImageID: r.ImageID})
 }
 
 func (b *Backend) requestShutdown(ctx context.Context, id string, r receipt) error {

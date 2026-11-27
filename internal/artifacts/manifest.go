@@ -1,5 +1,4 @@
-// Package artifacts validates explicit, local artifact manifests. It does not
-// download images, establish publisher trust, or run privileged commands.
+// Package artifacts validates local artifact manifests and publisher signatures.
 package artifacts
 
 import (
@@ -59,22 +58,11 @@ type Verification struct {
 }
 
 func Read(path string) (Manifest, error) {
-	f, err := os.Open(path)
+	data, err := manifestBytes(path)
 	if err != nil {
 		return Manifest{}, err
 	}
-	defer f.Close()
-	stat, err := f.Stat()
-	if err != nil {
-		return Manifest{}, err
-	}
-	if !stat.Mode().IsRegular() {
-		return Manifest{}, errors.New("manifest must be a regular file")
-	}
-	if stat.Size() > MaxManifestBytes {
-		return Manifest{}, errors.New("manifest exceeds 1 MiB")
-	}
-	return Decode(io.LimitReader(f, MaxManifestBytes+1))
+	return Decode(strings.NewReader(string(data)))
 }
 
 func Decode(reader io.Reader) (Manifest, error) {

@@ -15,7 +15,7 @@ var version = "0.1.0-dev"
 func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
 	if len(args) > 0 {
 		switch args[0] {
-		case "machines", "exec", "files", "checkpoints", "nodes":
+		case "machines", "exec", "files", "checkpoints", "backups", "nodes":
 			return runRemote(args, out, errOut)
 		}
 	}

@@ -102,6 +102,7 @@ func remoteUsage(out io.Writer) {
   files download MACHINE_ID GUEST_PATH LOCAL_PATH
   files list MACHINE_ID GUEST_PATH | delete MACHINE_ID GUEST_PATH
   checkpoints create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID CHECKPOINT_ID
+  backups create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID BACKUP_ID [SOURCE_MACHINE_ID]
   nodes list
 Environment: AGENT_RUNTIME_API_KEY, AGENT_RUNTIME_URL (Unix socket by default).`)
 }
@@ -272,11 +273,11 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			}
 			return 0
 		}
-	case "checkpoints":
+	case "checkpoints", "backups":
 		if len(args) < 3 {
 			return 2
 		}
-		path := "/v1/machines/" + escape(args[2]) + "/checkpoints"
+		path := "/v1/machines/" + escape(args[2]) + "/" + args[0]
 		method := "POST"
 		switch args[1] {
 		case "create":
@@ -289,10 +290,13 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			}
 			method = "GET"
 		case "restore":
-			if len(args) != 4 {
+			if len(args) != 4 && !(args[0] == "backups" && len(args) == 5) {
 				return 2
 			}
 			path += "/" + escape(args[3]) + "/restore"
+			if len(args) == 5 {
+				path += "?source_machine=" + url.QueryEscape(args[4])
+			}
 		default:
 			return 2
 		}

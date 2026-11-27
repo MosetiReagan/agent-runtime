@@ -922,6 +922,131 @@
         ],
         "parameters": []
       }
+    },
+    "/v1/machines/{id}/backups": {
+      "parameters": [
+        {
+          "name": "id",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "get": {
+        "summary": "List a machine's unexpired backups",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Backups for this machine",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "backups": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Backup"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Machine not found for this tenant"
+          },
+          "503": {
+            "description": "Backup storage is unavailable"
+          }
+        }
+      },
+      "post": {
+        "summary": "Back up a stopped machine",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Encrypted backup created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Backup"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Machine not found for this tenant"
+          },
+          "409": {
+            "description": "Machine must be stopped and writable backup storage must be available"
+          },
+          "503": {
+            "description": "Backup storage is unavailable"
+          }
+        }
+      }
+    },
+    "/v1/machines/{id}/backups/{backup_id}/restore": {
+      "post": {
+        "summary": "Verify and restore a backup to a stopped machine",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "backup_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "source_machine",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            },
+            "description": "Source machine of the same tenant. Defaults to the destination machine."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Filesystem restored"
+          },
+          "404": {
+            "description": "Destination machine not found for this tenant"
+          },
+          "409": {
+            "description": "Invalid or expired backup, incompatible disk allocation, or destination not stopped"
+          },
+          "503": {
+            "description": "Backup storage is unavailable"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1013,6 +1138,37 @@
           "content_base64": {
             "type": "string",
             "contentEncoding": "base64"
+          }
+        }
+      },
+      "Backup": {
+        "type": "object",
+        "required": [
+          "id",
+          "machine_id",
+          "size_bytes",
+          "created_at",
+          "expires_at"
+        ],
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "machine_id": {
+            "type": "string"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "format": "int64",
+            "minimum": 1
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
           }
         }
       }

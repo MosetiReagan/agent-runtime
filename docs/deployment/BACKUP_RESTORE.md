@@ -1,5 +1,38 @@
 # Backup and restore
 
-NOT_IMPLEMENTED. The private scratch integrity probe is not a backup engine.
-Tenant authorization, encryption, key retention, guest quiescence, atomic metadata,
-fsync and independently restored content remain required acceptance gates.
+Encrypted backups are available when the host configuration includes a protected
+backup directory, a 32-byte binary key file with root-only permissions, and an
+expiry period in hours.
+
+```json
+{
+  "backups": {
+    "root": "/var/lib/agent-runtime/backups",
+    "key_file": "/etc/agent-runtime/backup.key",
+    "retention_hours": 168
+  }
+}
+```
+
+Stop the machine before creating a backup. A guest that required forced stop may
+replay its filesystem journal after restore. Use the returned backup ID to
+restore it to a stopped machine with enough disk capacity.
+
+```sh
+agent-runtime machines stop MACHINE_ID
+agent-runtime backups create MACHINE_ID
+agent-runtime backups list MACHINE_ID
+agent-runtime backups restore MACHINE_ID BACKUP_ID
+agent-runtime machines start MACHINE_ID
+```
+
+A replacement machine must belong to the same tenant. Supply the original
+machine ID as the last argument to `backups restore`. Restore authenticates the
+metadata and all disk blocks before atomically replacing the destination file.
+A checksum-protected local checkpoint uses a separate format.
+
+Keep an off-host copy of the protected archive directory and preserve the key
+separately. Backups expire at creation time plus `retention_hours` and the daemon
+prunes expired archives on startup and hourly. Existing archives retain their
+original expiry. Key rotation, managed off-host replication, and a real
+disaster-recovery exercise remain pending.

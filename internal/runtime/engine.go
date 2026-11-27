@@ -24,6 +24,7 @@ type Engine struct {
 	mu          sync.Mutex
 	MaxCPU      int
 	MaxMemoryMB int
+	MaxDiskGB   int
 }
 
 func (e *Engine) transition(m *api.Machine, state api.State) error {
@@ -64,7 +65,7 @@ func (e *Engine) Create(ctx context.Context, tenant, key string, req api.CreateR
 	if err != nil {
 		return api.Machine{}, err
 	}
-	cpu, mem := 0, 0
+	cpu, mem, disk := 0, 0, 0
 	for _, m := range list {
 		if m.Tenant == tenant && m.IdempotencyKey == key {
 			if m.RequestDigest != digest {
@@ -75,9 +76,11 @@ func (e *Engine) Create(ctx context.Context, tenant, key string, req api.CreateR
 		if m.State != api.Destroyed {
 			cpu += m.Resources.CPU
 			mem += m.Resources.MemoryMB
+			disk += m.Resources.DiskGB
 		}
 	}
-	if cpu+req.Resources.CPU > e.MaxCPU || mem+req.Resources.MemoryMB > e.MaxMemoryMB {
+	if cpu+req.Resources.CPU > e.MaxCPU || mem+req.Resources.MemoryMB > e.MaxMemoryMB ||
+		(e.MaxDiskGB > 0 && disk+req.Resources.DiskGB > e.MaxDiskGB) {
 		return api.Machine{}, errors.New("node capacity exceeded")
 	}
 	id, err := security.RandomID()

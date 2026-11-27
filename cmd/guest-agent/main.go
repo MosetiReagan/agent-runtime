@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"os/exec"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -24,6 +25,15 @@ func main() {
 	if e != nil {
 		slog.Error("credential read failed")
 		os.Exit(1)
+	}
+	if bootstrap.GrowRoot {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		output, err := exec.CommandContext(ctx, "resize2fs", "/dev/vda").CombinedOutput()
+		cancel()
+		if err != nil {
+			slog.Error("guest filesystem resize failed", "error", err, "output", string(output))
+			os.Exit(1)
+		}
 	}
 	if bootstrap.Network != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)

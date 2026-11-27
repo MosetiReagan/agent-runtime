@@ -46,6 +46,14 @@ func (g *Guest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.URL.Path == "/health" && r.Method == "GET":
 		protocol.JSON(w, 200, map[string]string{"status": "ready", "protocol": protocol.Version})
+	case r.URL.Path == "/shutdown" && r.Method == "POST":
+		ctx, cancel := context.WithTimeout(r.Context(), 2*time.Second)
+		defer cancel()
+		if err := exec.CommandContext(ctx, "systemctl", "--no-block", "poweroff").Run(); err != nil {
+			http.Error(w, "guest shutdown unavailable", http.StatusServiceUnavailable)
+			return
+		}
+		protocol.JSON(w, http.StatusAccepted, map[string]string{"status": "shutting-down"})
 	case r.URL.Path == "/exec" && r.Method == "POST":
 		g.execute(w, r)
 	case strings.HasPrefix(r.URL.Path, "/executions/"):

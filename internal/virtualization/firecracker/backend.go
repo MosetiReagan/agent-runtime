@@ -164,16 +164,15 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e != nil {
 		return nil, e
 	}
-	disk, e := b.stageArtifact(jail, "rootfs.ext4", "rootfs", 0600)
+	disk := b.Disk(m.ID)
+	diskLimit := int64(m.Resources.DiskGB) << 30
+	if _, e = os.Lstat(disk); errors.Is(e, os.ErrNotExist) {
+		e = storage.CloneDisk(ctx, b.manifest.Artifacts["rootfs"].Path, disk, diskLimit)
+	} else if e == nil {
+		e = storage.SizeDisk(disk, diskLimit)
+	}
 	if e != nil {
 		return nil, e
-	}
-	info, e := os.Stat(disk)
-	if e != nil {
-		return nil, e
-	}
-	if info.Size() > int64(m.Resources.DiskGB)<<30 {
-		return nil, errors.New("base image exceeds requested disk quota")
 	}
 	for _, p := range []string{kernel, disk} {
 		if e = os.Chown(p, uid, gid); e != nil {
@@ -196,7 +195,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e != nil {
 		return nil, e
 	}
-	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token}
+	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token, GrowRoot: true}
 	if network != nil {
 		bootstrap.Network = network.GuestNetwork()
 	}
@@ -209,7 +208,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		"--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000),
 		"--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20),
 		"--cgroup", "pids.max=128", "--resource-limit", "no-file=256",
-		"--resource-limit", fmt.Sprintf("fsize=%d", int64(m.Resources.DiskGB)<<30),
+		"--resource-limit", fmt.Sprintf("fsize=%d", diskLimit),
 	}
 	if network != nil {
 		args = append(args, "--netns", network.NamespacePath())
@@ -283,7 +282,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	guest = protocol.NewClient(filepath.Join(jail, "vsock.sock"), token)
-	readyCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	readyCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	for {
 		if guestReady(readyCtx, guest) == nil {
@@ -366,6 +365,11 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	if err != nil {
 		return err
 	}
+	ctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	if err := b.requestShutdown(ctx, id, r); err != nil {
+		return err
+	}
 	if err := b.terminate(ctx, r); err != nil {
 		return err
 	}
@@ -385,6 +389,47 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 		return nil
 	}
 	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID})
+}
+
+func (b *Backend) requestShutdown(ctx context.Context, id string, r receipt) error {
+	if !r.Ready {
+		return nil
+	}
+	fd, err := b.process(r)
+	if err != nil || fd == nil {
+		return err
+	}
+	fd.Close()
+	guest := protocol.NewClient(filepath.Join(b.jail(id), "vsock.sock"), r.Token)
+	defer guest.HTTP.CloseIdleConnections()
+	request, cancel := context.WithTimeout(ctx, 2*time.Second)
+	resp, err := guest.Do(request, "POST", "/shutdown", nil)
+	if err != nil {
+		cancel()
+		return nil
+	}
+	resp.Body.Close()
+	cancel()
+	if resp.StatusCode != http.StatusAccepted {
+		return nil
+	}
+	ticker := time.NewTicker(100 * time.Millisecond)
+	defer ticker.Stop()
+	grace := time.NewTimer(4 * time.Second)
+	defer grace.Stop()
+	for {
+		start, err := procStart(r.PID)
+		if err != nil || start != r.Start {
+			return err
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-grace.C:
+			return nil
+		case <-ticker.C:
+		}
+	}
 }
 
 // Recover reattaches the client only after the original process and its

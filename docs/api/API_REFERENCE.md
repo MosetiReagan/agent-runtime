@@ -1,10 +1,11 @@
 # API reference
 
-NOT_IMPLEMENTED: no HTTP service or /v1 endpoints, OpenAPI, SDK, authentication,
-authorization, streaming or remote node interface. Available CLI: `agent-runtime
-doctor [--json] [--storage-path PATH]` and `agent-runtime version`. Intended
-endpoint/SDK contracts from the directive remain requirements, not released APIs.
+The self-hosted daemon serves the [versioned OpenAPI contract](openapi.json)
+over the configured Unix socket. Configure bearer authentication for tenant
+operations. The runtime exposes machine lifecycle, guest execution and file
+operations, stopped-file checkpoints, and optional [encrypted backups](../deployment/BACKUP_RESTORE.md).
 
-New local command: `agent-runtime artifacts verify --manifest PATH [--json]`.
-It performs trusted-local content verification, not a remote runtime operation.
-The updated CLI has not been built or tested in this increment.
+Creation uses an `Idempotency-Key`. Start, stop, restart and delete use the
+machine ID. Execution output streams as newline-delimited JSON on the execution
+stream endpoint. Use `agent-runtime` for socket commands or the Python SDK in
+`sdk/python`. See [runtime CLI](RUNTIME_CLI.md).

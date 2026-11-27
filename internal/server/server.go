@@ -31,6 +31,7 @@ type Server struct {
 	Engine      *rt.Engine
 	Keys        []Key
 	Checkpoints storage.Store
+	Backups     *storage.Backups
 	Disk        func(string) string
 	mu          sync.Mutex
 	rates       map[string]*bucket
@@ -167,6 +168,10 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	action := parts[3]
+	if action == "backups" {
+		s.serveBackups(w, r, m, parts[4:], request)
+		return
+	}
 	if len(parts) == 4 && r.Method == "POST" && (action == "start" || action == "stop" || action == "restart") {
 		m, e = s.Engine.Action(r.Context(), id, tenant, action)
 		if e != nil {
@@ -267,6 +272,54 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(resp.StatusCode)
 	io.Copy(w, io.LimitReader(resp.Body, protocol.MaxBody))
 }
+
+func (s *Server) serveBackups(w http.ResponseWriter, r *http.Request, m api.Machine, parts []string, request string) {
+	if s.Backups == nil || s.Disk == nil {
+		s.fail(w, http.StatusServiceUnavailable, "BACKUPS_UNAVAILABLE", request)
+		return
+	}
+	switch {
+	case len(parts) == 0 && r.Method == http.MethodGet:
+		backups, err := s.Backups.List(m)
+		if err != nil {
+			s.fail(w, http.StatusInternalServerError, "BACKUP_ERROR", request)
+			return
+		}
+		protocol.JSON(w, http.StatusOK, map[string]any{"backups": backups})
+	case len(parts) == 0 && r.Method == http.MethodPost:
+		var backup api.Backup
+		err := s.Engine.WithStopped(m.ID, m.Tenant, func(current api.Machine) error {
+			var err error
+			backup, err = s.Backups.Create(r.Context(), current, s.Disk(current.ID))
+			return err
+		})
+		if err != nil {
+			s.fail(w, http.StatusConflict, "BACKUP_ERROR", request)
+			return
+		}
+		protocol.JSON(w, http.StatusCreated, backup)
+	case len(parts) == 2 && parts[1] == "restore" && r.Method == http.MethodPost:
+		source := r.URL.Query().Get("source_machine")
+		if source == "" {
+			source = m.ID
+		}
+		if !security.ID(parts[0]) || !security.ID(source) {
+			s.fail(w, http.StatusBadRequest, "INVALID_REQUEST", request)
+			return
+		}
+		err := s.Engine.WithStopped(m.ID, m.Tenant, func(current api.Machine) error {
+			return s.Backups.Restore(r.Context(), current, source, parts[0], s.Disk(current.ID))
+		})
+		if err != nil {
+			s.fail(w, http.StatusConflict, "RESTORE_FAILED", request)
+			return
+		}
+		protocol.JSON(w, http.StatusOK, map[string]string{"status": "restored"})
+	default:
+		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
+	}
+}
+
 func (s *Server) Reconcile(ctx context.Context) {
 	s.Engine.Reconcile(ctx)
 	t := time.NewTicker(2 * time.Second)

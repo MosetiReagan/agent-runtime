@@ -4,6 +4,7 @@
   "checkpoints": "/var/lib/agent-runtime/checkpoints",
   "max_cpu": 4,
   "max_memory_mb": 4096,
+  "max_disk_gb": 40,
   "api_keys": [{"tenant": "local", "sha256": "REPLACE_WITH_SHA256_OF_RANDOM_API_KEY"}],
   "backend": {
     "root": "/var/lib/agent-runtime/jails",

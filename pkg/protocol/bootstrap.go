@@ -15,9 +15,10 @@ const (
 
 // Bootstrap is supplied by the host on a read-only block device for this boot.
 type Bootstrap struct {
-	Version string        `json:"version"`
-	Token   string        `json:"token"`
-	Network *GuestNetwork `json:"network,omitempty"`
+	Version  string        `json:"version"`
+	Token    string        `json:"token"`
+	GrowRoot bool          `json:"grow_root,omitempty"`
+	Network  *GuestNetwork `json:"network,omitempty"`
 }
 
 type GuestNetwork struct {

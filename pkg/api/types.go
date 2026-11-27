@@ -76,3 +76,11 @@ type Checkpoint struct {
 	CreatedAt time.Time `json:"created_at"`
 	Kind      string    `json:"kind"`
 }
+
+type Backup struct {
+	ID        string    `json:"id"`
+	MachineID string    `json:"machine_id"`
+	Size      int64     `json:"size_bytes"`
+	CreatedAt time.Time `json:"created_at"`
+	ExpiresAt time.Time `json:"expires_at"`
+}

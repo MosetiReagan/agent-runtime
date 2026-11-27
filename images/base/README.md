@@ -14,8 +14,10 @@ The operator supplies all userland package origins and a kernel compatible with
 the selected Firecracker release. Record package manifests, licenses and trusted
 published hashes/signatures independently. A self-generated SHA256 is not image
 publisher authentication. The runtime image needs the current Go guest agent
-installed and started by init. Rebuild older runtime images to use the
-read-only bootstrap drive, exposed as `/dev/vdb`. The legacy token file is
+installed and started by init. Include `resize2fs` for the mounted ext4 root
+filesystem and `iproute2` for routed guests. The provided systemd unit supports
+orderly shutdown. Rebuild older runtime images to use the read-only bootstrap
+drive, exposed as `/dev/vdb`. The legacy token file is
 still accepted by the guest binary for boots without the bootstrap argument.
 
 ```sh

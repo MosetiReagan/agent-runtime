@@ -71,8 +71,13 @@ func copyFile(src, dst string, mode os.FileMode) error {
 		return e
 	}
 	defer s.Close()
-	d, e := os.OpenFile(dst, os.O_CREATE|os.O_EXCL|os.O_WRONLY, mode)
+	d, e := os.CreateTemp(filepath.Dir(dst), ".stage-*")
 	if e != nil {
+		return e
+	}
+	defer os.Remove(d.Name())
+	defer d.Close()
+	if e = d.Chmod(mode); e != nil {
 		return e
 	}
 	_, e = io.Copy(d, s)
@@ -83,7 +88,10 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	if e == nil {
 		e = ce
 	}
-	return e
+	if e != nil {
+		return e
+	}
+	return os.Link(d.Name(), dst)
 }
 func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, error) {
 	if !security.ID(m.ID) {
@@ -146,24 +154,16 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		return nil, e
 	}
 	token := hex.EncodeToString(tokenBytes)
-	tokenFile := filepath.Join(jail, "boot-token")
-	if e = os.WriteFile(tokenFile, []byte(token), 0600); e != nil {
+	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token}
+	if e = stageBootstrap(jail, bootstrap, uid, gid); e != nil {
 		return nil, e
 	}
-	defer os.Remove(tokenFile)
-	// Offline ext4 token injection, before starting VMM. Token is never a process
-	// argument. debugfs reads the private command file; image must contain /etc/agent-runtime.
-	commands := filepath.Join(jail, ".debugfs")
-	script := "rm /etc/agent-runtime/token\nwrite " + tokenFile + " /etc/agent-runtime/token\nset_inode_field /etc/agent-runtime/token mode 0100600\n"
-	if e = os.WriteFile(commands, []byte(script), 0600); e != nil {
-		return nil, e
+	defer os.Remove(filepath.Join(jail, "bootstrap.raw"))
+	for _, name := range []string{"api.sock", "vsock.sock"} {
+		if e = os.Remove(filepath.Join(jail, name)); e != nil && !errors.Is(e, os.ErrNotExist) {
+			return nil, e
+		}
 	}
-	defer os.Remove(commands)
-	inject := exec.CommandContext(ctx, "debugfs", "-w", "-f", commands, disk)
-	if out, e := inject.CombinedOutput(); e != nil || bytes.Contains(out, []byte("File not found")) || bytes.Contains(out, []byte("write: ")) {
-		return nil, errors.New("offline guest credential injection failed")
-	}
-	os.Remove(filepath.Join(jail, "api.sock"))
 	args := []string{"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid), "--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent, "--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000), "--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20), "--cgroup", "pids.max=128", "--resource-limit", "no-file=256", "--resource-limit", "fsize=1099511627776", "--", "--api-sock", "/api.sock"}
 	cmd := exec.Command(b.manifest.Artifacts["jailer"].Path, args...)
 	cmd.Stdout = io.Discard
@@ -224,7 +224,14 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 	for _, item := range []struct {
 		path string
 		body any
-	}{{"/machine-config", map[string]any{"vcpu_count": m.Resources.CPU, "mem_size_mib": m.Resources.MemoryMB}}, {"/boot-source", map[string]string{"kernel_image_path": "/kernel", "boot_args": "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda rw init=/sbin/init"}}, {"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": "/rootfs.ext4", "is_root_device": true, "is_read_only": false}}, {"/vsock", map[string]any{"guest_cid": 3, "uds_path": "/vsock.sock"}}, {"/actions", map[string]string{"action_type": "InstanceStart"}}} {
+	}{
+		{"/machine-config", map[string]any{"vcpu_count": m.Resources.CPU, "mem_size_mib": m.Resources.MemoryMB}},
+		{"/boot-source", map[string]string{"kernel_image_path": "/kernel", "boot_args": "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda rw init=/sbin/init " + protocol.BootstrapArgument}},
+		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": "/rootfs.ext4", "is_root_device": true, "is_read_only": false}},
+		{"/drives/bootstrap", map[string]any{"drive_id": "bootstrap", "path_on_host": "/bootstrap.raw", "is_root_device": false, "is_read_only": true}},
+		{"/vsock", map[string]any{"guest_cid": 3, "uds_path": "/vsock.sock"}},
+		{"/actions", map[string]string{"action_type": "InstanceStart"}},
+	} {
 		if e = put(item.path, item.body); e != nil {
 			return nil, e
 		}
@@ -252,6 +259,32 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 	i.guest = guest
 	ok = true
 	return guest, nil
+}
+
+func stageBootstrap(jail string, bootstrap protocol.Bootstrap, uid, gid int) error {
+	block, err := bootstrap.Encode()
+	if err != nil {
+		return err
+	}
+	file, err := os.CreateTemp(jail, ".bootstrap-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	defer file.Close()
+	if _, err := file.Write(block); err != nil {
+		return err
+	}
+	if err := file.Chmod(0400); err != nil {
+		return err
+	}
+	if err := file.Chown(uid, gid); err != nil {
+		return err
+	}
+	if err := file.Close(); err != nil {
+		return err
+	}
+	return os.Rename(file.Name(), filepath.Join(jail, "bootstrap.raw"))
 }
 func (b *Backend) Stop(ctx context.Context, id string) error {
 	b.mu.Lock()

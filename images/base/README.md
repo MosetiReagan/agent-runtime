@@ -13,8 +13,10 @@ Do not include host secrets, cloud tokens, SSH private keys or shell history.
 The operator supplies all userland package origins and a kernel compatible with
 the selected Firecracker release. Record package manifests, licenses and trusted
 published hashes/signatures independently. A self-generated SHA256 is not image
-publisher authentication. Python is diagnostic scaffolding; the future production
-guest agent remains Go and is NOT_IMPLEMENTED.
+publisher authentication. The runtime image needs the current Go guest agent
+installed and started by init. Rebuild older runtime images to use the
+read-only bootstrap drive, exposed as `/dev/vdb`. The legacy token file is
+still accepted by the guest binary for boots without the bootstrap argument.
 
 ```sh
 bash scripts/build_guest_rootfs.sh \

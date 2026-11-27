@@ -20,8 +20,8 @@ const MaxBody = 12 << 20
 const MaxFile = 8 << 20
 
 func Authenticate(w http.ResponseWriter, r *http.Request, token string) bool {
-	provided := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if len(token) < 32 || len(provided) != len(token) || subtle.ConstantTimeCompare([]byte(provided), []byte(token)) != 1 {
+	provided, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || len(token) < 32 || len(provided) != len(token) || subtle.ConstantTimeCompare([]byte(provided), []byte(token)) != 1 {
 		http.Error(w, "unauthorized", 401)
 		return false
 	}
@@ -69,8 +69,8 @@ func NewClient(socketPath, token string) *Client {
 			return nil, e
 		}
 		reader := bufio.NewReaderSize(c, 128)
-		line, e := reader.ReadString('\n')
-		if e != nil || len(line) > 128 || !strings.HasPrefix(line, "OK ") {
+		line, e := reader.ReadSlice('\n')
+		if e != nil || !strings.HasPrefix(string(line), "OK ") {
 			c.Close()
 			return nil, fmt.Errorf("vsock handshake failed")
 		}

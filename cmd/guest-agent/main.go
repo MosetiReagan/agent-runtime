@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"example.org/agent-runtime/internal/execution"
 	"example.org/agent-runtime/pkg/protocol"
 	"flag"
@@ -16,16 +17,12 @@ import (
 
 func main() {
 	tokenFile := flag.String("token-file", "/etc/agent-runtime/token", "root-only per-machine boot credential")
+	bootstrapDevice := flag.String("bootstrap-device", "/dev/vdb", "read-only bootstrap block device")
 	root := flag.String("file-root", "/workspace", "guest file API root")
 	flag.Parse()
-	b, e := os.ReadFile(*tokenFile)
+	bootstrap, e := loadBootstrap(*bootstrapDevice, *tokenFile)
 	if e != nil {
 		slog.Error("credential read failed")
-		os.Exit(1)
-	}
-	token := strings.TrimSpace(string(b))
-	if len(token) < 32 {
-		slog.Error("invalid credential")
 		os.Exit(1)
 	}
 	if os.MkdirAll(*root, 0700) != nil {
@@ -36,7 +33,7 @@ func main() {
 		slog.Error("vsock listen failed", "error", e)
 		os.Exit(1)
 	}
-	server := &http.Server{Handler: execution.NewGuest(token, *root), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	server := &http.Server{Handler: execution.NewGuest(bootstrap.Token, *root), ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go func() {
@@ -49,4 +46,30 @@ func main() {
 		slog.Error("guest server failed", "error", e)
 		os.Exit(1)
 	}
+}
+
+func loadBootstrap(device, legacyToken string) (protocol.Bootstrap, error) {
+	cmdline, err := os.ReadFile("/proc/cmdline")
+	if err != nil {
+		return protocol.Bootstrap{}, err
+	}
+	for _, arg := range strings.Fields(string(cmdline)) {
+		if arg == protocol.BootstrapArgument {
+			file, err := os.Open(device)
+			if err != nil {
+				return protocol.Bootstrap{}, err
+			}
+			defer file.Close()
+			return protocol.ReadBootstrap(file)
+		}
+	}
+	data, err := os.ReadFile(legacyToken)
+	if err != nil {
+		return protocol.Bootstrap{}, err
+	}
+	token := strings.TrimSpace(string(data))
+	if len(token) < 32 {
+		return protocol.Bootstrap{}, errors.New("invalid boot credential")
+	}
+	return protocol.Bootstrap{Token: token}, nil
 }

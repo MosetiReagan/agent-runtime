@@ -34,5 +34,9 @@ A checksum-protected local checkpoint uses a separate format.
 Keep an off-host copy of the protected archive directory and preserve the key
 separately. Backups expire at creation time plus `retention_hours` and the daemon
 prunes expired archives on startup and hourly. Existing archives retain their
-original expiry. Key rotation, managed off-host replication, and a real
-disaster-recovery exercise remain pending.
+original expiry. To rotate the key, move the previous
+path to previous_key_files and configure a new key_file. Keep older keys
+until every required archive encrypted with them has expired or been migrated.
+Set replica_root to a separate protected mounted directory for periodic copying.
+A receiving node with the same key ring can restore a backup from that replica.
+The disaster-recovery exercise still needs a qualified multi-node environment.

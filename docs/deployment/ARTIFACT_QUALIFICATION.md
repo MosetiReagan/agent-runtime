@@ -1,39 +1,31 @@
-# Local artifact qualification
+# Artifact qualification
 
-Status: IMPLEMENTED, EXPERIMENTAL; new code has not been built or tested in this
-increment because test execution was deferred by the user.
+The repository pins the published Firecracker and Jailer v1.18.0 Linux x86-64
+archive and extracted binary digests. The upstream archive was downloaded and
+checked against the published SHA-256. The upstream support policy and security
+advisories were reviewed on the date recorded in the lock.
+[Release lock](../../configs/firecracker.lock.json)
+[Upstream release](https://github.com/firecracker-microvm/firecracker/releases/tag/v1.18.0)
 
-Copy `configs/artifacts.manifest.example.json` outside the repository, replace
-all placeholders with actual clean absolute local paths, exact SHA256 digests,
-versions and source provenance, and review the distributor's signatures and
-supported-release/security-advisory policy independently. The example is
-deliberately invalid and refuses verification. Do not turn acknowledgment on
-without a real independent provenance review. No dependency version is selected
-or pinned by an example.
+Set `release_lock` on the host backend to enforce the version and binary
+digests. Use Linux, kernel and root filesystem artifacts trusted for the target
+deployment. Keep the Firecracker executable's basename stable across upgrades.
+
+A publisher can sign the exact JSON bytes of a complete image manifest using a
+protected Ed25519 private key. Verification also checks the content digest of
+each local file.
 
 ```sh
-make build
-bin/agent-runtime artifacts verify --manifest /approved/artifacts.json --json
-python3 scripts/collect_qualification.py \
-  --output /approved/new-evidence-directory \
-  --storage-path /approved/runtime-storage \
-  --manifest /approved/artifacts.json
+agent-runtime artifacts sign --manifest /approved/artifacts.json \
+  --private-key /approved/publisher.pem --output /approved/artifacts.sig
+agent-runtime artifacts verify --manifest /approved/artifacts.json \
+  --signature /approved/artifacts.sig --public-key /approved/publisher-public.pem \
+  --release-lock /approved/firecracker.lock.json --json
 ```
 
-Manifest schema 1 supports exactly Firecracker, Jailer, kernel and rootfs for
-Linux x86-64. Firecracker/Jailer declared versions must match. Unknown fields,
-duplicate JSON keys, trailing JSON, oversized manifests, invalid hashes,
-unversioned inputs and symlink path components are rejected. Integrity verification
-streams regular nonempty files and detects size/mtime changes while hashing.
-Version strings are operator assertions, not executable-binary inspection.
-
-`VERIFIED` from the artifact subcommand means matching local content digests only.
-`publisher_authentication` stays `NOT_IMPLEMENTED`; acknowledgment and provenance
-references are audit assertions, not verified cryptographic signatures. This is a
-trusted local CLI, not race-resistant privileged file staging or tenant input.
-
-Evidence collection runs preflight and a small scratch filesystem probe. It does
-not run a test suite or boot a guest. It returns 2 because M0 actual guest gates
-remain BLOCKED. It writes a new private directory, captures exact exit codes and
-an unsigned SHA256 index. Do not publish topology/paths without review. A copy of
-evidence plus its unsigned index can both be forged; this is not an attestation.
+The supervisor uses `artifact_publisher` and `manifest_signature` to verify
+the base image. Additional names under `templates` identify signed manifests
+with the same Firecracker and Jailer and their own kernel and root filesystem.
+The supervisor durably pins each machine's selected image. Keep pinned versions
+available for existing guests. Privileged signed inputs must use protected
+root-owned paths. [Managed image distribution](CONTROL_PLANE.md)

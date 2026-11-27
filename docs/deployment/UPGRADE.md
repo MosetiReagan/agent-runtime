@@ -28,7 +28,10 @@ restarting the service after activation.
 bash scripts/upgrade.sh rollback PREVIOUS_VERSION
 ```
 
-The version switch changes binaries. PostgreSQL schema compatibility and disk
-format compatibility require a separate upgrade plan. The installer uses the
+The version switch changes binaries. Before activating a new version that uses
+PostgreSQL, back up the database and plan and apply the version's migrations
+with scripts/migrate.sh. The runner serializes migrations and rejects changed
+digests for versions it previously recorded. Plan schema and disk compatibility
+before rolling binaries back. The installer uses the
 existing protected configuration and data paths. Package installation, signature
 activation and recovery after interruption still need independent qualification.

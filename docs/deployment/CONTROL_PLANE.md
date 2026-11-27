@@ -112,3 +112,44 @@ idempotency key, a newline and the exact JSON body. Deduplicate by the
   }
 }
 ```
+
+### Managed images
+
+Set `images.directory` and `images.publisher_key` on the control plane. Name
+each protected raw ext4 blob by its SHA-256 followed by `.ext4`. Sign the image
+descriptor with `agent-runtime artifacts image-sign` and submit it to
+`POST /admin/images`. An optional organization ID limits visibility to that
+tenant. Tenant clients can inspect and fetch approved images through
+`/v1/images` and `agent-runtime artifacts image-fetch`.
+
+On an enrolled node, set `hosted.images.cache` and
+`hosted.images.publisher_key`. When a job selects a name outside its built-in
+templates, the worker checks the assigned image's signature and scope, stages the
+blob by digest, and writes its index before provisioning. The approved node
+kernel and hypervisor are reused. Select a fresh image name for each release
+that changes published bytes.
+
+### Disk admission and recovery
+
+Set `total_disk_gb` when enrolling a bounded compute node and `max_disk_gb`
+when defining an organization quota. Disk growth uses
+`PATCH /v1/machines/{id}/disk` and an optional `Idempotency-Key`. The
+control plane reserves the increased allocation before queuing the node job.
+
+To recover a lost machine, fence the source host through the operator's
+infrastructure and disable its enrollment. Mount the encrypted replica and
+provision its backup keys on the destination. An administrator can then call
+`POST /admin/machines/{id}/recover` with an `Idempotency-Key` and the source
+and destination node IDs, `backup_id`, `source_fenced: true`, and a
+`fencing_reference` identifying the completed external action. The node
+restores the archived filesystem before starting the guest. Keep the old node
+offline until its stale guests have been decommissioned. Rejoin it with a new
+node identity and separate ownership state.
+
+Use the migration runner to review or apply the numbered SQL files. It holds a
+PostgreSQL advisory lock while applying them.
+
+```sh
+bash scripts/migrate.sh plan agent-runtime
+bash scripts/migrate.sh apply agent-runtime
+```

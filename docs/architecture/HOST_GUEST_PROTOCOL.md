@@ -6,7 +6,7 @@ random challenge. It proves transport when actually run in a guest, not identity
 confidentiality, tenant authorization, command execution or replay resistance.
 
 The runtime guest agent serves versioned HTTP over vsock port 1024. It
-authenticates each request using a per-boot random bearer token. The host sends
+authenticates requests with short-lived tokens derived from a per-boot secret. The host sends
 the bootstrap record on a separate read-only virtio block drive. The guest
 reads it before announcing readiness. Host provisioning does not parse or
 modify the guest root filesystem to deliver the token. The listener accepts
@@ -21,5 +21,6 @@ requests within the requesting tenant and returns structured errors.
 The Python client can submit with `start_execution` and read events with
 `stream_execution`, or combine the two with `exec_stream`. The stream ends
 with an exit event that reports the terminal state and exit code.
+The default rotation window is ten minutes with one minute of clock tolerance around transitions.
 Guest boot, transport interoperability, and credential lifecycle qualification
 remain pending.

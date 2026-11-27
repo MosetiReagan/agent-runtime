@@ -17,10 +17,10 @@ python3 scripts/firecracker_proof.py --output preflight.json
 ## Reproducible jailed proof procedure (not executed on this host)
 
 Use an operator-approved disposable virtualization host. Consult upstream release
-policy/security advisories at execution time; select a matching supported static
-Firecracker/Jailer release and record trusted published artifact digests. No upstream release version has been independently verified, selected or
-qualified by this project. Previous draft version references were unsupported
-and are withdrawn. No security dependency lock is claimed. Use trusted signed kernel/rootfs artifacts. An untested rootfs population helper is
+policy and security advisories at qualification time. The repository lock
+records matching Firecracker and Jailer v1.18.0 binaries and the upstream
+archive checksum. Keep the operator's approved lock and trusted image
+manifests with the test evidence. Use trusted signed kernel/rootfs artifacts. An untested rootfs population helper is
 available at scripts/build_guest_rootfs.sh; it requires a trusted existing userland
 and does not make the image pipeline qualified.
 

@@ -3,8 +3,9 @@
 Experimental Go software for provisioning isolated Linux computers with Firecracker
 and KVM. The self-hosted runtime provides machine lifecycle, guest execution and
 file access, filesystem checkpoints, optional encrypted backups, and optional
-routed IPv4 networking. The standalone control plane adds PostgreSQL placement
-and dispatch for basic machine operations.
+routed IPv4 networking. The standalone control plane provides PostgreSQL
+placement, role management, hosted guest access, usage delivery, signed image
+distribution and recovery from replicated backups on fenced nodes.
 
 ```sh
 make build

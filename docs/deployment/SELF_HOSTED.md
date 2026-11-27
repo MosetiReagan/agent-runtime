@@ -42,3 +42,16 @@ gateway connections on a separate Unix socket and checks the peer UID. It
 independently checks each tenant credential and VM ownership. A manually
 configured legacy node can omit the gateway user and continue to serve a
 root-private Unix socket. Hosted guest relay requires the split configuration.
+
+File metadata remains the default. To use PostgreSQL metadata, apply
+`005_runtime_metadata.sql` on the node's chosen database service and configure
+`metadata_postgres.service` and a unique `metadata_postgres.namespace` in
+the host config. Supply `import_files: true` for an initial migration of an
+existing stopped node. The local protected metadata directory still owns the
+namespace marker, process coordination and audit log. Preserve those files in
+node backups along with the database and jail storage.
+
+Set the guest unit's `--workload-user` to run commands under an existing
+non-root account inside the guest. Current guest agents authenticate rotating
+per-boot credentials and grow ext4 with `resize2fs`. Set a correctly
+synchronized UTC clock in the image before use.

@@ -4,11 +4,14 @@ The host verifies the configured base artifacts, then stages a private raw ext4
 image for each machine. When supported by the storage filesystem, it reflinks
 the base. Otherwise it copies the allocated data sparsely. The host fixes each
 disk's virtual size to its requested `disk_gb` allocation. The guest extends the
-mounted ext4 filesystem with `resize2fs` before readiness. Changing the
-allocation or shrinking a filesystem after creation is unsupported.
+mounted ext4 filesystem with `resize2fs` before readiness. Use the disk API to grow the allocation. A running guest uses a drive refresh
+and online ext4 growth. Shrinking remains unsupported.
 
 Optional `max_disk_gb` limits the sum of machine allocations accepted by a node.
-Sparse files and reflinks defer physical allocation. Size the host pool with
+Sparse files and reflinks defer physical allocation. Enable the backend's
+reserve_disk_space setting to preallocate new disks and expanded capacity on a
+supported filesystem. Existing reflink shares need separate capacity planning.
+Size the host pool with
 headroom for base images, checkpoints, backups, and other host data.
 
 Checkpoints require a stopped machine and publish SHA-256 metadata after the disk

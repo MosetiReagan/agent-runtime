@@ -7,4 +7,4 @@ checks give specific reasons. No HTTP/protocol error registry is implemented.
 
 New artifacts verifier (unexecuted): intended exits 0 for verified content,
 1 for invalid manifest/content/I/O, 2 for usage errors. Publisher authentication
-is always NOT_IMPLEMENTED. Invalid manifest errors currently use stderr text.
+reports VERIFIED when the detached publisher signature passes. Invalid manifest errors use stderr text.

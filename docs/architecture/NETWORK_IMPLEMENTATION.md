@@ -17,7 +17,7 @@ uplink and documentation addresses with values for the deployment.
 }
 ```
 
-Use one allocator per host with the current fixed networks. The runtime reserves
+The runtime reserves
 a /30 from 172.30.0.0/16 for the guest and a corresponding /30 from
 172.31.0.0/16 for the transit link. It skips overlapping host routes. Reserve
 the runtime's interface, namespace, and nftables name prefixes for its use.
@@ -42,5 +42,35 @@ services, including services offering DNS over HTTPS.
 Stop waits for the tracked VMM to exit. Cleanup validates owned resources and
 removes stale connection tracking before releasing the saved address slot.
 Forwarding, teardown after interruption, and negative controls still require
-testing from a real guest on a qualified host. Port publishing, bandwidth
-limits, and policy event collection remain pending.
+testing from a real guest on a qualified host.
+
+For authorized inbound TCP or UDP publication, configure `backend.network.publish`
+with an IPv4 address already configured on the uplink, an exclusive host-port
+range and explicit source prefixes. A machine creation request can then supply
+`ports`, each with `protocol`, `host_port` and `guest_port`. The host reserves
+the requested port alongside its address lease until cleanup.
+
+```json
+{
+  "publish": {
+    "address": "192.0.2.20",
+    "first_port": 20000,
+    "last_port": 20100,
+    "source_cidrs": ["198.51.100.0/24"]
+  },
+  "ingress_kib_per_second": 1024,
+  "egress_kib_per_second": 512
+}
+```
+
+After creating a matching policy, request a port with
+`agent-runtime machines create default --port tcp:20001:8080`.
+The bandwidth fields configure Firecracker's receive and transmit rate
+limiters. Enable `policy.audit_drops` for rate-limited nftables logging
+of namespace forwarding denials. Kernel log visibility depends on the host
+logging configuration.
+
+Multiple supervisor instances using one host network may use the same protected
+`reservation_root` for serialized address and port leases. Set it before
+provisioning, and keep it stable during upgrades. The installer can keep this
+directory below `/var/lib/agent-runtime` so it is writable by the supervisor.

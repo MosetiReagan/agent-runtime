@@ -1,0 +1,21 @@
+# Supporting services only. No privileged/containerized VM-isolation substitute.
+services:
+  postgres:
+    image: postgres:16.6
+    environment:
+      POSTGRES_DB: agent_runtime
+      POSTGRES_USER: agent_runtime
+      POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
+    secrets: [postgres_password]
+    volumes: [postgres_data:/var/lib/postgresql/data]
+    ports: ["127.0.0.1:5432:5432"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U agent_runtime -d agent_runtime"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+secrets:
+  postgres_password:
+    file: ./postgres-password.txt
+volumes:
+  postgres_data: {}

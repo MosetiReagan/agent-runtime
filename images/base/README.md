@@ -1,0 +1,30 @@
+# Trusted diagnostic image inputs
+
+Status: EXPERIMENTAL tooling; no bootable image is distributed or verified.
+
+`scripts/build_guest_rootfs.sh` populates a new ext4 regular file from an
+operator-supplied trusted Linux root directory using `mkfs.ext4 -d`; it does not
+mount filesystems, install packages, run guest code or download artifacts. The
+source root must already contain a working `/sbin/init`, x86-64 userland, Python
+with AF_VSOCK, CA/packages appropriate to the image, and the diagnostic echo script
+at `/usr/local/lib/agent-runtime/guest_vsock_echo.py`. Init must launch that script.
+Do not include host secrets, cloud tokens, SSH private keys or shell history.
+
+The operator supplies all userland package origins and a kernel compatible with
+the selected Firecracker release. Record package manifests, licenses and trusted
+published hashes/signatures independently. A self-generated SHA256 is not image
+publisher authentication. Python is diagnostic scaffolding; the future production
+guest agent remains Go and is NOT_IMPLEMENTED.
+
+```sh
+bash scripts/build_guest_rootfs.sh \
+  --root-directory /approved/trusted-root \
+  --output /approved/artifacts/rootfs.ext4 \
+  --image-version 0.1.0 --size-mib 512
+```
+
+The output must not exist. Keep its parent directory protected against untrusted
+writers. Failed builds retain the new incomplete image for inspection. Sidecar
+metadata records its digest, size and explicit unverified boot/reproducibility
+status. This helper is not yet tested, reproducible, a package manager, a signed
+image pipeline or a runtime provisioning service. Image boot remains BLOCKED.

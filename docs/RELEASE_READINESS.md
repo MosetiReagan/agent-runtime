@@ -20,3 +20,7 @@ Kernel/VMM/images remain external artifacts with separate audit obligations.
 Dependency scanning, SBOM, supported pinned artifact lock, signing, reproducible
 release qualification and security reporting channel are incomplete. All proposed
 startup/API/exec/memory targets remain unmeasured. No 0.1.0 tag or release is created.
+
+Latest code increment is unbuilt/untested at user request. Earlier local passes
+do not qualify the changed CLI or new artifact/image/evidence tooling. Release
+remains blocked, including the missing supported pinned artifact lock.

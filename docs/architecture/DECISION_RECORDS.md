@@ -15,3 +15,8 @@
    draft references to v1.18.0 were unsupported and have been removed. Pin actual
    binary/image digests only after provenance/advisory verification; lack of a
    verified lock is a release blocker.
+
+9. Local artifact integrity is separate from publisher authentication. Manifest
+   acknowledgment is an operator assertion; no signature verifier is implemented.
+10. User deferred test execution for the latest increment. New tests may be authored,
+    but prior passing evidence must not be attributed to new or changed code.

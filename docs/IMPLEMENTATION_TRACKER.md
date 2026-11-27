@@ -24,3 +24,16 @@ completion. PASS/WARN/FAIL in doctor are separate diagnostic check results.
 | M5 installers/upgrades/release artifacts | NOT_IMPLEMENTED | no release |
 | M6 hosted control plane/scheduler/billing | NOT_IMPLEMENTED | no commercial dependency |
 | M7 production qualification/benchmarks | NOT_IMPLEMENTED | no release claims |
+
+## Latest increment (not executed)
+
+| Capability | Status | Scope |
+|---|---|---|
+| Strict artifact manifest and streaming SHA256 verifier | IMPLEMENTED, EXPERIMENTAL | NOT TESTED; signatures NOT_IMPLEMENTED |
+| CLI artifacts verify | IMPLEMENTED, EXPERIMENTAL | NOT BUILT/TESTED after CLI changes |
+| Evidence collector and unsigned digest index | IMPLEMENTED, EXPERIMENTAL | NOT EXECUTED |
+| Mount-free ext4 diagnostic image helper | IMPLEMENTED, EXPERIMENTAL | NOT EXECUTED; trusted source root required |
+| New artifact validation/parser/CLI tests | IMPLEMENTED | NOT EXECUTED, deferred by user |
+
+Earlier TESTED labels refer to the prior code revision. Changed CLI wiring has
+not been regression-tested. M0 actual guest acceptance remains BLOCKED.

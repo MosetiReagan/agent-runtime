@@ -20,7 +20,9 @@ Use an operator-approved disposable virtualization host. Consult upstream releas
 policy/security advisories at execution time; select a matching supported static
 Firecracker/Jailer release and record trusted published artifact digests. No upstream release version has been independently verified, selected or
 qualified by this project. Previous draft version references were unsupported
-and are withdrawn. No security dependency lock is claimed. Use trusted signed kernel/rootfs artifacts; no image builder exists yet.
+and are withdrawn. No security dependency lock is claimed. Use trusted signed kernel/rootfs artifacts. An untested rootfs population helper is
+available at scripts/build_guest_rootfs.sh; it requires a trusted existing userland
+and does not make the image pipeline qualified.
 
 The rootfs must contain Python with AF_VSOCK and start scripts/guest_vsock_echo.py
 from /sbin/init or its init service. Kernel needs virtio block/vsock, ext4 and serial

@@ -33,3 +33,12 @@ stdout. This does not prove guest persistence, checkpoint authorization, crash
 consistency, cgroup enforcement or network isolation. KVM/Firecracker guest gates
 remain BLOCKED, never promoted by unit tests. No benchmark was run; targets remain
 unmeasured. No dependency vulnerability/security review or release audit is claimed.
+
+## Later increment: execution deferred by user
+
+Artifact verification, collector, rootfs helper and CLI integration were added
+after the captured results above. New tests were authored but not executed.
+No Go build, Go vet, Python execution, guest boot or infrastructure validation
+was run in this increment. Formatting and Git whitespace checks are not tests.
+A source-manifest record is in evidence/coding-increment.json. Rerun the complete
+local suite and real-host gates before qualifying these changes.

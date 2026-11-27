@@ -13,12 +13,17 @@ later, through the same runtime boundary.
 - An opt-in real Firecracker API/vsock proof against an operator-started jailed VMM.
 - Bounded scratch filesystem reflink/integrity probe and local unit tests.
 - Initial architecture, threat model and unmodified raw qualification evidence.
+- New artifact manifest verifier, evidence collector and rootfs population helper
+  (EXPERIMENTAL; compilation and tests deferred in the latest increment).
 
 ```sh
 make build
 ./bin/agent-runtime doctor
 ./bin/agent-runtime doctor --json --storage-path .
 make test vet
+# New artifact tooling: build/test execution deferred for this increment.
+# Complete a trusted manifest before use; the checked-in example intentionally fails.
+./bin/agent-runtime artifacts verify --manifest /approved/artifacts.json --json
 python3 scripts/storage_probe.py --directory .
 python3 scripts/firecracker_proof.py --output .artifacts/firecracker-proof.json
 ```

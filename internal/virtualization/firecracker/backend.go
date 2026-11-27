@@ -16,7 +16,6 @@ import (
 	"path/filepath"
 	"runtime"
 	"strconv"
-	"strings"
 	"sync"
 	"time"
 
@@ -47,19 +46,30 @@ type Backend struct {
 	guests   map[string]*protocol.Client
 }
 
+func validBinary(name string) bool {
+	switch name {
+	case "", ".", "..", ".host-state", "kernel", "rootfs.ext4", "dev", "run", "sys", "old_root",
+		"api.sock", "vsock.sock", "bootstrap.raw":
+		return false
+	}
+	return filepath.Base(name) == name
+}
+
 func New(c Config) (*Backend, error) {
 	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
 		return nil, errors.New("Jailer provisioning requires linux/amd64 and authorized root context")
 	}
 	maxIdentityBase := int64(1<<32 - 1 - identityCount)
 	if !filepath.IsAbs(c.Root) || filepath.Clean(c.Root) != c.Root || c.UID < 1 || c.GID < 1 ||
-		int64(c.UID) > maxIdentityBase || int64(c.GID) > maxIdentityBase || c.CgroupParent == "" ||
-		filepath.IsAbs(c.CgroupParent) || strings.Contains(c.CgroupParent, "..") {
+		int64(c.UID) > maxIdentityBase || int64(c.GID) > maxIdentityBase || !validCgroupParent(c.CgroupParent) {
 		return nil, errors.New("invalid isolated backend config")
 	}
 	m, e := artifacts.Read(c.Manifest)
 	if e != nil {
 		return nil, e
+	}
+	if !validBinary(filepath.Base(m.Artifacts["firecracker"].Path)) {
+		return nil, errors.New("Firecracker executable name collides with a jail path")
 	}
 	v := artifacts.Verify(m)
 	if v.Status != "VERIFIED" {
@@ -130,6 +140,9 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if err != nil {
 		return nil, err
 	}
+	if r.JailBase != b.binary() {
+		return nil, errors.New("configured Firecracker executable name differs from the machine's recorded jail basename")
+	}
 	fd, err := b.process(r)
 	if err != nil {
 		return nil, err
@@ -142,7 +155,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, err
 	}
 	uid, gid := r.UID, r.GID
-	r = receipt{UID: uid, GID: gid}
+	r = receipt{UID: uid, GID: gid, JailBase: r.JailBase, CgroupParent: b.cfg.CgroupParent}
 	fc := b.manifest.Artifacts["firecracker"].Path
 	jail := b.jail(m.ID)
 	if e := os.MkdirAll(filepath.Dir(jail), 0700); e != nil {
@@ -202,12 +215,14 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e = stageBootstrap(jail, bootstrap, uid, gid); e != nil {
 		return nil, e
 	}
+	cpuMax := fmt.Sprintf("%d 100000", m.Resources.CPU*100000)
+	memoryMax := strconv.FormatInt((int64(m.Resources.MemoryMB)+128)<<20, 10)
+	const pidsMax = "128"
 	args := []string{
 		"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid),
 		"--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent,
-		"--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000),
-		"--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20),
-		"--cgroup", "pids.max=128", "--resource-limit", "no-file=256",
+		"--cgroup", "cpu.max=" + cpuMax, "--cgroup", "memory.max=" + memoryMax,
+		"--cgroup", "pids.max=" + pidsMax, "--resource-limit", "no-file=256",
 		"--resource-limit", fmt.Sprintf("fsize=%d", diskLimit),
 	}
 	if network != nil {
@@ -234,6 +249,13 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 			return nil, errors.New("VMM API timeout")
 		case <-time.After(20 * time.Millisecond):
 		}
+	}
+	r, e = b.readReceipt(m.ID)
+	if e != nil {
+		return nil, e
+	}
+	if e = verifyCgroup(m.ID, r, map[string]string{"cpu.max": cpuMax, "memory.max": memoryMax, "pids.max": pidsMax}); e != nil {
+		return nil, e
 	}
 	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", apiPath)
@@ -295,10 +317,6 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 			return nil, errors.New("VMM died during guest boot")
 		case <-time.After(100 * time.Millisecond):
 		}
-	}
-	r, e = b.readReceipt(m.ID)
-	if e != nil {
-		return nil, e
 	}
 	r.Ready = true
 	if e = b.saveReceipt(m.ID, r); e != nil {
@@ -373,22 +391,23 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	if err := b.terminate(ctx, r); err != nil {
 		return err
 	}
-	if err := b.network.Cleanup(ctx, id); err != nil {
+	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(id, r)); err != nil {
 		return err
 	}
 	if guest := b.guests[id]; guest != nil {
 		guest.HTTP.CloseIdleConnections()
 		delete(b.guests, id)
 	}
-	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw"} {
-		if err := os.Remove(filepath.Join(b.jail(id), name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+	jail := b.jailAt(id, r.JailBase)
+	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, "dev", "run", "sys", "old_root"} {
+		if err := os.RemoveAll(filepath.Join(jail, name)); err != nil {
 			return err
 		}
 	}
 	if r.PID == 0 {
 		return nil
 	}
-	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID})
+	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID, JailBase: r.JailBase})
 }
 
 func (b *Backend) requestShutdown(ctx context.Context, id string, r receipt) error {
@@ -400,7 +419,7 @@ func (b *Backend) requestShutdown(ctx context.Context, id string, r receipt) err
 		return err
 	}
 	fd.Close()
-	guest := protocol.NewClient(filepath.Join(b.jail(id), "vsock.sock"), r.Token)
+	guest := protocol.NewClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token)
 	defer guest.HTTP.CloseIdleConnections()
 	request, cancel := context.WithTimeout(ctx, 2*time.Second)
 	resp, err := guest.Do(request, "POST", "/shutdown", nil)
@@ -455,7 +474,7 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 	if b.guests[id] != nil {
 		return true, nil
 	}
-	guest := protocol.NewClient(filepath.Join(b.jail(id), "vsock.sock"), r.Token)
+	guest := protocol.NewClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token)
 	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if err := guestReady(probe, guest); err != nil {
@@ -493,7 +512,15 @@ func (b *Backend) Destroy(ctx context.Context, id string) error {
 	if err := b.stopLocked(ctx, id); err != nil {
 		return err
 	}
-	if err := os.RemoveAll(filepath.Dir(b.jail(id))); err != nil {
+	r, err := b.readReceipt(id)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	jailBase := r.JailBase
+	if jailBase == "" {
+		jailBase = b.binary()
+	}
+	if err := os.RemoveAll(filepath.Dir(b.jailAt(id, jailBase))); err != nil {
 		return err
 	}
 	if err := os.Remove(b.receiptPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -516,9 +543,22 @@ func (b *Backend) checkLegacyJail(id string) error {
 }
 
 func (b *Backend) jail(id string) string {
-	return filepath.Join(b.cfg.Root, filepath.Base(b.manifest.Artifacts["firecracker"].Path), id, "root")
+	return b.jailAt(id, b.binary())
+}
+
+func (b *Backend) jailAt(id, binary string) string {
+	return filepath.Join(b.cfg.Root, binary, id, "root")
+}
+
+func (b *Backend) binary() string {
+	return filepath.Base(b.manifest.Artifacts["firecracker"].Path)
 }
 
 func (b *Backend) Disk(id string) string {
+	if security.ID(id) {
+		if r, err := b.readReceipt(id); err == nil {
+			return filepath.Join(b.jailAt(id, r.JailBase), "rootfs.ext4")
+		}
+	}
 	return filepath.Join(b.jail(id), "rootfs.ext4")
 }

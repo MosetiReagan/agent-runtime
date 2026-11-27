@@ -31,13 +31,15 @@ const (
 )
 
 type receipt struct {
-	UID   int    `json:"uid"`
-	GID   int    `json:"gid"`
-	PID   int    `json:"pid,omitempty"`
-	Boot  string `json:"boot,omitempty"`
-	Start uint64 `json:"start,omitempty"`
-	Token string `json:"token,omitempty"`
-	Ready bool   `json:"ready,omitempty"`
+	UID          int    `json:"uid"`
+	GID          int    `json:"gid"`
+	JailBase     string `json:"jail_base,omitempty"`
+	CgroupParent string `json:"cgroup_parent,omitempty"`
+	PID          int    `json:"pid,omitempty"`
+	Boot         string `json:"boot,omitempty"`
+	Start        uint64 `json:"start,omitempty"`
+	Token        string `json:"token,omitempty"`
+	Ready        bool   `json:"ready,omitempty"`
 }
 
 func trustedDirectory(path string) error {
@@ -95,8 +97,12 @@ func (b *Backend) readReceipt(id string) (receipt, error) {
 	if err := json.Unmarshal(data, &r); err != nil {
 		return r, err
 	}
+	if r.JailBase == "" {
+		r.JailBase = b.binary()
+	}
 	if r.UID < 1 || r.GID < 1 || r.PID < 0 ||
-		(r.PID > 0 && (r.Boot == "" || r.Start == 0)) || (r.Ready && !r.hasToken()) {
+		(r.PID > 0 && (r.Boot == "" || r.Start == 0)) || (r.Ready && !r.hasToken()) ||
+		!validBinary(r.JailBase) || (r.CgroupParent != "" && !validCgroupParent(r.CgroupParent)) {
 		return receipt{}, errors.New("invalid machine process receipt")
 	}
 	return r, nil
@@ -141,7 +147,7 @@ func (b *Backend) reserveIdentity(id string) (receipt, error) {
 		offset := (base + i) % identityCount
 		uid, gid := b.cfg.UID+offset, b.cfg.GID+offset
 		if !uids[uid] && !gids[gid] {
-			r := receipt{UID: uid, GID: gid}
+			r := receipt{UID: uid, GID: gid, JailBase: b.binary()}
 			return r, b.saveReceipt(id, r)
 		}
 	}

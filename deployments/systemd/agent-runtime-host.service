@@ -14,6 +14,7 @@ RuntimeDirectoryMode=0700
 StateDirectory=agent-runtime
 StateDirectoryMode=0700
 Delegate=cpu memory pids
+DelegateSubgroup=supervisor
 LimitNOFILE=4096
 PrivateTmp=true
 ProtectHome=true

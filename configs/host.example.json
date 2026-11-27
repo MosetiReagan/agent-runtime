@@ -11,6 +11,6 @@
     "manifest": "/etc/agent-runtime/artifacts.json",
     "uid": 200001,
     "gid": 200001,
-    "cgroup_parent": "agent-runtime"
+    "cgroup_parent": "system.slice/agent-runtime-host.service"
   }
 }

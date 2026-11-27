@@ -1,0 +1,78 @@
+package api
+
+import "time"
+
+const Version = "0.1.0-dev"
+
+type State string
+
+const (
+	Creating   State = "CREATING"
+	Starting   State = "STARTING"
+	Running    State = "RUNNING"
+	Stopping   State = "STOPPING"
+	Stopped    State = "STOPPED"
+	Suspended  State = "SUSPENDED"
+	Failed     State = "FAILED"
+	Recovering State = "RECOVERING"
+	Destroying State = "DESTROYING"
+	Destroyed  State = "DESTROYED"
+)
+
+type Resources struct {
+	CPU      int `json:"cpu"`
+	MemoryMB int `json:"memory_mb"`
+	DiskGB   int `json:"disk_gb"`
+}
+type CreateRequest struct {
+	Template    string    `json:"template"`
+	Resources   Resources `json:"resources"`
+	Persistence bool      `json:"persistence"`
+}
+type Machine struct {
+	ID             string    `json:"id"`
+	Tenant         string    `json:"tenant"`
+	Template       string    `json:"template"`
+	Resources      Resources `json:"resources"`
+	Persistence    bool      `json:"persistence"`
+	State          State     `json:"state"`
+	Generation     uint64    `json:"generation"`
+	CreatedAt      time.Time `json:"created_at"`
+	UpdatedAt      time.Time `json:"updated_at"`
+	LastError      string    `json:"last_error,omitempty"`
+	IdempotencyKey string    `json:"idempotency_key,omitempty"`
+	RequestDigest  string    `json:"request_digest,omitempty"`
+}
+type Error struct {
+	Code      string `json:"code"`
+	Message   string `json:"message"`
+	RequestID string `json:"request_id"`
+}
+type ExecRequest struct {
+	Command          string            `json:"command"`
+	TimeoutSeconds   int               `json:"timeout_seconds"`
+	Env              map[string]string `json:"env,omitempty"`
+	WorkingDirectory string            `json:"working_directory,omitempty"`
+}
+type Execution struct {
+	ID        string `json:"id"`
+	State     string `json:"state"`
+	Stdout    string `json:"stdout"`
+	Stderr    string `json:"stderr"`
+	ExitCode  int    `json:"exit_code"`
+	Truncated bool   `json:"truncated"`
+	Error     string `json:"error,omitempty"`
+}
+type File struct {
+	Name      string `json:"name"`
+	Size      int64  `json:"size"`
+	Directory bool   `json:"directory"`
+}
+type Checkpoint struct {
+	ID        string    `json:"id"`
+	MachineID string    `json:"machine_id"`
+	SHA256    string    `json:"sha256"`
+	Size      int64     `json:"size"`
+	CreatedAt time.Time `json:"created_at"`
+	Kind      string    `json:"kind"`
+}

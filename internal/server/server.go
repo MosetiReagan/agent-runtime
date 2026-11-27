@@ -6,6 +6,7 @@ import (
 	"crypto/subtle"
 	"encoding/json"
 	"errors"
+	"example.org/agent-runtime/internal/audit"
 	"example.org/agent-runtime/internal/machine"
 	"example.org/agent-runtime/internal/observability"
 	"example.org/agent-runtime/internal/relay"
@@ -35,6 +36,7 @@ type Server struct {
 	Backups     *storage.Backups
 	Disk        func(string) string
 	Relay       *relay.Authorizer
+	Audit       *audit.Log
 	mu          sync.Mutex
 	rates       map[string]*bucket
 }
@@ -103,6 +105,23 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !allowed {
 		s.fail(w, 429, "RATE_LIMITED", request)
 		return
+	}
+	if s.Audit != nil && (r.Method == http.MethodPost || r.Method == http.MethodDelete || r.Method == http.MethodPut) {
+		event := audit.Event{RequestID: request, Tenant: tenant, Path: r.URL.Path, Method: r.Method, Stage: "requested"}
+		if err := s.Audit.Append(event); err != nil {
+			slog.Error("append runtime audit", "request_id", request, "error", err)
+			s.fail(w, http.StatusServiceUnavailable, "AUDIT_UNAVAILABLE", request)
+			return
+		}
+		response := &auditResponse{ResponseWriter: w}
+		w = response
+		defer func() {
+			event.Stage = "responded"
+			event.Status = response.status
+			if err := s.Audit.Append(event); err != nil {
+				slog.Error("complete runtime audit", "request_id", request, "error", err)
+			}
+		}()
 	}
 	slog.Info("api request", "request_id", request, "tenant", tenant, "method", r.Method, "path", r.URL.Path)
 	if r.URL.Path == "/v1/version" && r.Method == "GET" {
@@ -390,3 +409,24 @@ func (s *Server) Reconcile(ctx context.Context) {
 }
 
 var _ = json.Valid
+
+type auditResponse struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *auditResponse) WriteHeader(code int) {
+	if w.status == 0 {
+		w.status = code
+	}
+	w.ResponseWriter.WriteHeader(code)
+}
+
+func (w *auditResponse) Write(data []byte) (int, error) {
+	if w.status == 0 {
+		w.WriteHeader(http.StatusOK)
+	}
+	return w.ResponseWriter.Write(data)
+}
+
+func (w *auditResponse) Unwrap() http.ResponseWriter { return w.ResponseWriter }

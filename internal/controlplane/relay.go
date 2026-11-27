@@ -25,7 +25,7 @@ func (p Postgres) relayTarget(ctx context.Context, tenant, machine, source strin
  WHERE m.id=:'machine' AND m.organization_id=:'tenant' AND m.state <> 'DESTROYED'
  AND (:'source'='' OR EXISTS (
    SELECT 1 FROM machines original WHERE original.id=:'source'
-   AND original.organization_id=m.organization_id AND original.node_id=m.node_id
+   AND original.organization_id=m.organization_id
  ));`, map[string]string{"tenant": tenant, "machine": machine, "source": source})
 	if err != nil {
 		return nil, err

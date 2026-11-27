@@ -6,6 +6,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"example.org/agent-runtime/internal/audit"
+	"example.org/agent-runtime/internal/controlplane"
 	"example.org/agent-runtime/internal/machine"
 	"example.org/agent-runtime/internal/observability"
 	"example.org/agent-runtime/internal/relay"
@@ -31,18 +33,20 @@ import (
 )
 
 type Config struct {
-	Socket      string                `json:"socket"`
-	Metadata    string                `json:"metadata"`
-	Checkpoints string                `json:"checkpoints"`
-	MaxCPU      int                   `json:"max_cpu"`
-	MaxMemoryMB int                   `json:"max_memory_mb"`
-	MaxDiskGB   int                   `json:"max_disk_gb,omitempty"`
-	Keys        []server.Key          `json:"api_keys"`
-	Backend     firecracker.Config    `json:"backend"`
-	Backups     *storage.BackupConfig `json:"backups,omitempty"`
-	Hosted      *HostedConfig         `json:"hosted,omitempty"`
-	GatewayUser string                `json:"api_gateway_user,omitempty"`
-	RelayKey    string                `json:"relay_public_key,omitempty"`
+	Socket           string                `json:"socket"`
+	Metadata         string                `json:"metadata"`
+	Checkpoints      string                `json:"checkpoints"`
+	MaxCPU           int                   `json:"max_cpu"`
+	MaxMemoryMB      int                   `json:"max_memory_mb"`
+	MaxDiskGB        int                   `json:"max_disk_gb,omitempty"`
+	Keys             []server.Key          `json:"api_keys"`
+	Backend          firecracker.Config    `json:"backend"`
+	Backups          *storage.BackupConfig `json:"backups,omitempty"`
+	Hosted           *HostedConfig         `json:"hosted,omitempty"`
+	GatewayUser      string                `json:"api_gateway_user,omitempty"`
+	RelayKey         string                `json:"relay_public_key,omitempty"`
+	AuditLog         string                `json:"audit_log,omitempty"`
+	MetadataPostgres *postgresConfig       `json:"metadata_postgres,omitempty"`
 }
 
 func Main() int {
@@ -91,12 +95,22 @@ func Main() int {
 		}
 		authorizer = &relay.Authorizer{ClusterKey: ed25519.PublicKey(key), Node: c.Hosted.NodeID}
 	}
-	store, e := machine.Open(c.Metadata)
+	store, e := openRepository(c)
 	if e != nil {
 		slog.Error("metadata unavailable", "error", e)
 		return 1
 	}
 	defer store.Close()
+	auditPath := c.AuditLog
+	if auditPath == "" {
+		auditPath = filepath.Join(c.Metadata, "audit.jsonl")
+	}
+	auditor, e := audit.Open(auditPath)
+	if e != nil {
+		slog.Error("runtime audit unavailable", "error", e)
+		return 1
+	}
+	defer auditor.Close()
 	backend, e := firecracker.New(c.Backend)
 	if e != nil {
 		slog.Error("backend unavailable", "error", e)
@@ -123,7 +137,7 @@ func Main() int {
 	metrics := observability.New()
 	handler := &server.Server{
 		Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints},
-		Backups: backups, Disk: backend.Disk, Metrics: metrics, Relay: authorizer,
+		Backups: backups, Disk: backend.Disk, Metrics: metrics, Relay: authorizer, Audit: auditor,
 	}
 	listener, e := listen(c)
 	if e != nil {
@@ -136,6 +150,7 @@ func Main() int {
 	go handler.Reconcile(ctx)
 	if backups != nil {
 		go pruneBackups(ctx, backups)
+		go replicateBackups(ctx, backups)
 	}
 	if hosted != nil {
 		go hosted.run(ctx)
@@ -186,6 +201,48 @@ func pruneBackups(ctx context.Context, backups *storage.Backups) {
 	for {
 		if err := backups.Prune(ctx, time.Now()); err != nil && ctx.Err() == nil {
 			slog.Error("prune expired backups", "error", err)
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-ticker.C:
+		}
+	}
+}
+
+type postgresConfig struct {
+	Service     string `json:"service"`
+	Namespace   string `json:"namespace"`
+	ImportFiles bool   `json:"import_files,omitempty"`
+}
+
+func openRepository(c Config) (machine.Repository, error) {
+	local, err := machine.Open(c.Metadata)
+	if err != nil {
+		return nil, err
+	}
+	if c.MetadataPostgres == nil {
+		if err := local.CheckLocalMode(); err != nil {
+			local.Close()
+			return nil, err
+		}
+		return local, nil
+	}
+	db := controlplane.Postgres{Service: c.MetadataPostgres.Service}
+	repository, err := machine.OpenPostgres(local, db.Query, c.MetadataPostgres.Namespace, c.MetadataPostgres.ImportFiles)
+	if err != nil {
+		local.Close()
+		return nil, err
+	}
+	return repository, nil
+}
+
+func replicateBackups(ctx context.Context, backups *storage.Backups) {
+	ticker := time.NewTicker(30 * time.Second)
+	defer ticker.Stop()
+	for ctx.Err() == nil {
+		if err := backups.Replicate(ctx); err != nil && ctx.Err() == nil {
+			slog.Warn("replicate backup", "error", err)
 		}
 		select {
 		case <-ctx.Done():

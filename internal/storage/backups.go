@@ -16,7 +16,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"syscall"
 	"time"
 
 	"example.org/agent-runtime/internal/security"
@@ -26,14 +25,17 @@ import (
 const backupMagic = "ARBAK001"
 
 type BackupConfig struct {
-	Root           string `json:"root"`
-	KeyFile        string `json:"key_file"`
-	RetentionHours int    `json:"retention_hours"`
+	Root           string   `json:"root"`
+	KeyFile        string   `json:"key_file"`
+	PreviousKeys   []string `json:"previous_key_files,omitempty"`
+	ReplicaRoot    string   `json:"replica_root,omitempty"`
+	RetentionHours int      `json:"retention_hours"`
 }
 
 type Backups struct {
 	root      string
-	key       [32]byte
+	keys      [][]byte
+	replica   string
 	retention time.Duration
 }
 
@@ -42,26 +44,36 @@ func OpenBackups(config BackupConfig) (*Backups, error) {
 		!filepath.IsAbs(config.KeyFile) || config.RetentionHours < 1 || config.RetentionHours > 24*365 {
 		return nil, errors.New("invalid backup configuration")
 	}
-	key, info, err := openDisk(config.KeyFile)
-	if err != nil {
-		return nil, errors.New("cannot open backup key file")
-	}
-	defer key.Close()
-	if info.Size() != 32 || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
-		return nil, errors.New("backup key must be 32 raw bytes in a root-only regular file")
+	if len(config.PreviousKeys) > 16 {
+		return nil, errors.New("too many retained backup keys")
 	}
 	if err := os.MkdirAll(config.Root, 0700); err != nil {
 		return nil, err
 	}
-	b := &Backups{root: config.Root, retention: time.Duration(config.RetentionHours) * time.Hour}
-	if _, err := io.ReadFull(key, b.key[:]); err != nil {
-		return nil, errors.New("cannot read backup key")
+	if config.ReplicaRoot != "" {
+		if !filepath.IsAbs(config.ReplicaRoot) || filepath.Clean(config.ReplicaRoot) != config.ReplicaRoot ||
+			config.ReplicaRoot == config.Root || strings.HasPrefix(config.ReplicaRoot, config.Root+"/") ||
+			strings.HasPrefix(config.Root, config.ReplicaRoot+"/") {
+			return nil, errors.New("backup replica needs a separate absolute directory")
+		}
+		info, err := os.Lstat(config.ReplicaRoot)
+		if err != nil || !info.IsDir() || info.Mode().Perm()&0022 != 0 {
+			return nil, errors.New("backup replica must be an existing protected directory")
+		}
+	}
+	b := &Backups{root: config.Root, replica: config.ReplicaRoot, retention: time.Duration(config.RetentionHours) * time.Hour}
+	for _, path := range append([]string{config.KeyFile}, config.PreviousKeys...) {
+		key, err := security.ReadKey(path, 32, true)
+		if err != nil {
+			return nil, fmt.Errorf("read backup key: %w", err)
+		}
+		b.keys = append(b.keys, key)
 	}
 	return b, nil
 }
 
-func (b *Backups) cipher(tenant, machine, id string) (cipher.AEAD, error) {
-	derive := hmac.New(sha256.New, b.key[:])
+func backupCipher(key []byte, tenant, machine, id string) (cipher.AEAD, error) {
+	derive := hmac.New(sha256.New, key)
 	_, _ = fmt.Fprintf(derive, "agent-runtime backup v1\x00%s\x00%s\x00%s", tenant, machine, id)
 	block, err := aes.NewCipher(derive.Sum(nil))
 	if err != nil {
@@ -94,35 +106,43 @@ func writeBackupHeader(w io.Writer, aead cipher.AEAD, meta api.Backup) ([32]byte
 	return sha256.Sum256(encoded), writeFull(w, aead.Seal(nil, nonce(0), nil, encoded))
 }
 
-func readBackupHeader(r io.Reader, aead cipher.AEAD, machine, id string) (api.Backup, [32]byte, error) {
+func (b *Backups) read(tenant, machine, id string, r io.Reader) (api.Backup, [32]byte, cipher.AEAD, error) {
 	var meta api.Backup
 	var prefix [12]byte
 	var digest [32]byte
 	if _, err := io.ReadFull(r, prefix[:]); err != nil {
-		return meta, digest, err
+		return meta, digest, nil, err
 	}
 	length := binary.BigEndian.Uint32(prefix[8:])
 	if string(prefix[:8]) != backupMagic || length == 0 || length > 2048 {
-		return meta, digest, errors.New("invalid backup header")
+		return meta, digest, nil, errors.New("invalid backup header")
 	}
-	encoded, tag := make([]byte, length), make([]byte, aead.Overhead())
+	encoded := make([]byte, length)
+	var tag [16]byte // cipher.NewGCM uses a 16-byte authentication tag.
 	if _, err := io.ReadFull(r, encoded); err != nil {
-		return meta, digest, err
+		return meta, digest, nil, err
 	}
-	if _, err := io.ReadFull(r, tag); err != nil {
-		return meta, digest, err
+	if _, err := io.ReadFull(r, tag[:]); err != nil {
+		return meta, digest, nil, err
 	}
-	if _, err := aead.Open(nil, nonce(0), tag, encoded); err != nil {
-		return meta, digest, errors.New("backup header authentication failed")
+	for _, key := range b.keys {
+		aead, err := backupCipher(key, tenant, machine, id)
+		if err != nil {
+			return meta, digest, nil, err
+		}
+		if _, err := aead.Open(nil, nonce(0), tag[:], encoded); err != nil {
+			continue
+		}
+		if err := json.Unmarshal(encoded, &meta); err != nil {
+			return meta, digest, nil, err
+		}
+		if meta.MachineID != machine || meta.ID != id || meta.Size <= 0 ||
+			meta.Size > 1<<40 || !meta.CreatedAt.Before(meta.ExpiresAt) {
+			return meta, digest, nil, errors.New("invalid authenticated backup metadata")
+		}
+		return meta, sha256.Sum256(encoded), aead, nil
 	}
-	if err := json.Unmarshal(encoded, &meta); err != nil {
-		return meta, digest, err
-	}
-	if meta.MachineID != machine || meta.ID != id || meta.Size <= 0 ||
-		meta.Size > 1<<40 || !meta.CreatedAt.Before(meta.ExpiresAt) {
-		return meta, digest, errors.New("invalid authenticated backup metadata")
-	}
-	return meta, sha256.Sum256(encoded), nil
+	return meta, digest, nil, errors.New("backup header authentication failed")
 }
 
 func (b *Backups) Create(ctx context.Context, machine api.Machine, disk string) (api.Backup, error) {
@@ -148,7 +168,7 @@ func (b *Backups) Create(ctx context.Context, machine api.Machine, disk string) 
 	if err != nil {
 		return api.Backup{}, err
 	}
-	aead, err := b.cipher(machine.Tenant, machine.ID, id)
+	aead, err := backupCipher(b.keys[0], machine.Tenant, machine.ID, id)
 	if err != nil {
 		return api.Backup{}, err
 	}
@@ -252,15 +272,6 @@ func decryptDisk(ctx context.Context, out *os.File, in *bufio.Reader, size int64
 	return out.Truncate(size)
 }
 
-func (b *Backups) read(tenant, machine, id string, in io.Reader) (api.Backup, [32]byte, cipher.AEAD, error) {
-	aead, err := b.cipher(tenant, machine, id)
-	if err != nil {
-		return api.Backup{}, [32]byte{}, nil, err
-	}
-	meta, digest, err := readBackupHeader(in, aead, machine, id)
-	return meta, digest, aead, err
-}
-
 func (b *Backups) Restore(ctx context.Context, machine api.Machine, fromMachine, id, disk string) error {
 	if machine.State != api.Stopped || !security.ID(id) {
 		return errors.New("restore requires a stopped machine and valid backup")
@@ -270,6 +281,13 @@ func (b *Backups) Restore(ctx context.Context, machine api.Machine, fromMachine,
 		return err
 	}
 	file, _, err := openDisk(filepath.Join(dir, id+".arb"))
+	if errors.Is(err, os.ErrNotExist) && b.replica != "" {
+		remote, pathErr := storageDirectory(b.replica, machine.Tenant, fromMachine)
+		if pathErr != nil {
+			return pathErr
+		}
+		file, _, err = openDisk(filepath.Join(remote, id+".arb"))
+	}
 	if err != nil {
 		return err
 	}
@@ -288,7 +306,28 @@ func (b *Backups) Restore(ctx context.Context, machine api.Machine, fromMachine,
 }
 
 func (b *Backups) List(machine api.Machine) ([]api.Backup, error) {
-	dir, err := storageDirectory(b.root, machine.Tenant, machine.ID)
+	primary, err := b.listAt(b.root, machine)
+	if err != nil || b.replica == "" {
+		return primary, err
+	}
+	replicas, err := b.listAt(b.replica, machine)
+	if err != nil {
+		return nil, err
+	}
+	seen := make(map[string]bool, len(primary))
+	for _, backup := range primary {
+		seen[backup.ID] = true
+	}
+	for _, backup := range replicas {
+		if !seen[backup.ID] {
+			primary = append(primary, backup)
+		}
+	}
+	return primary, nil
+}
+
+func (b *Backups) listAt(root string, machine api.Machine) ([]api.Backup, error) {
+	dir, err := storageDirectory(root, machine.Tenant, machine.ID)
 	if err != nil {
 		return nil, err
 	}
@@ -331,22 +370,38 @@ func (b *Backups) metadata(dir, tenant, machine, id string) (api.Backup, error) 
 }
 
 func (b *Backups) Prune(ctx context.Context, now time.Time) error {
+	removeExpired := func(path string, meta api.Backup) error {
+		if meta.ExpiresAt.After(now) {
+			return nil
+		}
+		if err := os.Remove(path); err != nil {
+			return err
+		}
+		return SyncDirectory(filepath.Dir(path))
+	}
+	err := b.walk(ctx, b.root, removeExpired)
+	if b.replica == "" {
+		return err
+	}
+	return errors.Join(err, b.walk(ctx, b.replica, removeExpired))
+}
+
+func (b *Backups) walk(ctx context.Context, root string, visit func(string, api.Backup) error) error {
 	var failures error
-	walk := filepath.WalkDir(b.root, func(path string, entry fs.DirEntry, err error) error {
+	walk := filepath.WalkDir(root, func(path string, entry fs.DirEntry, err error) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		if errors.Is(err, fs.ErrNotExist) {
-			return nil
-		}
 		if err != nil {
-			failures = errors.Join(failures, err)
+			if !errors.Is(err, fs.ErrNotExist) {
+				failures = errors.Join(failures, err)
+			}
 			return nil
 		}
 		if entry.IsDir() || !strings.HasSuffix(entry.Name(), ".arb") {
 			return nil
 		}
-		rel, err := filepath.Rel(b.root, path)
+		rel, err := filepath.Rel(root, path)
 		if err != nil {
 			return err
 		}
@@ -358,13 +413,9 @@ func (b *Backups) Prune(ctx context.Context, now time.Time) error {
 		if !security.ID(tenant) || !security.ID(machine) || !security.ID(id) {
 			return nil
 		}
-		dir := filepath.Dir(path)
-		meta, err := b.metadata(dir, tenant, machine, id)
-		if err == nil && !meta.ExpiresAt.After(now) {
-			err = os.Remove(path)
-			if err == nil {
-				err = SyncDirectory(dir)
-			}
+		meta, err := b.metadata(filepath.Dir(path), tenant, machine, id)
+		if err == nil {
+			err = visit(path, meta)
 		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			failures = errors.Join(failures, err)

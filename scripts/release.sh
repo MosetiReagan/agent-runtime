@@ -19,7 +19,7 @@ stage=$(mktemp -d .artifacts/.release-XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 binaries=(bin/agent-runtime bin/host-agent bin/guest-agent bin/runtime bin/control-plane)
 tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
-  -cf - "${binaries[@]}" LICENSE README.md deployments configs docs control-plane/migrations | gzip -n > "$stage/$name.tar.gz"
+  -cf - "${binaries[@]}" LICENSE README.md deployments configs docs control-plane/migrations scripts/{migrate,upgrade}.sh scripts/qualify_runtime.py sdk/python/pyproject.toml sdk/python/agent_runtime/__init__.py | gzip -n > "$stage/$name.tar.gz"
 python3 scripts/sbom.py "$stage/$name.tar.gz" "$version" "$stage/$name.spdx.json" "${binaries[@]}"
 go version -m bin/host-agent > "$stage/$name.buildinfo.txt"
 (

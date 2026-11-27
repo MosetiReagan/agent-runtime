@@ -112,9 +112,9 @@ class Machines:
     def __init__(self, client):
         self.client = client
 
-    def create(self, template, resources, persistence=True, idempotency_key=None):
+    def create(self, template, resources, persistence=True, idempotency_key=None, ports=None):
         value = self.client.request(
-            "POST", "/machines", {"template": template, "resources": resources, "persistence": persistence},
+            "POST", "/machines", {"template": template, "resources": resources, "persistence": persistence, "ports": ports or []},
             idempotency_key or str(uuid.uuid4()),
         )
         return Machine(self.client, value)
@@ -149,17 +149,35 @@ class Machine:
     def path(self):
         return "/machines/" + _quote(self.id)
 
-    def stop(self):
-        return self.client.request("POST", self.path + "/stop", {})
+    def stop(self, idempotency_key=None):
+        return self.client.request("POST", self.path + "/stop", key=idempotency_key)
 
-    def start(self):
-        return self.client.request("POST", self.path + "/start", {})
+    def start(self, idempotency_key=None):
+        return self.client.request("POST", self.path + "/start", key=idempotency_key)
 
-    def restart(self):
-        return self.client.request("POST", self.path + "/restart", {})
+    def restart(self, idempotency_key=None):
+        return self.client.request("POST", self.path + "/restart", key=idempotency_key)
 
-    def destroy(self):
-        return self.client.request("DELETE", self.path)
+    def destroy(self, idempotency_key=None):
+        return self.client.request("DELETE", self.path, key=idempotency_key)
+
+    def operations(self):
+        return self.client.request("GET", self.path + "/operations")["operations"]
+
+    def resize_disk(self, disk_gb):
+        return self.client.request("PATCH", self.path + "/disk", {"disk_gb": disk_gb})
+
+    def wait_for_state(self, state, timeout=115):
+        deadline = time.monotonic() + timeout
+        while True:
+            self.value = self.client.request("GET", self.path)
+            if self.value["state"] == state:
+                return self
+            if self.value["state"] == "FAILED":
+                raise RuntimeError("machine entered FAILED state")
+            if time.monotonic() >= deadline:
+                raise TimeoutError(f"machine did not enter {state}")
+            time.sleep(0.5)
 
     def start_execution(self, command, timeout=60, env=None, working_directory=""):
         return self.client.request("POST", self.path + "/exec", {
@@ -203,6 +221,9 @@ class Machine:
 
     def download(self, path):
         return self.client.request("GET", self._file_path(path), raw=True)
+
+    def list_files(self, path="/"):
+        return self.client.request("GET", self._file_path(path))["files"]
 
     def delete_file(self, path):
         return self.client.request("DELETE", self._file_path(path))

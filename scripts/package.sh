@@ -28,6 +28,7 @@ root="$staging/root"
 install -d "$root/usr/bin" "$root/usr/lib/agent-runtime" "$root/usr/lib/systemd/system" "$root/usr/lib/sysusers.d" \
   "$root/usr/share/doc/agent-runtime/examples" "$root/usr/share/doc/agent-runtime/migrations"
 install -m 0755 bin/agent-runtime "$root/usr/bin/agent-runtime"
+install -m 0755 scripts/{migrate,upgrade}.sh "$root/usr/lib/agent-runtime/"
 for binary in host-agent guest-agent runtime control-plane; do
   install -m 0755 "bin/$binary" "$root/usr/lib/agent-runtime/$binary"
 done

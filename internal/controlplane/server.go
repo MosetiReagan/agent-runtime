@@ -5,10 +5,15 @@ import (
 	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"errors"
+	"math"
 	"net/http"
 	"strings"
+	"time"
+
+	"example.org/agent-runtime/internal/security"
+	"example.org/agent-runtime/pkg/api"
+	"example.org/agent-runtime/pkg/protocol"
 )
 
 type Server struct {
@@ -17,65 +22,272 @@ type Server struct {
 }
 
 func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	id, _ := security.RandomID()
-	w.Header().Set("X-Request-ID", id)
+	request, _ := security.RandomID()
+	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
-	if r.URL.Path == "/v1/health" && r.Method == "GET" {
-		protocol.JSON(w, 200, map[string]string{"status": "process-alive", "database_readiness": "not-checked"})
+	w.Header().Set("Cache-Control", "no-store")
+	if r.URL.Path == "/v1/health" && r.Method == http.MethodGet {
+		protocol.JSON(w, http.StatusOK, map[string]string{"status": "process-alive"})
 		return
 	}
-	token := strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")
-	if len(token) < 32 || len(token) > 256 {
-		http.Error(w, "unauthorized", 401)
+	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
+	if !ok || len(token) < 32 || len(token) > 256 {
+		fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
 		return
 	}
 	sum := sha256.Sum256([]byte(token))
 	digest := hex.EncodeToString(sum[:])
-	admin := len(s.AdminDigest) == 64 && subtle.ConstantTimeCompare([]byte(s.AdminDigest), []byte(digest)) == 1
-	if strings.HasPrefix(r.URL.Path, "/admin/") {
-		if !admin {
-			http.Error(w, "forbidden", 403)
+	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	if parts[0] == "admin" {
+		if len(s.AdminDigest) != 64 || subtle.ConstantTimeCompare([]byte(s.AdminDigest), []byte(digest)) != 1 {
+			fail(w, http.StatusForbidden, "FORBIDDEN")
 			return
 		}
-		if r.URL.Path == "/admin/organizations" && r.Method == "POST" {
-			var req struct {
-				ID   string `json:"id"`
-				Name string `json:"name"`
-			}
-			if protocol.Decode(w, r, &req) != nil {
-				http.Error(w, "invalid request", 400)
-				return
-			}
-			data, e := s.DB.CreateOrganization(r.Context(), req.ID, req.Name)
-			if e != nil {
-				http.Error(w, "organization creation failed", 409)
-				return
-			}
-			protocol.JSON(w, 201, data)
-			return
-		}
-		http.Error(w, "admin operation not implemented", 501)
+		s.admin(w, r, parts[1:])
 		return
 	}
-	tenant, e := s.DB.Authenticate(r.Context(), digest)
-	if e != nil {
-		http.Error(w, "unauthorized", 401)
+	if parts[0] == "internal" {
+		s.node(w, r, parts[1:], digest)
 		return
 	}
-	var data json.RawMessage
+	tenant, err := s.DB.Authenticate(r.Context(), digest)
+	if errors.Is(err, errUnauthorized) {
+		fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+		return
+	}
+	if err != nil {
+		fail(w, http.StatusServiceUnavailable, "DATABASE_UNAVAILABLE")
+		return
+	}
+	s.tenant(w, r, parts, tenant)
+}
+
+func fail(w http.ResponseWriter, status int, code string) {
+	protocol.JSON(w, status, api.Error{
+		Code: code, Message: strings.ReplaceAll(strings.ToLower(code), "_", " "), RequestID: w.Header().Get("X-Request-ID"),
+	})
+}
+
+func output(w http.ResponseWriter, result json.RawMessage, err error, status int) {
+	if err != nil {
+		fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+	} else if string(result) == "null" {
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+	} else {
+		protocol.JSON(w, status, result)
+	}
+}
+
+func validDigest(value string) bool {
+	digest, err := hex.DecodeString(value)
+	return err == nil && len(digest) == sha256.Size
+}
+
+func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
+	ctx := r.Context()
 	switch {
-	case r.URL.Path == "/v1/machines" && r.Method == "GET":
-		data, e = s.DB.Machines(r.Context(), tenant)
-	case r.URL.Path == "/v1/nodes" && r.Method == "GET":
-		http.Error(w, "node inventory restricted to administrators", 403)
-		return
+	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodGet:
+		list, err := s.DB.Nodes(ctx)
+		output(w, list, err, http.StatusOK)
+	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodPost:
+		var req enrollment
+		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || !validDigest(req.SHA256) || req.CPU < 1 ||
+			req.CPU > math.MaxInt32 || req.MemoryMB < 128 {
+			fail(w, http.StatusBadRequest, "INVALID_NODE")
+			return
+		}
+		req.SHA256 = strings.ToLower(req.SHA256)
+		result, err := s.DB.Enroll(ctx, req)
+		if err == nil && string(result) == "null" {
+			fail(w, http.StatusConflict, "NODE_CAPACITY_BELOW_RESERVATIONS")
+			return
+		}
+		output(w, result, err, http.StatusCreated)
+	case len(parts) == 2 && parts[0] == "nodes" && security.ID(parts[1]) && r.Method == http.MethodDelete:
+		result, err := s.DB.DisableNode(ctx, parts[1])
+		output(w, result, err, http.StatusOK)
+	case len(parts) == 1 && parts[0] == "organizations" && r.Method == http.MethodPost:
+		var req organization
+		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || len(strings.TrimSpace(req.Name)) == 0 || len(req.Name) > 256 {
+			fail(w, http.StatusBadRequest, "INVALID_ORGANIZATION")
+			return
+		}
+		result, err := s.DB.CreateOrganization(ctx, req)
+		output(w, result, err, http.StatusCreated)
+	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "quota" && r.Method == http.MethodPut:
+		var req quota
+		if protocol.Decode(w, r, &req) != nil || req.CPU < 0 || req.CPU > math.MaxInt32 || req.MemoryMB < 0 ||
+			req.Machines < 0 || req.Machines > math.MaxInt32 {
+			fail(w, http.StatusBadRequest, "INVALID_QUOTA")
+			return
+		}
+		result, err := s.DB.SetQuota(ctx, parts[1], req)
+		output(w, result, err, http.StatusOK)
+	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "keys" && r.Method == http.MethodPost:
+		var req tenantKey
+		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || !validDigest(req.SHA256) || !req.ExpiresAt.After(time.Now()) {
+			fail(w, http.StatusBadRequest, "INVALID_TENANT_KEY")
+			return
+		}
+		req.SHA256 = strings.ToLower(req.SHA256)
+		result, err := s.DB.RegisterKey(ctx, parts[1], req)
+		output(w, result, err, http.StatusCreated)
+	case len(parts) == 4 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "keys" &&
+		security.ID(parts[3]) && r.Method == http.MethodDelete:
+		result, err := s.DB.RevokeKey(ctx, parts[1], parts[3])
+		output(w, result, err, http.StatusOK)
 	default:
-		http.Error(w, "hosted route not implemented", 501)
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+	}
+}
+
+func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, tenant string) {
+	ctx := r.Context()
+	if len(parts) < 2 || parts[0] != "v1" || parts[1] != "machines" {
+		fail(w, http.StatusNotFound, "NOT_FOUND")
 		return
 	}
-	if e != nil {
-		http.Error(w, "database unavailable", 503)
+	if len(parts) == 2 && r.Method == http.MethodGet {
+		list, err := s.DB.Machines(ctx, tenant)
+		if err != nil {
+			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+			return
+		}
+		protocol.JSON(w, http.StatusOK, map[string]json.RawMessage{"machines": list})
 		return
 	}
-	protocol.JSON(w, 200, data)
+	key := r.Header.Get("Idempotency-Key")
+	if len(key) > 128 || strings.ContainsRune(key, 0) {
+		fail(w, http.StatusBadRequest, "INVALID_IDEMPOTENCY_KEY")
+		return
+	}
+	if len(parts) == 2 && r.Method == http.MethodPost {
+		var req api.CreateRequest
+		if key == "" || protocol.Decode(w, r, &req) != nil || security.ValidateCreate(req) != nil {
+			fail(w, http.StatusBadRequest, "INVALID_CREATE_REQUEST")
+			return
+		}
+		machine, err := security.RandomID()
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
+			return
+		}
+		job, err := security.RandomID()
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
+			return
+		}
+		result, err := s.DB.Reserve(ctx, tenant, machine, job, key, req)
+		writePlacement(w, result, err)
+		return
+	}
+	if len(parts) < 3 || !security.ID(parts[2]) {
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+		return
+	}
+	id := parts[2]
+	if len(parts) == 3 && r.Method == http.MethodGet {
+		value, err := s.DB.Machine(ctx, tenant, id)
+		output(w, value, err, http.StatusOK)
+		return
+	}
+	action := ""
+	switch {
+	case len(parts) == 3 && r.Method == http.MethodDelete:
+		action = "delete"
+	case len(parts) == 4 && r.Method == http.MethodPost && (parts[3] == "start" || parts[3] == "stop"):
+		action = parts[3]
+	}
+	if action == "" {
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+		return
+	}
+	job, err := security.RandomID()
+	if err != nil {
+		fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
+		return
+	}
+	result, err := s.DB.Enqueue(ctx, tenant, id, job, action, key)
+	writePlacement(w, result, err)
+}
+
+func writePlacement(w http.ResponseWriter, result placement, err error) {
+	if err != nil {
+		fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		return
+	}
+	switch result.Result {
+	case "queued":
+		protocol.JSON(w, http.StatusAccepted, result.Machine)
+	case "existing":
+		protocol.JSON(w, http.StatusOK, result.Machine)
+	case "missing":
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+	case "quota":
+		fail(w, http.StatusConflict, "TENANT_QUOTA")
+	case "capacity":
+		fail(w, http.StatusServiceUnavailable, "NODE_CAPACITY")
+	case "conflict":
+		fail(w, http.StatusConflict, "OPERATION_CONFLICT")
+	default:
+		fail(w, http.StatusInternalServerError, "INVALID_PLACEMENT")
+	}
+}
+
+func (s Server) node(w http.ResponseWriter, r *http.Request, parts []string, digest string) {
+	if r.Method != http.MethodPost || len(parts) < 4 || parts[0] != "v1" || parts[1] != "nodes" || !security.ID(parts[2]) {
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+		return
+	}
+	ctx, id := r.Context(), parts[2]
+	switch {
+	case len(parts) == 4 && parts[3] == "heartbeat":
+		authorized, err := s.DB.Heartbeat(ctx, id, digest)
+		if err != nil {
+			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		} else if !authorized {
+			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+		} else {
+			w.WriteHeader(http.StatusNoContent)
+		}
+	case len(parts) == 5 && parts[3] == "jobs" && parts[4] == "claim":
+		lease, err := security.RandomID()
+		if err != nil {
+			fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
+			return
+		}
+		job, err := s.DB.Claim(ctx, id, digest, lease)
+		switch {
+		case errors.Is(err, errUnauthorized):
+			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+		case err != nil:
+			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		case job == nil:
+			w.WriteHeader(http.StatusNoContent)
+		default:
+			protocol.JSON(w, http.StatusOK, job)
+		}
+	case len(parts) == 6 && parts[3] == "jobs" && security.ID(parts[4]) && parts[5] == "complete":
+		var result JobResult
+		if protocol.Decode(w, r, &result) != nil || !security.ID(result.Lease) || result.Generation > math.MaxInt64 ||
+			(result.State != api.Running && result.State != api.Stopped && result.State != api.Destroyed && result.State != api.Failed) {
+			fail(w, http.StatusBadRequest, "INVALID_NODE_RESULT")
+			return
+		}
+		status, err := s.DB.Complete(ctx, id, digest, parts[4], result)
+		switch {
+		case err != nil:
+			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		case status == "recorded":
+			w.WriteHeader(http.StatusNoContent)
+		case status == "unauthorized":
+			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+		case status == "stale":
+			fail(w, http.StatusConflict, "STALE_LEASE")
+		default:
+			fail(w, http.StatusBadRequest, "INVALID_NODE_RESULT")
+		}
+	default:
+		fail(w, http.StatusNotFound, "NOT_FOUND")
+	}
 }

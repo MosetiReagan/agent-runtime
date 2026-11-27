@@ -1,20 +1,24 @@
-// Package controlplane uses a PostgreSQL repository boundary. The initial
-// adapter executes the operator-installed psql client with fixed SQL and escaped
-// psql variables, avoiding a vendored unreviewed database driver. It requires a
-// protected PGSERVICE/PGPASSFILE; credentials never appear in process arguments.
+// Package controlplane uses the operator's libpq service and psql client with
+// fixed SQL and quoted psql variables. Database credentials stay in libpq.
 package controlplane
 
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"example.org/agent-runtime/internal/security"
 	"fmt"
 	"os/exec"
 	"strings"
 	"time"
+
+	"example.org/agent-runtime/internal/security"
+	"example.org/agent-runtime/pkg/api"
 )
+
+var errUnauthorized = errors.New("credentials not authorized")
 
 type Postgres struct{ Service string }
 
@@ -22,24 +26,25 @@ func (p Postgres) Query(ctx context.Context, sql string, vars map[string]string)
 	if !security.ID(p.Service) {
 		return nil, errors.New("invalid PostgreSQL service name")
 	}
-	args := []string{"--no-psqlrc", "--no-password", "--quiet", "--tuples-only", "--no-align", "--set", "ON_ERROR_STOP=1", "service=" + p.Service}
+	args := []string{"--no-psqlrc", "--no-password", "--quiet", "--tuples-only", "--no-align",
+		"--set", "ON_ERROR_STOP=1", "service=" + p.Service}
 	for k, v := range vars {
 		if !security.ID(k) || strings.ContainsRune(v, 0) {
 			return nil, errors.New("invalid SQL variable")
 		}
 		args = append(args, "--set", k+"="+v)
 	}
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
 	cmd := exec.CommandContext(ctx, "psql", args...)
 	cmd.Stdin = strings.NewReader(sql)
-	var out, stderr bytes.Buffer
-	cmd.Stdout = &out
-	cmd.Stderr = &stderr
-	if e := cmd.Run(); e != nil {
-		return nil, errors.New("PostgreSQL operation failed; inspect protected database logs")
+	out, err := cmd.Output()
+	if err != nil {
+		return nil, errors.New("PostgreSQL operation failed")
 	}
-	data := bytes.TrimSpace(out.Bytes())
+	data := bytes.TrimSpace(out)
 	if len(data) == 0 {
-		return json.RawMessage(`null`), nil
+		return json.RawMessage("null"), nil
 	}
 	if !json.Valid(data) {
 		return nil, errors.New("invalid database JSON result")
@@ -47,53 +52,180 @@ func (p Postgres) Query(ctx context.Context, sql string, vars map[string]string)
 	return append(json.RawMessage{}, data...), nil
 }
 
-type Node struct {
-	ID               string    `json:"id"`
-	Endpoint         string    `json:"endpoint"`
-	TotalCPU         int       `json:"total_cpu"`
-	TotalMemoryMB    int64     `json:"total_memory_mb"`
-	ReservedCPU      int       `json:"reserved_cpu"`
-	ReservedMemoryMB int64     `json:"reserved_memory_mb"`
-	LastHeartbeat    time.Time `json:"last_heartbeat"`
+func (p Postgres) Nodes(ctx context.Context) (json.RawMessage, error) {
+	return p.Query(ctx, `SELECT COALESCE(json_agg(row_to_json(n)),'[]'::json) FROM (
+ SELECT id,endpoint,total_cpu,total_memory_mb,reserved_cpu,reserved_memory_mb,enabled,
+ CASE WHEN isfinite(last_heartbeat) THEN last_heartbeat END AS last_heartbeat,
+ enabled AND last_heartbeat > clock_timestamp() - interval '30 seconds' AS online
+ FROM nodes ORDER BY id) n;`, nil)
 }
 
-func (p Postgres) Nodes(ctx context.Context) (json.RawMessage, error) {
-	return p.Query(ctx, `SELECT COALESCE(json_agg(row_to_json(n)),'[]'::json) FROM (SELECT id,endpoint,total_cpu,total_memory_mb,reserved_cpu,reserved_memory_mb,last_heartbeat FROM nodes WHERE enabled ORDER BY id) n;`, nil)
-}
 func (p Postgres) Authenticate(ctx context.Context, digest string) (string, error) {
-	data, e := p.Query(ctx, `SELECT COALESCE(to_json((SELECT organization_id FROM api_keys WHERE sha256=:'digest' AND revoked_at IS NULL AND expires_at>now())),'null'::json);`, map[string]string{"digest": digest})
-	if e != nil {
-		return "", e
+	data, err := p.Query(ctx, `SELECT COALESCE(to_json((
+ SELECT organization_id FROM api_keys WHERE sha256=:'digest' AND revoked_at IS NULL AND expires_at>now()
+ )),'null'::json);`, map[string]string{"digest": digest})
+	if err != nil {
+		return "", err
 	}
 	var tenant string
-	if e = json.Unmarshal(data, &tenant); e != nil || tenant == "" {
-		return "", errors.New("unauthorized")
+	if err := json.Unmarshal(data, &tenant); err != nil {
+		return "", err
+	}
+	if !security.ID(tenant) {
+		return "", errUnauthorized
 	}
 	return tenant, nil
 }
+
 func (p Postgres) Machines(ctx context.Context, tenant string) (json.RawMessage, error) {
-	return p.Query(ctx, `SELECT COALESCE(json_agg(row_to_json(m)),'[]'::json) FROM (SELECT id,node_id,state,generation,resources,metadata,created_at,updated_at FROM machines WHERE organization_id=:'tenant' ORDER BY created_at) m;`, map[string]string{"tenant": tenant})
-}
-func (p Postgres) Heartbeat(ctx context.Context, id string) (json.RawMessage, error) {
-	return p.Query(ctx, `WITH updated AS (UPDATE nodes SET last_heartbeat=now() WHERE id=:'id' AND enabled RETURNING id) SELECT COALESCE(json_agg(updated),'[]'::json) FROM updated;`, map[string]string{"id": id})
-}
-func (p Postgres) CreateOrganization(ctx context.Context, id, name string) (json.RawMessage, error) {
-	if !security.ID(id) || len(name) < 1 || len(name) > 256 {
-		return nil, errors.New("invalid organization")
-	}
-	return p.Query(ctx, `WITH inserted AS (INSERT INTO organizations(id,name) VALUES(:'id',:'name') RETURNING id,name) SELECT row_to_json(inserted) FROM inserted;`, map[string]string{"id": id, "name": name})
+	return p.Query(ctx, `SELECT COALESCE(jsonb_agg(hosted_machine(m) ORDER BY m.created_at, m.id),'[]'::jsonb)
+ FROM machines m WHERE m.organization_id=:'tenant';`, map[string]string{"tenant": tenant})
 }
 
-// Reserve performs quota and capacity accounting in one serializable transaction.
-// The account row serializes placements for the same tenant; SKIP LOCKED avoids
-// allocating the same node capacity concurrently. Actual remote provisioning is
-// a separate durable operation/reconciliation step, not part of this SQL claim.
-func (p Postgres) Reserve(ctx context.Context, tenant, id, key, digest, resources string, cpu, memory int) (json.RawMessage, error) {
-	if !security.ID(tenant) || !security.ID(id) || cpu < 1 || memory < 128 || len(key) < 1 || len(key) > 128 {
-		return nil, errors.New("invalid reservation")
+func (p Postgres) Machine(ctx context.Context, tenant, id string) (json.RawMessage, error) {
+	return p.Query(ctx, `SELECT hosted_machine(m) FROM machines m WHERE m.organization_id=:'tenant' AND m.id=:'id';`,
+		map[string]string{"tenant": tenant, "id": id})
+}
+
+type organization struct {
+	ID   string `json:"id"`
+	Name string `json:"name"`
+}
+
+func (p Postgres) CreateOrganization(ctx context.Context, req organization) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH created AS (INSERT INTO organizations(id,name) VALUES(:'id',:'name') RETURNING id,name)
+ SELECT row_to_json(created) FROM created;`, map[string]string{"id": req.ID, "name": req.Name})
+}
+
+type quota struct {
+	CPU      int   `json:"max_cpu"`
+	MemoryMB int64 `json:"max_memory_mb"`
+	Machines int   `json:"max_machines"`
+}
+
+func (p Postgres) SetQuota(ctx context.Context, tenant string, req quota) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH changed AS (
+ INSERT INTO quotas(organization_id,max_cpu,max_memory_mb,max_machines)
+ SELECT id,:'cpu'::int,:'memory'::bigint,:'machines'::int FROM organizations WHERE id=:'tenant'
+ ON CONFLICT(organization_id) DO UPDATE SET
+ max_cpu=EXCLUDED.max_cpu,max_memory_mb=EXCLUDED.max_memory_mb,max_machines=EXCLUDED.max_machines
+ RETURNING *) SELECT row_to_json(changed) FROM changed;`,
+		map[string]string{"tenant": tenant, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB), "machines": fmt.Sprint(req.Machines)})
+}
+
+type tenantKey struct {
+	ID        string    `json:"id"`
+	SHA256    string    `json:"sha256"`
+	ExpiresAt time.Time `json:"expires_at"`
+}
+
+func (p Postgres) RegisterKey(ctx context.Context, tenant string, req tenantKey) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH inserted AS (
+ INSERT INTO api_keys(id,organization_id,sha256,expires_at)
+ SELECT :'id',id,:'digest',:'expiry'::timestamptz FROM organizations WHERE id=:'tenant'
+ RETURNING id,organization_id,expires_at) SELECT row_to_json(inserted) FROM inserted;`,
+		map[string]string{"tenant": tenant, "id": req.ID, "digest": req.SHA256, "expiry": req.ExpiresAt.UTC().Format(time.RFC3339)})
+}
+
+func (p Postgres) RevokeKey(ctx context.Context, tenant, id string) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH revoked AS (
+ UPDATE api_keys SET revoked_at=COALESCE(revoked_at,now())
+ WHERE id=:'id' AND organization_id=:'tenant' RETURNING id,organization_id,revoked_at)
+ SELECT row_to_json(revoked) FROM revoked;`, map[string]string{"tenant": tenant, "id": id})
+}
+
+type enrollment struct {
+	ID       string `json:"id"`
+	SHA256   string `json:"sha256"`
+	CPU      int    `json:"total_cpu"`
+	MemoryMB int64  `json:"total_memory_mb"`
+}
+
+func (p Postgres) Enroll(ctx context.Context, req enrollment) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH written AS (
+ INSERT INTO nodes(id,endpoint,token_reference,token_sha256,total_cpu,total_memory_mb,last_heartbeat,enabled)
+ VALUES(:'id','','sha256',:'digest',:'cpu'::int,:'memory'::bigint,'-infinity',true)
+ ON CONFLICT(id) DO UPDATE SET token_sha256=EXCLUDED.token_sha256,token_reference=EXCLUDED.token_reference,
+ enabled=true,total_cpu=EXCLUDED.total_cpu,total_memory_mb=EXCLUDED.total_memory_mb,last_heartbeat='-infinity'
+ WHERE nodes.reserved_cpu<=EXCLUDED.total_cpu AND nodes.reserved_memory_mb<=EXCLUDED.total_memory_mb
+ RETURNING id,total_cpu,total_memory_mb,enabled) SELECT row_to_json(written) FROM written;`,
+		map[string]string{"id": req.ID, "digest": req.SHA256, "cpu": fmt.Sprint(req.CPU), "memory": fmt.Sprint(req.MemoryMB)})
+}
+
+func (p Postgres) DisableNode(ctx context.Context, id string) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH stopped AS (UPDATE nodes SET enabled=false WHERE id=:'id' RETURNING id,enabled)
+ SELECT row_to_json(stopped) FROM stopped;`, map[string]string{"id": id})
+}
+
+func (p Postgres) Heartbeat(ctx context.Context, id, digest string) (bool, error) {
+	result, err := p.Query(ctx, `WITH changed AS (
+ UPDATE nodes SET last_heartbeat=clock_timestamp() WHERE id=:'id' AND enabled AND token_sha256=:'digest' RETURNING id
+ ) SELECT to_json(EXISTS (SELECT 1 FROM changed));`, map[string]string{"id": id, "digest": digest})
+	return string(result) == "true", err
+}
+
+func (p Postgres) Reserve(ctx context.Context, tenant, id, job, key string, request api.CreateRequest) (placement, error) {
+	var result placement
+	spec, err := json.Marshal(request)
+	if err != nil {
+		return result, err
 	}
-	return p.Query(ctx, `BEGIN ISOLATION LEVEL SERIALIZABLE;
-SELECT organization_id AS locked_tenant FROM quotas WHERE organization_id=:'tenant' FOR UPDATE \gset
-WITH usage AS (SELECT count(*) AS machines,COALESCE(sum((resources->>'cpu')::int),0) AS cpu,COALESCE(sum((resources->>'memory_mb')::bigint),0) AS memory FROM machines WHERE organization_id=:'tenant' AND state<>'DESTROYED'), candidate AS (SELECT n.id FROM nodes n, quotas q, usage u WHERE q.organization_id=:'tenant' AND n.enabled AND n.last_heartbeat>now()-interval '30 seconds' AND n.total_cpu-n.reserved_cpu>=:'cpu'::int AND n.total_memory_mb-n.reserved_memory_mb>=:'memory'::bigint AND u.machines<q.max_machines AND u.cpu+:'cpu'::int<=q.max_cpu AND u.memory+:'memory'::bigint<=q.max_memory_mb ORDER BY n.reserved_cpu,n.id FOR UPDATE OF n SKIP LOCKED LIMIT 1), reserved AS (UPDATE nodes SET reserved_cpu=reserved_cpu+:'cpu'::int,reserved_memory_mb=reserved_memory_mb+:'memory'::bigint WHERE id=(SELECT id FROM candidate) RETURNING id), inserted AS (INSERT INTO machines(id,organization_id,node_id,state,resources,idempotency_key,request_digest) SELECT :'id',:'tenant',id,'CREATING',:'resources'::jsonb,:'key',:'digest' FROM reserved RETURNING *) SELECT COALESCE((SELECT row_to_json(inserted) FROM inserted),'null'::json);
-COMMIT;`, map[string]string{"tenant": tenant, "id": id, "key": key, "digest": digest, "resources": resources, "cpu": fmt.Sprint(cpu), "memory": fmt.Sprint(memory)})
+	digest := sha256.Sum256(spec)
+	raw, err := p.Query(ctx, `SELECT hosted_reserve(:'tenant',:'id',:'job',:'key',:'digest',:'spec'::jsonb);`,
+		map[string]string{"tenant": tenant, "id": id, "job": job, "key": key, "digest": hex.EncodeToString(digest[:]), "spec": string(spec)})
+	if err != nil {
+		return result, err
+	}
+	err = json.Unmarshal(raw, &result)
+	return result, err
+}
+
+func (p Postgres) Enqueue(ctx context.Context, tenant, id, job, action, key string) (placement, error) {
+	var result placement
+	raw, err := p.Query(ctx, `SELECT hosted_enqueue(:'tenant',:'id',:'job',:'action',:'key');`,
+		map[string]string{"tenant": tenant, "id": id, "job": job, "action": action, "key": key})
+	if err != nil {
+		return result, err
+	}
+	err = json.Unmarshal(raw, &result)
+	return result, err
+}
+
+func (p Postgres) Claim(ctx context.Context, node, digest, lease string) (*Job, error) {
+	raw, err := p.Query(ctx, `WITH enrolled AS (
+ SELECT id FROM nodes WHERE id=:'node' AND enabled AND token_sha256=:'digest'
+ ), ready AS (
+ SELECT j.id FROM hosted_jobs j JOIN machines m ON m.id=j.machine_id
+ JOIN enrolled n ON n.id=m.node_id
+ WHERE j.state='QUEUED' OR (j.state='LEASED' AND j.lease_expires_at<=clock_timestamp())
+ ORDER BY j.created_at,j.id LIMIT 1 FOR UPDATE OF j SKIP LOCKED
+ ), leased AS (
+ UPDATE hosted_jobs SET state='LEASED',lease_id=:'lease',lease_expires_at=clock_timestamp()+interval '3 minutes',
+ attempts=attempts+1 WHERE id=(SELECT id FROM ready) RETURNING *
+ )
+ SELECT CASE WHEN NOT EXISTS(SELECT 1 FROM enrolled) THEN '"unauthorized"'::jsonb ELSE (
+ SELECT jsonb_build_object('id',j.id,'lease',j.lease_id,'action',j.action,'machine_id',j.machine_id,
+ 'tenant',m.organization_id,'request',j.request) FROM leased j JOIN machines m ON m.id=j.machine_id
+ ) END;`, map[string]string{"node": node, "digest": digest, "lease": lease})
+	if err != nil {
+		return nil, err
+	}
+	if string(raw) == `"unauthorized"` {
+		return nil, errUnauthorized
+	}
+	var job *Job
+	err = json.Unmarshal(raw, &job)
+	return job, err
+}
+
+func (p Postgres) Complete(ctx context.Context, node, digest, job string, result JobResult) (string, error) {
+	raw, err := p.Query(ctx, `SELECT hosted_complete(:'node',:'digest',:'job',:'lease',:'state',:'gen'::bigint)->'result';`,
+		map[string]string{"node": node, "digest": digest, "job": job, "lease": result.Lease,
+			"state": string(result.State), "gen": fmt.Sprint(result.Generation)})
+	if err != nil {
+		return "", err
+	}
+	var status string
+	err = json.Unmarshal(raw, &status)
+	return status, err
 }

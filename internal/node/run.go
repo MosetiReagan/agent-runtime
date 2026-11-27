@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
-	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -35,6 +34,7 @@ type Config struct {
 	Keys        []server.Key          `json:"api_keys"`
 	Backend     firecracker.Config    `json:"backend"`
 	Backups     *storage.BackupConfig `json:"backups,omitempty"`
+	Hosted      *HostedConfig         `json:"hosted,omitempty"`
 }
 
 func Main() int {
@@ -90,12 +90,20 @@ func Main() int {
 		}
 	}
 	engine := &rt.Engine{Store: store, Backend: backend, MaxCPU: c.MaxCPU, MaxMemoryMB: c.MaxMemoryMB, MaxDiskGB: c.MaxDiskGB}
+	var hosted *hostedWorker
+	if c.Hosted != nil {
+		hosted, e = newHostedWorker(*c.Hosted, engine)
+		if e != nil {
+			slog.Error("hosted node configuration unavailable", "error", e)
+			return 1
+		}
+	}
 	metrics := observability.New()
 	handler := &server.Server{
 		Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints},
 		Backups: backups, Disk: backend.Disk, Metrics: metrics,
 	}
-	listener, e := listenUnix(c.Socket)
+	listener, e := server.ListenPrivateUnix(c.Socket)
 	if e != nil {
 		slog.Error("listen failed", "error", e)
 		return 1
@@ -106,6 +114,9 @@ func Main() int {
 	go handler.Reconcile(ctx)
 	if backups != nil {
 		go pruneBackups(ctx, backups)
+	}
+	if hosted != nil {
+		go hosted.run(ctx)
 	}
 	httpServer := &http.Server{Handler: metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	shutdownDone := make(chan struct{})
@@ -143,46 +154,4 @@ func pruneBackups(ctx context.Context, backups *storage.Backups) {
 		case <-ticker.C:
 		}
 	}
-}
-
-func listenUnix(path string) (*net.UnixListener, error) {
-	parent := filepath.Dir(path)
-	if err := os.MkdirAll(parent, 0700); err != nil {
-		return nil, err
-	}
-	info, err := os.Lstat(parent)
-	if err != nil {
-		return nil, err
-	}
-	if !info.IsDir() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
-		return nil, errors.New("socket directory must be root-owned and protected against changes")
-	}
-	info, err = os.Lstat(path)
-	if err == nil {
-		if info.Mode()&os.ModeSocket == 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
-			return nil, errors.New("cannot replace an unowned socket path")
-		}
-		conn, err := net.DialTimeout("unix", path, time.Second)
-		if err == nil {
-			conn.Close()
-			return nil, errors.New("runtime socket is already active")
-		}
-		if !errors.Is(err, syscall.ECONNREFUSED) {
-			return nil, err
-		}
-		if err := os.Remove(path); err != nil {
-			return nil, err
-		}
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return nil, err
-	}
-	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
-	if err != nil {
-		return nil, err
-	}
-	if err := os.Chmod(path, 0600); err != nil {
-		listener.Close()
-		return nil, err
-	}
-	return listener, nil
 }

@@ -1,21 +1,59 @@
-# Experimental PostgreSQL control-plane source
+# Experimental PostgreSQL control plane
 
-`control-plane/migrations/001_initial.sql` defines organizations/users/memberships,
-API keys, nodes/quotas/machines, audit, usage, images and billing-outbox tables.
-It has not been applied or database-tested. Schema existence does not implement
-hosted features. `internal/controlplane` contains a psql repository using fixed SQL
-and quoted variables plus a restricted Unix HTTP daemon; hosted provisioning,
-registration/RBAC/user APIs, metering/billing and image/storage services are absent.
+Apply the two migrations in `control-plane/migrations` in order using the
+operator's protected libpq service and `ON_ERROR_STOP`. The runtime uses fixed SQL
+and quoted variables through `psql`. Keep database credentials in the libpq
+service and password files, and use a service role limited to the runtime schema.
 
-Configure a protected libpq service (`PGSERVICEFILE`, `PGPASSFILE`), TLS verification
-and least-privilege DB role manually. No database passwords are accepted as CLI
-arguments by the adapter. The operator service name must be a validated identifier.
-Migration execution requires explicit operator action with backups/change approval.
-A serializable placement method locks quotas and uses node SKIP LOCKED reservation;
-it still needs retry, idempotency replay/release and durable remote dispatch logic.
+The control-plane process can serve a private Unix socket behind a trusted HTTPS
+proxy or bind directly with a certificate and key.
 
-Compose provides supporting PostgreSQL only. Its image tag is a provisional
-unreviewed example, not a qualified/pinned production image. Replace with an
-independently verified supported digest before deployment. Create its password
-secret outside Git; no default password is shipped. Do not expose DB remotely.
-No hosted runtime availability or independent clean installation is claimed.
+```json
+{
+  "listen": "192.0.2.20:8443",
+  "tls_certificate": "/etc/agent-runtime/control-plane.crt",
+  "tls_key": "/etc/agent-runtime/control-plane.key",
+  "postgres_service": "agent-runtime",
+  "admin_sha256": "REPLACE_WITH_SHA256_OF_ADMIN_TOKEN"
+}
+```
+
+Provision an organization and quota with the administrator token. Register
+the SHA-256 digest of a high-entropy tenant token and record its expiry. Enroll
+each node with its own token digest, CPU capacity and memory capacity.
+
+| Method | Endpoint | Body |
+|---|---|---|
+| POST | `/admin/organizations` | `id`, `name` |
+| PUT | `/admin/organizations/{org}/quota` | `max_cpu`, `max_memory_mb`, `max_machines` |
+| POST | `/admin/organizations/{org}/keys` | `id`, `sha256`, `expires_at` in RFC 3339 |
+| DELETE | `/admin/organizations/{org}/keys/{key}` | Empty |
+| POST | `/admin/nodes` | `id`, `sha256`, `total_cpu`, `total_memory_mb` |
+| GET | `/admin/nodes` | Empty |
+| DELETE | `/admin/nodes/{node}` | Empty. Disables placement and dispatch. |
+
+Set the host agent's optional `hosted` section. Its root-only token file holds
+the original token whose digest was registered for that node. A node connects
+outbound and needs HTTPS access to the control plane.
+
+```json
+{
+  "hosted": {
+    "url": "https://control.example.org:8443",
+    "node_id": "node-1",
+    "token_file": "/etc/agent-runtime/hosted-node.token"
+  }
+}
+```
+
+A tenant can create, list, inspect, start, stop and delete machines through
+`/v1/machines`. Mutation requests return the machine and use HTTP 202 when
+queued. Poll the machine for completion. A create requires an
+`Idempotency-Key`. Delete releases the placement reservation only after its
+node reports completion. A disabled or offline node's jobs stay pinned to it,
+and a lost response can be retried without allocating a second machine.
+
+Hosted guest RPC, restart, drift reconciliation, cross-node failover, user and
+role management, metering, billing, storage, and image distribution remain
+pending. Migrations, database concurrency, and node dispatch still need
+verification on the intended infrastructure.

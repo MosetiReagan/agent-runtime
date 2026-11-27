@@ -2,60 +2,122 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
+	"encoding/hex"
 	"encoding/json"
-	"example.org/agent-runtime/internal/controlplane"
+	"errors"
 	"flag"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
+
+	"example.org/agent-runtime/internal/controlplane"
+	"example.org/agent-runtime/internal/security"
+	"example.org/agent-runtime/internal/server"
 )
 
-func main() {
+type config struct {
+	Socket          string `json:"socket"`
+	Listen          string `json:"listen"`
+	TLSCertificate  string `json:"tls_certificate"`
+	TLSKey          string `json:"tls_key"`
+	PostgresService string `json:"postgres_service"`
+	AdminSHA256     string `json:"admin_sha256"`
+}
+
+func main() { os.Exit(run()) }
+
+func run() int {
 	path := flag.String("config", "/etc/agent-runtime/control-plane.json", "protected config file")
 	flag.Parse()
-	f, e := os.Open(*path)
-	if e != nil {
-		slog.Error("config unavailable")
-		os.Exit(1)
+	c, err := readConfig(*path)
+	if err != nil {
+		slog.Error("control plane configuration", "error", err)
+		return 1
 	}
-	defer f.Close()
-	var c struct {
-		Socket          string `json:"socket"`
-		PostgresService string `json:"postgres_service"`
-		AdminSHA256     string `json:"admin_sha256"`
+
+	var listener net.Listener
+	if c.Socket != "" {
+		listener, err = server.ListenPrivateUnix(c.Socket)
+	} else {
+		listener, err = net.Listen("tcp", c.Listen)
 	}
-	d := json.NewDecoder(f)
-	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || !filepath.IsAbs(c.Socket) || len(c.AdminSHA256) != 64 {
-		slog.Error("invalid config")
-		os.Exit(1)
+	if err != nil {
+		slog.Error("control plane listen", "error", err)
+		return 1
 	}
-	if os.MkdirAll(filepath.Dir(c.Socket), 0700) != nil {
-		os.Exit(1)
+	defer listener.Close()
+
+	handler := controlplane.Server{DB: controlplane.Postgres{Service: c.PostgresService}, AdminDigest: strings.ToLower(c.AdminSHA256)}
+	httpServer := &http.Server{
+		Handler: handler, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
+		WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192,
+		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
-	l, e := net.Listen("unix", c.Socket)
-	if e != nil {
-		slog.Error("socket unavailable")
-		os.Exit(1)
-	}
-	defer os.Remove(c.Socket)
-	os.Chmod(c.Socket, 0600)
-	server := &http.Server{Handler: controlplane.Server{DB: controlplane.Postgres{Service: c.PostgresService}, AdminDigest: c.AdminSHA256}, ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second, WriteTimeout: 30 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		server.Shutdown(shutdown)
+		if err := httpServer.Shutdown(shutdown); err != nil {
+			_ = httpServer.Close()
+		}
 	}()
-	if e = server.Serve(l); e != nil && e != http.ErrServerClosed {
-		slog.Error("server failed", "error", e)
-		os.Exit(1)
+	if c.Socket != "" {
+		err = httpServer.Serve(listener)
+	} else {
+		err = httpServer.ServeTLS(listener, c.TLSCertificate, c.TLSKey)
 	}
+	if ctx.Err() != nil {
+		<-shutdownDone
+	}
+	if err != nil && !errors.Is(err, http.ErrServerClosed) {
+		slog.Error("control plane server", "error", err)
+		return 1
+	}
+	return 0
+}
+
+func readConfig(path string) (config, error) {
+	var c config
+	f, err := os.Open(path)
+	if err != nil {
+		return c, err
+	}
+	defer f.Close()
+	info, err := f.Stat()
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 {
+		return c, errors.New("control plane configuration must be a protected regular file")
+	}
+	owner := int(info.Sys().(*syscall.Stat_t).Uid)
+	if owner != 0 && owner != os.Geteuid() {
+		return c, errors.New("control plane configuration has an unexpected owner")
+	}
+	decoder := json.NewDecoder(f)
+	decoder.DisallowUnknownFields()
+	if decoder.Decode(&c) != nil || decoder.Decode(new(any)) != io.EOF || !security.ID(c.PostgresService) {
+		return c, errors.New("invalid control plane configuration")
+	}
+	digest, err := hex.DecodeString(c.AdminSHA256)
+	if err != nil || len(digest) != 32 {
+		return c, errors.New("invalid control plane administrator digest")
+	}
+	switch {
+	case c.Socket != "" && c.Listen == "" && filepath.IsAbs(c.Socket) && filepath.Clean(c.Socket) == c.Socket &&
+		c.TLSCertificate == "" && c.TLSKey == "":
+	case c.Listen != "" && c.Socket == "" && filepath.IsAbs(c.TLSCertificate) && filepath.IsAbs(c.TLSKey):
+	default:
+		return c, errors.New("configure either a local socket or a TCP address with TLS")
+	}
+	return c, nil
 }

@@ -1,16 +1,24 @@
 # Security boundaries
 
-Status: EXPERIMENTAL design. No remote API, privileged daemon, guest command
-agent or multi-tenant boundary has been implemented.
+The runtime boundaries are experimental. The API gateway runs under a dedicated
+unprivileged account and reaches the root supervisor over a protected Unix
+socket. Each side checks the peer UID. The supervisor independently checks
+tenant credentials and resource ownership. The hosted gateway listener uses TLS
+and exposes guest operations authorized by a short-lived capability from the
+control plane. [Deployment](../deployment/SELF_HOSTED.md) · [Hosted relay](../deployment/CONTROL_PLANE.md)
 
-The proof tool does not launch a process or accept remote requests. It requires
-local operator confirmation of an existing dedicated jailed VMM and trusted staged
-artifact hashes. Confirmation is not independent evidence of Jailer enforcement;
-that report field remains BLOCKED until process/cgroup/identity verification is
-implemented. No network device is attached by the proof. A successful echo proves
-only actual guest transport/readiness. The operator owns VMM stop/cleanup.
+The supervisor accepts typed operations and selects the host paths, VMM
+identity, limits, and firewall policy from operator configuration. The guest
+agent receives commands over authenticated vsock and confines file API
+operations to its workspace. Command execution runs inside the guest. Operators
+can configure an unprivileged guest workload account. [Host/guest protocol](../architecture/HOST_GUEST_PROTOCOL.md)
 
-Runtime requirements: dedicated per-machine identities/directories/disks, Jailer,
-seccomp, cgroups, netns, explicit egress filtering, narrow Unix privileged interface,
-API/guest authentication and tenant authorization. Never accept arbitrary host
-paths, UIDs, root shell commands or raw VMM/firewall configuration remotely.
+Firecracker runs through Jailer using a per-machine UID, GID, storage directory,
+and cgroup. Routed guests have a private network namespace and default-deny
+egress. Real-host checks for VMM isolation, resource limits, and network
+enforcement remain open. [Network policies](NETWORK_POLICIES.md)
+
+The M0 proof attaches to an operator-confirmed dedicated jailed VMM using
+trusted staged artifact hashes. A challenge echo measures transport and guest
+readiness. The operator owns process cleanup and verifies Jailer enforcement
+separately. [Hardware qualification](../deployment/HARDWARE_REQUIREMENTS.md)

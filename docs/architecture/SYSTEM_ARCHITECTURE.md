@@ -1,32 +1,30 @@
 # System architecture
 
-Status: EXPERIMENTAL design. Only qualification CLI/probes exist; the following
-runtime/control-plane boundaries are not implemented.
+The runtime and control plane are experimental. Their qualified-host acceptance
+gates are tracked in the [requirements matrix](../MASTER_REQUIREMENTS_MATRIX.md).
 
-Community: local authenticated API/scheduler + PostgreSQL + compute host agent.
-Hosted: separate organization/allocation control plane talking to the same node
-runtime. No Redis dependency until a concrete need is demonstrated. No database
-schema/driver has been chosen; an in-memory store will not stand in for durability.
+Self-hosted nodes admit machines against configured local capacity. They run the
+API gateway and host agent with file or PostgreSQL metadata. Hosted deployments
+add a separate PostgreSQL control plane for organizations, quotas, placement,
+and leased jobs. Compute nodes share the same runtime in both deployments.
 
-The API accepts tenant-scoped intents and persists them before allocating host
-resources. A narrow typed Unix-socket interface reaches the privileged host
-boundary. Validate identifiers/resources/image/policy references; no arbitrary
-root commands, host paths, Firecracker flags, UIDs or nftables statements from
-remote users. Socket ownership, peer credentials and authentication are required.
+The API accepts tenant-scoped requests. The supervisor records lifecycle intent
+before allocating host resources. It checks the Unix socket peer, caller
+authorization, machine ownership, and the requested configuration before acting.
+For hosted guest requests the supervisor also verifies a signed capability
+specific to the tenant, node, and request. [Security boundaries](../security/SECURITY_BOUNDARIES.md)
 
-A future VirtualizationBackend owns Prepare/Start/Stop/Destroy/Inspect and VMM
-failure events. Implement FirecrackerBackend only after M0; do not create unused
-alternative backends. It launches a pinned matching Firecracker/Jailer pair with
-seccomp, dedicated unprivileged machine identities, private storage, namespaces
-and delegated cgroup v2 limits. The guest must authenticate per-boot readiness
-before the runtime records RUNNING. The M0 echo diagnostic is not that protocol.
+The virtualization backend starts, stops, destroys, and recovers guests. The
+Firecracker implementation launches through Jailer with dedicated unprivileged
+machine identities, private storage, and delegated cgroup v2 limits. Routed
+guests use per-machine network namespaces. The guest authenticates its
+readiness over vsock before the runtime records `RUNNING`.
+[Host/guest protocol](HOST_GUEST_PROTOCOL.md)
 
-Reconciliation compares persisted intent/generation with real process identity,
-storage/network ownership and observed readiness. PID alone is insufficient;
-bind host boot ID/process start identity and leases. Persist cleanup manifests to
-recover partial provisioning. Temporary control-plane loss preserves authorized
-execution while refusing unauthenticated allocation. Design host-local failure
-handling independently of the commercial cloud.
-
-No dashboard, remote privileged API, daemon, guest command agent or hosted
-service is present. Threat mitigations remain requirements until tested.
+Reconciliation compares persisted intent and generation with process identity,
+local resource ownership, and guest readiness. Process receipts include the
+host boot ID and process start identity. During control-plane outages nodes
+continue tracking local state and accept requests with locally configured
+tenant credentials. A lost host requires external fencing and a usable encrypted
+replica for cold recovery.
+[Machine lifecycle](MACHINE_LIFECYCLE.md) · [Hosted control plane](../deployment/CONTROL_PLANE.md)

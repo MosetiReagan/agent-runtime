@@ -1,30 +1,25 @@
-# Threat model — M0 draft
+# Threat model
 
-Assume guest workloads, tenants and guest images may be malicious. Host root can
-access local workloads; no confidential-computing guarantee or resistance to all
-VM escapes is claimed. Diagnostics are local trusted-operator tools, not a hosted
-execution API. Runtime controls below do not yet exist.
+Assume guest workloads, tenants, and guest images may be malicious. Trusted
+operators control the host, supervisor configuration, publisher keys, and
+backup keys. Host root can access local workloads and alter local evidence.
 
-| Threat | Required control | Current status |
+| Threat | Implemented control | Open qualification |
 |---|---|---|
-| VM escape/host compromise | patched KVM/VMM/microcode, Jailer, seccomp, unprivileged VMM | BLOCKED real qualification |
-| Cross-tenant access | tenant-scoped API, storage ownership, VM/netns isolation | NOT_IMPLEMENTED |
-| Privilege escalation | narrow authenticated Unix helper, strict configuration, no host shell RPC | NOT_IMPLEMENTED |
-| SSRF/metadata/lateral movement | destination/DNS/IPv6 filtering, real guest connectivity tests | NOT_IMPLEMENTED |
-| CPU/RAM/PID exhaustion | admission and cgroup enforcement | NOT_IMPLEMENTED |
-| Disk exhaustion | enforced quotas, bounded logs/uploads/checkpoint retention | NOT_IMPLEMENTED |
-| Snapshot leakage | authorization, encryption, integrity, retention | NOT_IMPLEMENTED |
-| Credential leakage | per-boot short-lived credentials, log redaction | NOT_IMPLEMENTED |
-| Malicious image distribution | signed provenance plus verified content digests | diagnostic hash comparison IMPLEMENTED; provenance NOT_IMPLEMENTED |
-| Control-plane/API compromise | tenant authz, local node policy caps, immutable audit | NOT_IMPLEMENTED |
-| Host-agent compromise | least privilege, reduced privileged boundary and owned resources | NOT_IMPLEMENTED |
-| Supply-chain compromise | pinned supported dependencies, SBOM, scanning, signatures | NOT_IMPLEMENTED |
+| VM escape and host compromise | Firecracker/Jailer pin, dedicated VMM identities, and standard Firecracker seccomp | Qualified KVM, kernel and microcode review, seccomp and jail enforcement |
+| Cross-tenant access and API authentication bypass | Tenant and role authorization, ownership checks, and scoped credentials | Multi-tenant API, file, checkpoint, and backup regression cases |
+| Privilege escalation | Typed operations, Unix peer checks, protected configuration, and a separate unprivileged gateway | Live local socket and service privilege review |
+| SSRF, metadata access, and lateral movement | Operator-configured destinations and DNS, default-deny routed IPv4, and per-guest namespaces | Real-guest network denials and allowed traffic |
+| CPU, RAM, PID, and disk exhaustion | Admission, cgroup limits, disk allocation caps, and bounded workspace transfers | Enforcement and reclamation under pressure |
+| Checkpoint or backup leakage | Tenant ownership, checkpoint digests, encrypted backup replicas, and restore expiry checks | Backup storage access, key rotation, retention, and restore trials |
+| Credential leakage | Rotating per-boot guest tokens, short-lived signed relay capabilities, protected logs with request metadata | Secret handling, expiration, and redaction review |
+| Malicious image distribution | Signature and digest verification, pinned images, and tenant-scoped hosted image publication | Publisher trust, cache lifecycle, and tampered image cases |
+| Control-plane compromise | Fixed node job operations, node-local admission and policy, and a durable local audit log | Compromised-control-plane exercises and external audit retention |
+| Host-agent compromise | The separate gateway limits direct access to the supervisor. The root supervisor retains host authority. | Supervisor hardening review and trusted-host rebuild procedure |
+| Supply-chain compromise | Firecracker release lock, archive checksums, SPDX inventory, dependency scanning tooling, and signing support | Publisher trust, license audit, and signed activation |
 
-Assets: host integrity, tenant data/secrets, availability, image/snapshot trust,
-machine state and audit/usage integrity. Boundaries: caller/API, API/node socket,
-privileged host/VMM, host/guest, tenant/tenant and storage/backup key service.
-Compromised control plane must not be able to submit arbitrary host operations.
-
-Residual risk: no deployed runtime, authenticated guest protocol, enforcement,
-security review or regression suite. A local unit pass never qualifies isolation.
-Treat host audit topology as potentially sensitive before publishing.
+Protected assets include host integrity, tenant data and credentials, service
+availability, machine state, image and backup integrity, and the accuracy of audit
+and usage records. Host operators own kernel, VMM, and microcode maintenance and
+the infrastructure fencing required before recovering a hosted guest elsewhere.
+[Security boundaries](SECURITY_BOUNDARIES.md) · [Release readiness](../RELEASE_READINESS.md)

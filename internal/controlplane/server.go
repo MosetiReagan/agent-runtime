@@ -31,8 +31,13 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	if r.URL.Path == "/v1/health" && r.Method == http.MethodGet {
-		protocol.JSON(w, http.StatusOK, map[string]string{"status": "process-alive"})
+	if r.URL.Path == "/v1/health" {
+		if r.Method == http.MethodGet {
+			protocol.JSON(w, http.StatusOK, map[string]string{"status": "process-alive"})
+		} else {
+			w.Header().Set("Allow", "GET")
+			fail(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED")
+		}
 		return
 	}
 	if r.Method == http.MethodGet && serveAdminUI(w, r.URL.Path) {
@@ -186,6 +191,11 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
 	ctx := r.Context()
 	tenant := actor.Tenant
+	if allowed := api.RejectMethod(r.Method, r.URL.Path); allowed != "" {
+		w.Header().Set("Allow", allowed)
+		fail(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED")
+		return
+	}
 	switch {
 	case r.URL.Path == "/v1/version" && r.Method == http.MethodGet:
 		protocol.JSON(w, http.StatusOK, map[string]string{"version": api.Version})

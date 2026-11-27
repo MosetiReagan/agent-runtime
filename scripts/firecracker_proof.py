@@ -95,7 +95,7 @@ def prove(args):
         "guest_boot": "BLOCKED",
         "host_guest_transport": "BLOCKED",
         "jailer_enforcement": "BLOCKED",
-        "network_isolation": "NOT_IMPLEMENTED",
+        "network_isolation": "NOT_RUN",
         "checks": [],
     }
 

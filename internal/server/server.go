@@ -73,8 +73,13 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Cache-Control", "no-store")
-	if r.URL.Path == "/v1/health" && r.Method == "GET" {
-		protocol.JSON(w, 200, map[string]string{"status": "ok"})
+	if r.URL.Path == "/v1/health" {
+		if r.Method == http.MethodGet {
+			protocol.JSON(w, 200, map[string]string{"status": "ok"})
+		} else {
+			w.Header().Set("Allow", "GET")
+			s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
+		}
 		return
 	}
 	tenant := s.tenant(r)
@@ -89,6 +94,11 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	if !security.ID(tenant) {
 		s.fail(w, 401, "UNAUTHORIZED", request)
+		return
+	}
+	if allowed := api.RejectMethod(r.Method, r.URL.Path); allowed != "" {
+		w.Header().Set("Allow", allowed)
+		s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
 		return
 	}
 	s.mu.Lock()

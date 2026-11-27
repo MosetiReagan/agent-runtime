@@ -16,8 +16,8 @@ def digest(path):
 
 def probe(parent):
     report = {"schema_version": 1, "status": "EXPERIMENTAL", "reflink": "BLOCKED",
-              "integrity": "BLOCKED", "runtime_checkpoints": "NOT_IMPLEMENTED",
-              "disk_quota": "NOT_IMPLEMENTED", "guest_persistence": "BLOCKED"}
+              "integrity": "BLOCKED", "runtime_checkpoints": "NOT_RUN",
+              "disk_quota": "NOT_RUN", "guest_persistence": "BLOCKED_INFRASTRUCTURE"}
     with tempfile.TemporaryDirectory(prefix="agent-runtime-storage-", dir=parent) as directory:
         root = pathlib.Path(directory)
         base, writable, checkpoint = (root / name for name in ("base", "writable", "checkpoint"))

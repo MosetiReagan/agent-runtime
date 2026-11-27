@@ -62,7 +62,7 @@ def main():
             files = run(*contents, artifact, capture_output=True).stdout
             required = [f"/usr/lib/agent-runtime/{name}" for name in BINARIES - {"agent-runtime"}]
             required += ["/usr/bin/agent-runtime", "agent-runtime-host.service", "agent-runtime-api.service",
-                         "agent-runtime-control-plane.service", "009_machine_inventory.sql"]
+                         "agent-runtime-control-plane.service", "009_machine_inventory.sql", "GO-NOTICES"]
             for member in required:
                 if member not in files:
                     raise RuntimeError(f"{mode} package is missing {member}")
@@ -88,6 +88,9 @@ def main():
             with tarfile.open(bundle / f"{BUNDLE}.tar.gz", "r:gz") as archive:
                 if archive.pax_headers.get("comment") != revision:
                     raise RuntimeError("archive provenance does not match the source")
+                with archive.extractfile("bin/GO-NOTICES") as notices:
+                    if b"Copyright (c)" not in notices.read():
+                        raise RuntimeError("Go redistribution notices are missing")
                 for name in BINARIES:
                     with archive.extractfile("bin/" + name) as member:
                         if hashlib.file_digest(member, "sha256").hexdigest() != components[name]["checksums"][0]["checksumValue"]:

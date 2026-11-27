@@ -93,6 +93,7 @@ func TestHostedDatabase(t *testing.T) {
 	request("POST", "/v1/machines", fixtureKey, "third", spec, 409)
 	call("GET", "/v1/machines/"+first.ID, otherKey, nil, 404)
 	call("GET", "/v1/machines?limit=0", fixtureKey, nil, 400)
+	call("PUT", "/v1/machines/"+first.ID+"/exec", fixtureKey, nil, 405)
 	var page struct {
 		Machines []record
 		Cursor   string `json:"next_cursor"`

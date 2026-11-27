@@ -33,6 +33,7 @@ def main():
     expect_http(404, lambda: second_tenant.machines.get(machine.id))
     expect_http(401, lambda: Client("invalid", endpoint, timeout=3).machines.get(machine.id))
     expect_http(400, lambda: client.machines.list_page(0))
+    expect_http(405, lambda: client.request("PUT", machine.path + "/exec", {}))
     other = cli("machines", "create", "default", "1", "256", "1")
     page, cursor = client.machines.list_page(1)
     last, end = client.machines.list_page(1, cursor)

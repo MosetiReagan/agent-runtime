@@ -92,10 +92,15 @@ func printRemote(out io.Writer, method, path string, body any, key string) error
 		return e
 	}
 	defer resp.Body.Close()
-	_, e = io.Copy(out, io.LimitReader(resp.Body, 12<<20))
-	if e == nil {
-		_, e = fmt.Fprintln(out)
+	const limit = 12 << 20
+	payload, e := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	if e != nil {
+		return e
 	}
+	if len(payload) > limit || !json.Valid(payload) {
+		return errors.New("runtime response is oversized or invalid JSON")
+	}
+	_, e = fmt.Fprintln(out, strings.TrimRight(string(payload), "\r\n"))
 	return e
 }
 
@@ -151,6 +156,10 @@ func runRemote(args []string, out, errOut io.Writer) int {
 	if len(args) == 0 {
 		remoteUsage(errOut)
 		return 2
+	}
+	if len(args) == 2 && (args[1] == "--help" || args[1] == "-h") {
+		remoteUsage(out)
+		return 0
 	}
 	escape := url.PathEscape
 	switch args[0] {

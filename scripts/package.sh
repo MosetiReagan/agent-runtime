@@ -38,6 +38,7 @@ install -m 0644 deployments/systemd/agent-runtime-guest.service configs/*.json "
 install -m 0644 scripts/build_guest_rootfs.sh "$root/usr/share/doc/agent-runtime/examples/"
 install -m 0644 control-plane/migrations/*.sql "$root/usr/share/doc/agent-runtime/migrations/"
 install -m 0644 LICENSE README.md "$root/usr/share/doc/agent-runtime/"
+install -m 0644 bin/GO-NOTICES "$root/usr/share/doc/agent-runtime/"
 
 if [[ "$format" == deb ]]; then
   deb_version=$version

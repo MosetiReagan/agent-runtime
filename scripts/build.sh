@@ -13,3 +13,17 @@ for name in cli runtime host-agent guest-agent control-plane; do
     -ldflags="-s -w -X example.org/agent-runtime/pkg/api.Version=$version" \
     -o "bin/$output" "./cmd/$name"
 done
+go_root=$(go env GOROOT)
+{
+  printf 'Go toolchain %s\n' "$(go env GOVERSION)"
+  for file in "$go_root/LICENSE" "$go_root/PATENTS"; do
+    printf '\n%s\n\n' "${file#"$go_root/"}"
+    cat -- "$file"
+  done
+  find "$go_root/src/vendor" -type f \( -name LICENSE -o -name NOTICE -o -name PATENTS \) -print0 |
+    LC_ALL=C sort -z |
+    while IFS= read -r -d '' file; do
+      printf '\n%s\n\n' "${file#"$go_root/"}"
+      cat -- "$file"
+    done
+} > bin/GO-NOTICES

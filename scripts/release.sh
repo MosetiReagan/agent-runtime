@@ -27,6 +27,8 @@ git -c tar.umask=0022 archive --format=tar --output="$archive" "$revision" \
   sdk/python/pyproject.toml sdk/python/agent_runtime/__init__.py
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
   --numeric-owner --mode=0755 "${binaries[@]}"
+tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
+  --numeric-owner --mode=0644 bin/GO-NOTICES
 gzip -n "$archive"
 python3 scripts/sbom.py "$stage/$name.tar.gz" "$version" "$stage/$name.spdx.json" "${binaries[@]}"
 go version -m bin/host-agent > "$stage/$name.buildinfo.txt"

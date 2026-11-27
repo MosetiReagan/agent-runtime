@@ -10,18 +10,20 @@ revision=$(git rev-parse HEAD)
 checking=$(mktemp -d)
 trap 'rm -rf -- "$checking"' EXIT
 bundle="agent-runtime-$version-linux-amd64"
-for label in first second; do
-  git clone --quiet --shared "$root" "$checking/$label"
-  git -C "$checking/$label" checkout --quiet --detach "$revision"
+for checkout_umask in 022 077; do
+  checkout="$checking/$checkout_umask"
   (
-    cd "$checking/$label"
+    umask "$checkout_umask"
+    git clone --quiet --shared "$root" "$checkout"
+    cd "$checkout"
+    git checkout --quiet --detach "$revision"
     env -u AGENT_RUNTIME_SIGNING_KEY bash scripts/release.sh "$version"
   )
 done
-first="$checking/first/.artifacts/$bundle"
-second="$checking/second/.artifacts/$bundle"
+first="$checking/022/.artifacts/$bundle"
+second="$checking/077/.artifacts/$bundle"
 for file in "$bundle.tar.gz" "$bundle.spdx.json" "$bundle.buildinfo.txt" SHA256SUMS; do
   cmp "$first/$file" "$second/$file"
 done
-printf 'Reproduced %s from %s\n' "$bundle" "$revision"
+printf 'Reproduced %s from %s with checkout umasks 022 and 077\n' "$bundle" "$revision"
 cat "$first/SHA256SUMS"

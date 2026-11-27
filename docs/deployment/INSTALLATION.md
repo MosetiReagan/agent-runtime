@@ -22,6 +22,14 @@ Build tools are `dpkg-deb` for Debian and `rpmbuild` for RPM. Packages appear in
 keys before service start. Use the [self-hosted procedure](SELF_HOSTED.md) for
 the qualified node, guest image, and configuration paths.
 
-A local archive build emits the binaries, build information, an SPDX SBOM and
-a checksum manifest. Set `AGENT_RUNTIME_SIGNING_KEY` to an approved signing
-fingerprint to sign the manifest. See [versioned installation and rollback](UPGRADE.md).
+A local archive build from a clean checkout emits the binaries, build
+information, an SPDX SBOM and a checksum manifest. Use the same Go toolchain
+for both builds when verifying reproducibility.
+
+```sh
+env -u AGENT_RUNTIME_SIGNING_KEY bash scripts/release.sh 0.1.0-dev
+bash scripts/reproduce.sh 0.1.0-dev
+```
+
+Set `AGENT_RUNTIME_SIGNING_KEY` to an approved signing fingerprint to sign
+the manifest. [Versioned installation and rollback](UPGRADE.md)

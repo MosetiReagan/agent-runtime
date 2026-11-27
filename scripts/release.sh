@@ -9,7 +9,8 @@ version=${1:-}
   exit 2
 }
 [[ -z $(git status --porcelain) ]] || { echo 'clean Git checkout required' >&2; exit 1; }
-export SOURCE_DATE_EPOCH=$(git show -s --format=%ct HEAD)
+revision=$(git rev-parse HEAD)
+export SOURCE_DATE_EPOCH=$(git show -s --format=%ct "$revision")
 bash scripts/build.sh "$version"
 mkdir -p .artifacts
 name="agent-runtime-$version-linux-amd64"
@@ -18,8 +19,15 @@ output=".artifacts/$name"
 stage=$(mktemp -d .artifacts/.release-XXXXXX)
 trap 'rm -rf -- "$stage"' EXIT
 binaries=(bin/agent-runtime bin/host-agent bin/guest-agent bin/runtime bin/control-plane)
-tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
-  -cf - "${binaries[@]}" LICENSE README.md deployments configs docs control-plane/migrations scripts/{migrate,upgrade}.sh scripts/qualify_runtime.py sdk/python/pyproject.toml sdk/python/agent_runtime/__init__.py | gzip -n > "$stage/$name.tar.gz"
+archive="$stage/$name.tar"
+git -c tar.umask=0022 archive --format=tar --output="$archive" "$revision" \
+  LICENSE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md deployments configs docs images \
+  control-plane/migrations scripts/{build_guest_rootfs,install,migrate,upgrade}.sh \
+  scripts/{collect_qualification,firecracker_proof,guest_vsock_echo,qualify_runtime,storage_probe}.py \
+  sdk/python/pyproject.toml sdk/python/agent_runtime/__init__.py
+tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
+  --numeric-owner --mode=0755 "${binaries[@]}"
+gzip -n "$archive"
 python3 scripts/sbom.py "$stage/$name.tar.gz" "$version" "$stage/$name.spdx.json" "${binaries[@]}"
 go version -m bin/host-agent > "$stage/$name.buildinfo.txt"
 (

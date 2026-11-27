@@ -138,6 +138,33 @@ func (s Store) List(m api.Machine) ([]api.Checkpoint, error) {
 	return out, nil
 }
 
+// Delete withdraws the metadata before removing the data. A retry reclaims the
+// data even if the supervisor stopped after withdrawing the metadata.
+func (s Store) Delete(m api.Machine, id string) error {
+	if m.State != api.Stopped || !security.ID(id) {
+		return errors.New("valid checkpoint deletion requires a stopped machine")
+	}
+	dir, err := storageDirectory(s.Root, m.Tenant, m.ID)
+	if err != nil {
+		return err
+	}
+	if _, err := readCheckpoint(dir, m.ID, id); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	for _, ext := range []string{".json", ".disk"} {
+		if err := os.Remove(filepath.Join(dir, id+ext)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		if err := SyncDirectory(dir); err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			return err
+		}
+	}
+	return nil
+}
+
 func readCheckpoint(directory, machine, id string) (api.Checkpoint, error) {
 	var c api.Checkpoint
 	if !security.ID(id) {

@@ -70,6 +70,8 @@ func Machine(method string, target *url.URL) string {
 	case "checkpoints", "backups":
 		if len(parts) == 5 {
 			allowed = none && (method == http.MethodGet || method == http.MethodPost)
+		} else if parts[4] == "checkpoints" && len(parts) == 6 && security.ID(parts[5]) {
+			allowed = none && method == http.MethodDelete
 		} else if len(parts) == 7 && security.ID(parts[5]) && parts[6] == "restore" && method == http.MethodPost {
 			source := query["source_machine"]
 			allowed = none || (parts[4] == "backups" && len(query) == 1 && len(source) == 1 && security.ID(source[0]))

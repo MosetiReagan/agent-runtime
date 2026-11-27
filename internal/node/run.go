@@ -64,25 +64,15 @@ func Main() int {
 	}
 	defer f.Close()
 	info, e := f.Stat()
-	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 ||
+		info.Sys().(*syscall.Stat_t).Uid != 0 || info.Size() > 1<<20 {
 		slog.Error("config must be a protected root-owned regular file")
 		return 1
 	}
-	var c Config
-	d := json.NewDecoder(f)
-	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || d.Decode(new(any)) != io.EOF || c.MaxCPU < 1 || c.MaxMemoryMB < 128 || c.MaxDiskGB < 0 ||
-		!filepath.IsAbs(c.Socket) || filepath.Clean(c.Socket) != c.Socket || len(c.Keys) == 0 {
-		slog.Error("invalid config")
+	c, e := decodeConfig(f)
+	if e != nil {
+		slog.Error("invalid config", "error", e)
 		return 1
-	}
-	for i, k := range c.Keys {
-		_, hashErr := hex.DecodeString(k.SHA256)
-		if !security.ID(k.Tenant) || len(k.SHA256) != 64 || hashErr != nil {
-			slog.Error("invalid key mapping")
-			return 1
-		}
-		c.Keys[i].SHA256 = strings.ToLower(k.SHA256)
 	}
 	var authorizer *relay.Authorizer
 	if c.RelayKey != "" {
@@ -207,6 +197,39 @@ func Main() int {
 		return 1
 	}
 	return 0
+}
+
+func decodeConfig(r io.Reader) (Config, error) {
+	var c Config
+	d := json.NewDecoder(r)
+	d.DisallowUnknownFields()
+	if d.Decode(&c) != nil || d.Decode(new(any)) != io.EOF || c.MaxCPU < 1 || c.MaxMemoryMB < 128 ||
+		c.MaxDiskGB < 0 || len(c.Keys) == 0 {
+		return Config{}, errors.New("invalid supervisor configuration")
+	}
+	paths := []string{c.Socket, c.Metadata}
+	if c.Checkpoints != "" {
+		paths = append(paths, c.Checkpoints)
+	}
+	for _, path := range paths {
+		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
+			return Config{}, errors.New("supervisor paths must be absolute and clean")
+		}
+	}
+	seen := make(map[string]string)
+	for i, k := range c.Keys {
+		digest := strings.ToLower(k.SHA256)
+		_, hashErr := hex.DecodeString(digest)
+		if !security.ID(k.Tenant) || len(digest) != 64 || hashErr != nil {
+			return Config{}, errors.New("invalid tenant key mapping")
+		}
+		if tenant, exists := seen[digest]; exists && tenant != k.Tenant {
+			return Config{}, errors.New("a credential digest must identify a single tenant")
+		}
+		seen[digest] = k.Tenant
+		c.Keys[i].SHA256 = digest
+	}
+	return c, nil
 }
 
 func listen(c Config) (net.Listener, error) {

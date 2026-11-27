@@ -98,9 +98,41 @@ func printRemote(out io.Writer, method, path string, body any, key string) error
 	}
 	return e
 }
+
+func printMachines(out io.Writer) error {
+	machines := []json.RawMessage{}
+	cursor := ""
+	for {
+		path := "/v1/machines"
+		if cursor != "" {
+			path += "?after=" + url.QueryEscape(cursor)
+		}
+		resp, err := remoteRequest("GET", path, nil, "")
+		if err != nil {
+			return err
+		}
+		var page struct {
+			Machines []json.RawMessage `json:"machines"`
+			Next     string            `json:"next_cursor"`
+		}
+		err = json.NewDecoder(io.LimitReader(resp.Body, 12<<20)).Decode(&page)
+		resp.Body.Close()
+		if err != nil {
+			return err
+		}
+		machines = append(machines, page.Machines...)
+		if page.Next == "" {
+			return json.NewEncoder(out).Encode(map[string]any{"machines": machines})
+		}
+		if page.Next <= cursor || len(page.Machines) == 0 {
+			return errors.New("invalid machine list cursor")
+		}
+		cursor = page.Next
+	}
+}
 func remoteUsage(out io.Writer) {
 	fmt.Fprintln(out, `runtime commands:
-  machines create TEMPLATE [CPU MEMORY_MB DISK_GB] [--port tcp:HOST:GUEST] [--idempotency-key KEY]
+  machines create TEMPLATE [CPU MEMORY_MB DISK_GB] [--port tcp:HOST:GUEST] [--idempotency-key KEY] [--discard-disk-on-stop]
   machines list | inspect ID | start ID | stop ID | restart ID | delete ID
   machines operations ID | resize-disk ID DISK_GB
   images list | inspect ID
@@ -109,7 +141,7 @@ func remoteUsage(out io.Writer) {
   files upload MACHINE_ID LOCAL_PATH GUEST_PATH
   files download MACHINE_ID GUEST_PATH LOCAL_PATH
   files list MACHINE_ID GUEST_PATH | delete MACHINE_ID GUEST_PATH
-  checkpoints create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID CHECKPOINT_ID
+  checkpoints create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID CHECKPOINT_ID | delete MACHINE_ID CHECKPOINT_ID
   backups create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID BACKUP_ID [SOURCE_MACHINE_ID]
   nodes list
 Environment: AGENT_RUNTIME_API_KEY, AGENT_RUNTIME_URL (Unix socket by default).`)
@@ -129,7 +161,7 @@ func runRemote(args []string, out, errOut io.Writer) int {
 		}
 		action := args[1]
 		if action == "list" && len(args) == 2 {
-			if e := printRemote(out, "GET", "/v1/machines", nil, ""); e != nil {
+			if e := printMachines(out); e != nil {
 				return fail(e)
 			}
 			return 0
@@ -356,6 +388,12 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			if len(args) == 5 {
 				path += "?source_machine=" + url.QueryEscape(args[4])
 			}
+		case "delete":
+			if args[0] != "checkpoints" || len(args) != 4 {
+				return 2
+			}
+			method = "DELETE"
+			path += "/" + escape(args[3])
 		default:
 			return 2
 		}
@@ -395,6 +433,7 @@ func createArguments(args []string, errOut io.Writer) (api.CreateRequest, string
 	flags := flag.NewFlagSet("machines create", flag.ContinueOnError)
 	flags.SetOutput(errOut)
 	flags.StringVar(&key, "idempotency-key", "", "retry key for creation")
+	flags.BoolVar(&request.DiscardDiskOnStop, "discard-disk-on-stop", false, "recreate the root disk after a stop")
 	flags.Func("port", "operator-approved protocol:host:guest publication", func(value string) error {
 		fields := strings.Split(value, ":")
 		if len(fields) != 3 {
@@ -414,6 +453,7 @@ func createArguments(args []string, errOut io.Writer) (api.CreateRequest, string
 	if flags.NArg() != 0 {
 		return request, "", errors.New("unexpected create argument")
 	}
+	request.Persistence = !request.DiscardDiskOnStop
 	if key == "" {
 		var nonce [16]byte
 		if _, err := rand.Read(nonce[:]); err != nil {

@@ -65,14 +65,25 @@ export class Client {
   }
 
   async create(template: string, resources: Resources, persistence = true,
-               idempotencyKey = crypto.randomUUID(), ports: PublishedPort[] = []): Promise<Machine> {
-    const record = await this.request<MachineRecord>("POST", "/machines", {template, resources, persistence, ports}, idempotencyKey);
+               idempotencyKey = crypto.randomUUID(), ports: PublishedPort[] = [], discardDiskOnStop = false): Promise<Machine> {
+    const record = await this.request<MachineRecord>("POST", "/machines", {
+      template, resources, persistence: persistence && !discardDiskOnStop, ports,
+      discard_disk_on_stop: discardDiskOnStop || undefined,
+    }, idempotencyKey);
     return new Machine(this, record);
   }
 
   async list(): Promise<Machine[]> {
-    const value = await this.request<{machines: MachineRecord[]}>("GET", "/machines");
-    return value.machines.map(record => new Machine(this, record));
+    const machines: Machine[] = [];
+    let cursor = "";
+    while (true) {
+      const path = cursor ? "/machines?after=" + encodeURIComponent(cursor) : "/machines";
+      const page = await this.request<{machines: MachineRecord[]; next_cursor?: string}>("GET", path);
+      machines.push(...page.machines.map(record => new Machine(this, record)));
+      if (!page.next_cursor) return machines;
+      if (!page.machines.length || page.next_cursor <= cursor) throw new Error("Invalid machine list cursor");
+      cursor = page.next_cursor;
+    }
   }
 
   async get(id: string): Promise<Machine> {
@@ -185,6 +196,7 @@ export class Machine {
   checkpoint() { return this.client.request("POST", this.path + "/checkpoints"); }
   checkpoints() { return this.client.request("GET", this.path + "/checkpoints"); }
   restore(id: string) { return this.client.request("POST", this.path + "/checkpoints/" + encodeURIComponent(id) + "/restore"); }
+  deleteCheckpoint(id: string) { return this.client.request("DELETE", this.path + "/checkpoints/" + encodeURIComponent(id)); }
   backup() { return this.client.request<Backup>("POST", this.path + "/backups"); }
   backups() { return this.client.request<{backups: Backup[]}>("GET", this.path + "/backups"); }
   restoreBackup(id: string, source?: string) {

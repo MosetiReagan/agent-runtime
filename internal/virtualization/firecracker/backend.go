@@ -2,7 +2,6 @@
 package firecracker
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -15,7 +14,6 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
-	"strconv"
 	"sync"
 	"time"
 
@@ -193,7 +191,6 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	r.CgroupParent = b.cfg.CgroupParent
 	r.RotatingToken = true
 	r.LiveResize = true
-	fc := b.manifest.Artifacts["firecracker"].Path
 	jail := b.jail(m.ID)
 	if e := os.MkdirAll(filepath.Dir(jail), 0700); e != nil {
 		return nil, e
@@ -252,20 +249,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e = stageBootstrap(jail, bootstrap, uid, gid); e != nil {
 		return nil, e
 	}
-	cpuMax := fmt.Sprintf("%d 100000", m.Resources.CPU*100000)
-	memoryMax := strconv.FormatInt((int64(m.Resources.MemoryMB)+128)<<20, 10)
-	const pidsMax = "128"
-	args := []string{
-		"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid),
-		"--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent,
-		"--cgroup", "cpu.max=" + cpuMax, "--cgroup", "memory.max=" + memoryMax,
-		"--cgroup", "pids.max=" + pidsMax, "--resource-limit", "no-file=256",
-		"--resource-limit", "fsize=1099511627776",
-	}
-	if network != nil {
-		args = append(args, "--netns", network.NamespacePath())
-	}
-	args = append(args, "--", "--api-sock", "/api.sock")
+	args, limits := b.jailerArguments(m, uid, gid, network)
 	done, e := b.launch(m.ID, r, token, args)
 	if e != nil {
 		return nil, e
@@ -291,61 +275,17 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 	if e != nil {
 		return nil, e
 	}
-	if e = verifyCgroup(m.ID, r, map[string]string{"cpu.max": cpuMax, "memory.max": memoryMax, "pids.max": pidsMax}); e != nil {
+	if e = verifyCgroup(m.ID, r, limits); e != nil {
 		return nil, e
 	}
 	tr := &http.Transport{DialContext: func(ctx context.Context, _, _ string) (net.Conn, error) {
 		return (&net.Dialer{}).DialContext(ctx, "unix", apiPath)
 	}}
-	client := &http.Client{Transport: tr, Timeout: 5 * time.Second}
+	client := &http.Client{Transport: tr, Timeout: 5 * time.Second,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
+	}
 	defer tr.CloseIdleConnections()
-	put := func(path string, value any) error {
-		data, _ := json.Marshal(value)
-		req, e := http.NewRequestWithContext(ctx, "PUT", "http://vmm"+path, bytes.NewReader(data))
-		if e != nil {
-			return e
-		}
-		resp, e := client.Do(req)
-		if e != nil {
-			return e
-		}
-		defer resp.Body.Close()
-		if resp.StatusCode != 204 {
-			return fmt.Errorf("VMM configuration %s rejected: %d", path, resp.StatusCode)
-		}
-		return nil
-	}
-	for _, item := range []struct {
-		path string
-		body any
-	}{
-		{"/machine-config", map[string]any{"vcpu_count": m.Resources.CPU, "mem_size_mib": m.Resources.MemoryMB}},
-		{"/boot-source", map[string]string{"kernel_image_path": "/kernel", "boot_args": "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda rw init=/sbin/init " + protocol.BootstrapArgument}},
-		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": "/rootfs.ext4", "is_root_device": true, "is_read_only": false}},
-		{"/drives/bootstrap", map[string]any{"drive_id": "bootstrap", "path_on_host": "/bootstrap.raw", "is_root_device": false, "is_read_only": true}},
-		{"/vsock", map[string]any{"guest_cid": 3, "uds_path": "/vsock.sock"}},
-	} {
-		if e = put(item.path, item.body); e != nil {
-			return nil, e
-		}
-	}
-	if network != nil {
-		interfaceConfig := map[string]any{
-			"iface_id": "eth0", "host_dev_name": network.Plan.Tap, "guest_mac": network.Plan.GuestMAC,
-		}
-		for field, limit := range map[string]int{
-			"rx_rate_limiter": b.cfg.Network.IngressKiB, "tx_rate_limiter": b.cfg.Network.EgressKiB,
-		} {
-			if limit > 0 {
-				interfaceConfig[field] = map[string]any{"bandwidth": map[string]int{"size": limit * 1024, "refill_time": 1000}}
-			}
-		}
-		err := put("/network-interfaces/eth0", interfaceConfig)
-		if err != nil {
-			return nil, err
-		}
-	}
-	if e = put("/actions", map[string]string{"action_type": "InstanceStart"}); e != nil {
+	if e = b.configureVMM(ctx, client, m, network); e != nil {
 		return nil, e
 	}
 	guest = protocol.NewGuestClient(filepath.Join(jail, "vsock.sock"), token, r.RotatingToken)
@@ -519,17 +459,19 @@ func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
 		return false, err
 	}
 	defer fd.Close()
-	if b.Guest(id) != nil {
-		return true, nil
+	guest := b.Guest(id)
+	if guest == nil {
+		guest = protocol.NewGuestClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token, r.RotatingToken)
 	}
-	guest := protocol.NewGuestClient(filepath.Join(b.jailAt(id, r.JailBase), "vsock.sock"), r.Token, r.RotatingToken)
 	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
 	defer cancel()
 	if err := guestReady(probe, guest); err != nil {
 		guest.HTTP.CloseIdleConnections()
 		return false, fmt.Errorf("recover authenticated guest: %w", err)
 	}
-	b.setGuest(id, guest)
+	if b.Guest(id) != guest {
+		b.setGuest(id, guest)
+	}
 	return true, nil
 }
 
@@ -539,9 +481,16 @@ func guestReady(ctx context.Context, guest *protocol.Client) error {
 		return err
 	}
 	defer resp.Body.Close()
-	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 	if resp.StatusCode != http.StatusOK {
 		return fmt.Errorf("guest health returned %d", resp.StatusCode)
+	}
+	var health struct {
+		Status   string `json:"status"`
+		Protocol string `json:"protocol"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&health); err != nil ||
+		health.Status != "ready" || health.Protocol != protocol.Version {
+		return errors.New("guest health did not identify a ready protocol endpoint")
 	}
 	return nil
 }

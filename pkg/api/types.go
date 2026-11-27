@@ -25,10 +25,11 @@ type Resources struct {
 	DiskGB   int `json:"disk_gb"`
 }
 type CreateRequest struct {
-	Template    string          `json:"template"`
-	Resources   Resources       `json:"resources"`
-	Persistence bool            `json:"persistence"`
-	Ports       []PublishedPort `json:"ports,omitempty"`
+	Template          string          `json:"template"`
+	Resources         Resources       `json:"resources"`
+	Persistence       bool            `json:"persistence"`
+	Ports             []PublishedPort `json:"ports,omitempty"`
+	DiscardDiskOnStop bool            `json:"discard_disk_on_stop,omitempty"`
 }
 type Machine struct {
 	ID                  string          `json:"id"`
@@ -36,6 +37,7 @@ type Machine struct {
 	Template            string          `json:"template"`
 	Resources           Resources       `json:"resources"`
 	Persistence         bool            `json:"persistence"`
+	DiscardDiskOnStop   bool            `json:"discard_disk_on_stop,omitempty"`
 	State               State           `json:"state"`
 	Generation          uint64          `json:"generation"`
 	CreatedAt           time.Time       `json:"created_at"`

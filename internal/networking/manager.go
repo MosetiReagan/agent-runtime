@@ -112,7 +112,7 @@ func (m *Manager) Prepare(ctx context.Context, id string, uid int, ports []api.P
 		if err := storage.WritePrivateFile(m.path(id), data); err != nil {
 			return nil, err
 		}
-		if err := plan.apply(ctx, uid); err != nil {
+		if err := plan.apply(ctx, uid, run); err != nil {
 			return nil, err
 		}
 		return &plan, nil

@@ -72,6 +72,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	request, _ := security.RandomID()
 	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("Cache-Control", "no-store")
 	if r.URL.Path == "/v1/health" && r.Method == "GET" {
 		protocol.JSON(w, 200, map[string]string{"status": "ok"})
 		return
@@ -128,9 +129,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		protocol.JSON(w, 200, map[string]string{"version": api.Version})
 		return
 	}
-	if r.URL.Path == "/metrics" {
+	if r.URL.Path == "/metrics" && r.Method == http.MethodGet {
 		if s.Metrics == nil {
-			http.Error(w, "metrics unavailable", 503)
+			s.fail(w, http.StatusServiceUnavailable, "METRICS_UNAVAILABLE", request)
 			return
 		}
 		s.Metrics.ServeHTTP(w, r)
@@ -142,21 +143,30 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	if len(parts) < 2 || parts[0] != "v1" || parts[1] != "machines" {
-		http.NotFound(w, r)
+		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
 		return
 	}
 	if len(parts) == 2 {
 		switch r.Method {
 		case "GET":
-			list, e := s.Engine.Store.List(tenant)
+			after, limit, e := security.MachinePage(r.URL.RawQuery)
+			if e != nil {
+				s.fail(w, http.StatusBadRequest, "INVALID_PAGINATION", request)
+				return
+			}
+			list, e := s.Engine.Store.ListPage(tenant, after, limit+1)
 			if e != nil {
 				s.fail(w, 500, "STORE_ERROR", request)
 				return
 			}
+			next := ""
+			if len(list) > limit {
+				next, list = list[limit-1].ID, list[:limit]
+			}
 			for i := range list {
 				list[i] = list[i].Public()
 			}
-			protocol.JSON(w, 200, map[string]any{"machines": list})
+			protocol.JSON(w, 200, map[string]any{"machines": list, "next_cursor": next})
 		case "POST":
 			var req api.CreateRequest
 			if protocol.Decode(w, r, &req) != nil {
@@ -164,14 +174,28 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				return
 			}
 			m, e := s.Engine.Create(r.Context(), tenant, r.Header.Get("Idempotency-Key"), req)
-			if e != nil {
+			switch {
+			case errors.Is(e, rt.ErrInvalidCreate):
+				s.fail(w, 400, "INVALID_CREATE_REQUEST", request)
+			case errors.Is(e, rt.ErrCreateConflict):
+				s.fail(w, 409, "IDEMPOTENCY_CONFLICT", request)
+			case errors.Is(e, rt.ErrCapacityExceeded):
+				s.fail(w, 409, "CAPACITY_EXCEEDED", request)
+			case errors.Is(e, rt.ErrProvisioning):
 				s.fail(w, 409, "PROVISIONING_FAILED", request)
-				return
+			case e != nil:
+				s.fail(w, 500, "STORE_ERROR", request)
+			default:
+				protocol.JSON(w, 201, m.Public())
 			}
-			protocol.JSON(w, 201, m.Public())
 		default:
+			w.Header().Set("Allow", "GET, POST")
 			s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
 		}
+		return
+	}
+	if !security.ID(parts[2]) {
+		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
 		return
 	}
 	id := parts[2]
@@ -200,6 +224,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			protocol.JSON(w, 200, m.Public())
 		default:
+			w.Header().Set("Allow", "GET, DELETE")
 			s.fail(w, 405, "METHOD_NOT_ALLOWED", request)
 		}
 		return
@@ -288,6 +313,21 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			protocol.JSON(w, 200, map[string]string{"status": "restored"})
 			return
 		}
+		if len(parts) == 5 && r.Method == http.MethodDelete {
+			if !security.ID(parts[4]) {
+				s.fail(w, http.StatusBadRequest, "INVALID_REQUEST", request)
+				return
+			}
+			err := s.Engine.WithStopped(r.Context(), id, tenant, func(current api.Machine) error {
+				return s.Checkpoints.Delete(current, parts[4])
+			})
+			if err != nil {
+				s.fail(w, http.StatusConflict, "CHECKPOINT_DELETE_FAILED", request)
+				return
+			}
+			protocol.JSON(w, http.StatusOK, map[string]string{"status": "deleted"})
+			return
+		}
 	}
 	path := ""
 	switch {
@@ -302,7 +342,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case action == "files" && len(parts) == 4 && (r.Method == "GET" || r.Method == "POST" || r.Method == "DELETE"):
 		path = "/files?" + r.URL.RawQuery
 	default:
-		http.NotFound(w, r)
+		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
 		return
 	}
 	g, e := s.Engine.Guest(id, tenant)

@@ -1,5 +1,7 @@
 """Client for the experimental API over HTTP or a local Unix socket."""
 
+from __future__ import annotations
+
 import base64
 import http.client
 import json
@@ -11,16 +13,32 @@ import urllib.parse
 import urllib.request
 import uuid
 from contextlib import contextmanager
+from collections.abc import Iterator, Mapping
 from dataclasses import dataclass
+from typing import Any, TypedDict
 
 _MAX_RESPONSE = 12 * 1024 * 1024
 _MAX_STREAM_LINE = _MAX_RESPONSE
 
 
 class RuntimeErrorResponse(Exception):
-    def __init__(self, status, body):
+    def __init__(self, status: int, body: str):
         super().__init__(f"runtime HTTP {status}: {body}")
         self.status, self.body = status, body
+        self.code: str | None = None
+        self.request_id: str | None = None
+        try:
+            error = json.loads(body)
+        except ValueError:
+            return
+        if isinstance(error, dict):
+            self.code, self.request_id = error.get("code"), error.get("request_id")
+
+
+class Resources(TypedDict):
+    cpu: int
+    memory_mb: int
+    disk_gb: int
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -29,7 +47,11 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 
 
 class Client:
-    def __init__(self, api_key=None, base_url="unix:///run/agent-runtime/host.sock", timeout=310):
+    def __init__(self, api_key: str | None = None, base_url: str = "unix:///run/agent-runtime/host.sock",
+                 timeout: float = 310, read_retries: int = 1):
+        if timeout <= 0 or not 0 <= read_retries <= 3:
+            raise ValueError("expected a positive timeout and 0–3 read retries")
+        self.read_retries = read_retries
         self.api_key = api_key or os.environ.get("AGENT_RUNTIME_API_KEY", "")
         if not self.api_key:
             raise ValueError("api_key required")
@@ -85,9 +107,20 @@ class Client:
         with response:
             yield response
 
-    def request(self, method, path, payload=None, key=None, raw=False):
-        with self._response(method, path, payload, key) as response:
-            body = response.read(_MAX_RESPONSE + 1)
+    def request(self, method: str, path: str, payload: Any = None, key: str | None = None, raw: bool = False) -> Any:
+        retries = self.read_retries if method.upper() == "GET" else 0
+        for attempt in range(retries + 1):
+            try:
+                with self._response(method, path, payload, key) as response:
+                    body = response.read(_MAX_RESPONSE + 1)
+                break
+            except RuntimeErrorResponse as error:
+                if attempt == retries or error.status not in (502, 503, 504):
+                    raise
+            except (OSError, http.client.HTTPException):
+                if attempt == retries:
+                    raise
+            time.sleep(0.1 * 2 ** attempt)
         if len(body) > _MAX_RESPONSE:
             raise ValueError("response exceeds SDK limit")
         return body if raw else json.loads(body)
@@ -109,20 +142,41 @@ class Client:
 
 
 class Machines:
-    def __init__(self, client):
+    def __init__(self, client: Client):
         self.client = client
 
-    def create(self, template, resources, persistence=True, idempotency_key=None, ports=None):
+    def create(self, template: str, resources: Resources, persistence: bool = True,
+               idempotency_key: str | None = None, ports: list[dict[str, Any]] | None = None, *,
+               discard_disk_on_stop: bool = False) -> Machine:
+        payload = {"template": template, "resources": resources, "persistence": persistence, "ports": ports or []}
+        if discard_disk_on_stop:
+            payload.update(persistence=False, discard_disk_on_stop=True)
         value = self.client.request(
-            "POST", "/machines", {"template": template, "resources": resources, "persistence": persistence, "ports": ports or []},
+            "POST", "/machines", payload,
             idempotency_key or str(uuid.uuid4()),
         )
         return Machine(self.client, value)
 
-    def list(self):
-        return [Machine(self.client, v) for v in self.client.request("GET", "/machines")["machines"]]
+    def list_page(self, limit: int = 100, after: str | None = None) -> tuple[list[Machine], str]:
+        query = {"limit": str(limit)}
+        if after is not None:
+            query["after"] = after
+        result = self.client.request("GET", "/machines?" + urllib.parse.urlencode(query))
+        return [Machine(self.client, record) for record in result["machines"]], result.get("next_cursor", "")
 
-    def get(self, machine_id):
+    def list(self) -> list[Machine]:
+        machines = []
+        cursor = ""
+        while True:
+            page, next_cursor = self.list_page(after=cursor or None)
+            machines.extend(page)
+            if not next_cursor:
+                return machines
+            if not isinstance(next_cursor, str) or next_cursor <= cursor or not page:
+                raise ValueError("invalid machine list cursor")
+            cursor = next_cursor
+
+    def get(self, machine_id: str) -> Machine:
         return Machine(self.client, self.client.request("GET", "/machines/" + _quote(machine_id)))
 
 
@@ -142,7 +196,7 @@ class ExecutionResult:
 
 
 class Machine:
-    def __init__(self, client, value):
+    def __init__(self, client: Client, value: dict[str, Any]):
         self.client, self.value, self.id = client, value, value["id"]
 
     @property
@@ -179,13 +233,15 @@ class Machine:
                 raise TimeoutError(f"machine did not enter {state}")
             time.sleep(0.5)
 
-    def start_execution(self, command, timeout=60, env=None, working_directory=""):
+    def start_execution(self, command: str, timeout: int = 60, env: Mapping[str, str] | None = None,
+                        working_directory: str = "") -> dict[str, Any]:
         return self.client.request("POST", self.path + "/exec", {
-            "command": command, "timeout_seconds": timeout, "env": env or {},
+            "command": command, "timeout_seconds": timeout, "env": dict(env or {}),
             "working_directory": working_directory,
         })
 
-    def exec(self, command, timeout=60, env=None, working_directory=""):
+    def exec(self, command: str, timeout: int = 60, env: Mapping[str, str] | None = None,
+             working_directory: str = "") -> ExecutionResult:
         value = self.start_execution(command, timeout, env, working_directory)
         deadline = time.monotonic() + timeout + 10
         while value["state"] == "RUNNING":
@@ -195,7 +251,8 @@ class Machine:
             value = self.execution(value["id"])
         return ExecutionResult(**value)
 
-    def exec_stream(self, command, timeout=60, env=None, working_directory=""):
+    def exec_stream(self, command: str, timeout: int = 60, env: Mapping[str, str] | None = None,
+                    working_directory: str = "") -> Iterator[dict[str, Any]]:
         value = self.start_execution(command, timeout, env, working_directory)
         yield from self.stream_execution(value["id"])
 
@@ -219,7 +276,7 @@ class Machine:
             raise ValueError("upload exceeds 8 MiB")
         return self.client.request("POST", self._file_path(path), {"content_base64": base64.b64encode(data).decode()})
 
-    def download(self, path):
+    def download(self, path: str) -> bytes:
         return self.client.request("GET", self._file_path(path), raw=True)
 
     def list_files(self, path="/"):
@@ -236,6 +293,9 @@ class Machine:
 
     def restore(self, checkpoint_id):
         return self.client.request("POST", self.path + "/checkpoints/" + _quote(checkpoint_id) + "/restore", {})
+
+    def delete_checkpoint(self, checkpoint_id: str) -> dict[str, str]:
+        return self.client.request("DELETE", self.path + "/checkpoints/" + _quote(checkpoint_id))
 
     def backup(self):
         return self.client.request("POST", self.path + "/backups")

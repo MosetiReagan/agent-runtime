@@ -33,7 +33,17 @@ type Engine struct {
 	ObserveOperation func(string, bool, time.Time, time.Time)
 }
 
-var errLifecycle = errors.New("invalid lifecycle transition")
+type diskDiscarder interface {
+	DiscardDisk(context.Context, string) error
+}
+
+var (
+	errLifecycle        = errors.New("invalid lifecycle transition")
+	ErrInvalidCreate    = errors.New("invalid machine creation request")
+	ErrCreateConflict   = errors.New("creation idempotency conflict")
+	ErrCapacityExceeded = errors.New("node capacity exceeded")
+	ErrProvisioning     = errors.New("machine provisioning failed")
+)
 
 func (e *Engine) save(m *api.Machine) error {
 	next := *m
@@ -99,11 +109,14 @@ func (e *Engine) CreateAssigned(ctx context.Context, tenant, id string, req api.
 }
 
 func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req api.CreateRequest) (api.Machine, error) {
-	if !security.ID(tenant) || len(key) < 1 || len(key) > 128 {
-		return api.Machine{}, errors.New("valid tenant and Idempotency-Key required")
+	if !security.ID(tenant) || !security.ValidIdempotencyKey(key) {
+		return api.Machine{}, ErrInvalidCreate
 	}
 	if err := security.ValidateCreate(req); err != nil {
-		return api.Machine{}, err
+		return api.Machine{}, errors.Join(ErrInvalidCreate, err)
+	}
+	if _, available := e.Backend.(diskDiscarder); req.DiscardDiskOnStop && !available {
+		return api.Machine{}, errors.Join(ErrInvalidCreate, errors.New("backend lacks disposable disks"))
 	}
 	m, unlock, err := e.reserve(ctx, tenant, key, assigned, req, nil)
 	if err != nil {
@@ -116,14 +129,27 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 		}
 		defer unlock()
 		m, err = e.Store.Get(m.ID, tenant)
-		if err == nil && assigned != "" && (m.State == api.Creating || m.State == api.Starting) {
-			err = e.perform(ctx, &m, "start")
+		if err != nil {
+			return m, err
+		}
+		switch {
+		case m.ActiveOperation == nil && (m.State == api.Creating || m.State == api.Starting):
+			err = e.provision(ctx, &m)
+		case m.State == api.Failed:
+			err = ErrProvisioning
 		}
 		return m, err
 	}
 	defer unlock()
-	err = e.perform(ctx, &m, "start")
+	err = e.provision(ctx, &m)
 	return m, err
+}
+
+func (e *Engine) provision(ctx context.Context, m *api.Machine) error {
+	if err := e.perform(ctx, m, "start"); err != nil {
+		return errors.Join(ErrProvisioning, err)
+	}
+	return nil
 }
 
 // reserve serializes admission alone. The acquired machine lock protects a new
@@ -144,11 +170,11 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	cpu, mem, disk := 0, 0, 0
 	for _, m := range list {
 		if assigned != "" && m.ID == assigned && (m.Tenant != tenant || m.IdempotencyKey != key) {
-			return api.Machine{}, nil, errors.New("assigned machine ID conflict")
+			return api.Machine{}, nil, ErrCreateConflict
 		}
 		if m.Tenant == tenant && m.IdempotencyKey == key {
 			if m.RequestDigest != digest || (assigned != "" && m.ID != assigned) {
-				return api.Machine{}, nil, errors.New("idempotency conflict")
+				return api.Machine{}, nil, ErrCreateConflict
 			}
 			return m, nil, nil
 		}
@@ -160,7 +186,7 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	}
 	if cpu+req.Resources.CPU > e.MaxCPU || mem+req.Resources.MemoryMB > e.MaxMemoryMB ||
 		(e.MaxDiskGB > 0 && disk+req.Resources.DiskGB > e.MaxDiskGB) {
-		return api.Machine{}, nil, errors.New("node capacity exceeded")
+		return api.Machine{}, nil, ErrCapacityExceeded
 	}
 	id := assigned
 	if id == "" {
@@ -175,7 +201,8 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	}
 	now := time.Now().UTC()
 	m := api.Machine{ID: id, Tenant: tenant, Template: req.Template, Resources: req.Resources, Persistence: req.Persistence, Ports: req.Ports,
-		State: api.Creating, Generation: 1, CreatedAt: now, UpdatedAt: now, IdempotencyKey: key, RequestDigest: digest, ActiveOperation: op}
+		DiscardDiskOnStop: req.DiscardDiskOnStop,
+		State:             api.Creating, Generation: 1, CreatedAt: now, UpdatedAt: now, IdempotencyKey: key, RequestDigest: digest, ActiveOperation: op}
 	if err := e.Store.Save(m); err != nil {
 		unlock()
 		return m, nil, err
@@ -199,7 +226,19 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 		}
 	case "stop":
 		interim, target = api.Stopping, api.Stopped
-		operate = func() error { return e.Backend.Stop(ctx, m.ID) }
+		operate = func() error {
+			if err := e.Backend.Stop(ctx, m.ID); err != nil {
+				return err
+			}
+			if !m.DiscardDiskOnStop {
+				return nil
+			}
+			backend, ok := e.Backend.(diskDiscarder)
+			if !ok {
+				return errors.New("backend cannot discard the allocated disk")
+			}
+			return backend.DiscardDisk(ctx, m.ID)
+		}
 	case "delete":
 		interim, target = api.Destroying, api.Destroyed
 		operate = func() error { return e.Backend.Destroy(ctx, m.ID) }
@@ -228,6 +267,16 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 		return err
 	}
 	if err := operate(); err != nil {
+		// These requests may be interrupted after changing host state. Leave
+		// the durable transition in place so reconciliation can finish cleanup.
+		if ctx.Err() != nil || action != "start" {
+			return err
+		}
+		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+		defer cancel()
+		if cleanupErr := e.Backend.Stop(cleanup, m.ID); cleanupErr != nil {
+			return errors.Join(err, cleanupErr)
+		}
 		return e.fail(m, err)
 	}
 	return e.transition(m, target)
@@ -318,8 +367,13 @@ func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
 			}
 			return nil
 		}
-		cleanup := e.Backend.Stop(ctx, m.ID)
-		return e.fail(m, errors.Join(errors.New("authenticated VMM unavailable"), cleanup))
+		if err := e.Backend.Stop(ctx, m.ID); err != nil {
+			if m.State == api.Running {
+				return errors.Join(err, e.transition(m, api.Recovering))
+			}
+			return err
+		}
+		return e.fail(m, errors.New("authenticated VMM unavailable"))
 	case api.Stopping:
 		return e.perform(ctx, m, "stop")
 	case api.Destroying:

@@ -6,7 +6,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"log/slog"
-	"strings"
 	"time"
 
 	"example.org/agent-runtime/internal/machine"
@@ -32,7 +31,7 @@ func (e *Engine) ActionKey(ctx context.Context, id, tenant, action, key string) 
 	default:
 		return api.Machine{}, errors.New("invalid lifecycle operation")
 	}
-	if len(key) > 128 || strings.ContainsRune(key, 0) {
+	if key != "" && !security.ValidIdempotencyKey(key) {
 		return api.Machine{}, errors.New("invalid lifecycle operation")
 	}
 	if key == "" {

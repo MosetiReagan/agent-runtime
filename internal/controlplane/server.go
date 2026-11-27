@@ -62,7 +62,9 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			protocol.JSON(w, http.StatusOK, map[string]string{"status": "ready"})
 		default:
-			s.admin(w, r, parts[1:])
+			if s.recordAdministration(w, r, "", "administrator", parts) {
+				s.admin(w, r, parts[1:])
+			}
 		}
 		return
 	}
@@ -184,13 +186,25 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
 	ctx := r.Context()
 	tenant := actor.Tenant
+	switch {
+	case r.URL.Path == "/v1/version" && r.Method == http.MethodGet:
+		protocol.JSON(w, http.StatusOK, map[string]string{"version": api.Version})
+		return
+	case r.URL.Path == "/v1/nodes" && r.Method == http.MethodGet:
+		data, err := s.DB.TenantNodes(ctx, tenant)
+		output(w, data, err, http.StatusOK)
+		return
+	}
 	if len(parts) >= 2 && parts[0] == "v1" {
 		switch {
 		case parts[1] == "images":
 			s.imageRoutes(w, r, parts, tenant)
 			return
 		case parts[1] == "organization":
-			s.manageOrganization(w, r, parts, actor)
+			// Only an owner can mutate organization membership or keys.
+			if actor.Role != "owner" || s.recordAdministration(w, r, tenant, actor.KeyID, parts) {
+				s.manageOrganization(w, r, parts, actor)
+			}
 			return
 		case len(parts) == 2 && parts[1] == "usage" && r.Method == http.MethodGet:
 			s.organizationUsage(w, r, actor)
@@ -206,16 +220,17 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
 		return
 	}
 	if len(parts) == 2 && r.Method == http.MethodGet {
-		list, err := s.DB.Machines(ctx, tenant)
+		after, limit, err := security.MachinePage(r.URL.RawQuery)
 		if err != nil {
-			fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+			fail(w, http.StatusBadRequest, "INVALID_PAGINATION")
 			return
 		}
-		protocol.JSON(w, http.StatusOK, map[string]json.RawMessage{"machines": list})
+		value, err := s.DB.Machines(ctx, tenant, after, limit)
+		output(w, value, err, http.StatusOK)
 		return
 	}
 	key := r.Header.Get("Idempotency-Key")
-	if len(key) > 128 || strings.ContainsRune(key, 0) {
+	if key != "" && !security.ValidIdempotencyKey(key) {
 		fail(w, http.StatusBadRequest, "INVALID_IDEMPOTENCY_KEY")
 		return
 	}

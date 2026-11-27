@@ -91,7 +91,14 @@
         "summary": "List tenant machines",
         "responses": {
           "200": {
-            "description": "Successful response"
+            "description": "Tenant-scoped page",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MachinePage"
+                }
+              }
+            }
           },
           "400": {
             "description": "Invalid request"
@@ -117,7 +124,27 @@
             "bearerAuth": []
           }
         ],
-        "parameters": []
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 500,
+              "default": 100
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "description": "Lists tenant machines in ascending ID order. Follow next_cursor to read subsequent pages."
       }
     },
     "/v1/machines/{id}": {
@@ -989,7 +1016,8 @@
             "bearerAuth": []
           }
         ],
-        "parameters": []
+        "parameters": [],
+        "description": "Version of the receiving runtime or hosted control-plane binary."
       }
     },
     "/v1/nodes": {
@@ -1023,7 +1051,8 @@
             "bearerAuth": []
           }
         ],
-        "parameters": []
+        "parameters": [],
+        "description": "Self-hosted returns the local runtime node. Hosted returns ID and online status for nodes currently assigned to the tenant's machines."
       }
     },
     "/v1/machines/{id}/backups": {
@@ -2518,6 +2547,818 @@
           }
         }
       }
+    },
+    "/v1/machines/{id}/checkpoints/{checkpoint_id}": {
+      "delete": {
+        "summary": "Delete a stopped machine's filesystem checkpoint",
+        "description": "Repeated deletion of an absent checkpoint succeeds for a stopped machine owned by the requesting tenant.",
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          },
+          {
+            "name": "checkpoint_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Checkpoint withdrawn",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "status": {
+                      "const": "deleted"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Machine not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Machine must be stopped or checkpoint deletion failed",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users": {
+      "get": {
+        "summary": "List hosted users",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a hosted user",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "201": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminUserCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/users/{id}": {
+      "delete": {
+        "summary": "Disable a hosted user",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/organizations": {
+      "get": {
+        "summary": "List hosted organizations",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Create a hosted organization",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "201": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminOrganizationCreate"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/organizations/{id}/quota": {
+      "put": {
+        "summary": "Set organization resource ceilings",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminQuota"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/organizations/{id}/keys": {
+      "post": {
+        "summary": "Register a bootstrap tenant key",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "201": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminTenantKey"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/organizations/{id}/keys/{key}": {
+      "delete": {
+        "summary": "Revoke an organization key",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ]
+      }
+    },
+    "/admin/nodes": {
+      "get": {
+        "summary": "List enrolled nodes and health",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      },
+      "post": {
+        "summary": "Enroll or update a compute node",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "201": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEnrollment"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/admin/nodes/{id}": {
+      "delete": {
+        "summary": "Disable a compute node",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ]
+      }
+    },
+    "/v1/readiness": {
+      "get": {
+        "summary": "Check database migration readiness",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "200": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        }
+      }
+    },
+    "/admin/organizations/{id}/tariffs": {
+      "post": {
+        "summary": "Add a scheduled accounting tariff",
+        "tags": [
+          "Hosted administration"
+        ],
+        "security": [
+          {
+            "bearerAuth": []
+          }
+        ],
+        "description": "Requires the hosted administrator bearer token.",
+        "responses": {
+          "201": {
+            "description": "Authenticated administrative response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "401": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "403": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "404": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "409": {
+            "$ref": "#/components/responses/RuntimeError"
+          },
+          "503": {
+            "$ref": "#/components/responses/RuntimeError"
+          }
+        },
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "effective_at",
+                  "currency",
+                  "cpu_hour_micros",
+                  "memory_gib_hour_micros"
+                ],
+                "properties": {
+                  "effective_at": {
+                    "type": "string",
+                    "format": "date-time"
+                  },
+                  "currency": {
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "cpu_hour_micros": {
+                    "type": "integer",
+                    "minimum": 0
+                  },
+                  "memory_gib_hour_micros": {
+                    "type": "integer",
+                    "minimum": 0
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2577,6 +3418,11 @@
               "$ref": "#/components/schemas/PublishedPort"
             },
             "maxItems": 8
+          },
+          "discard_disk_on_stop": {
+            "type": "boolean",
+            "default": false,
+            "description": "Discard the root disk on stop. Creation requires persistence=false when enabled."
           }
         }
       },
@@ -2735,6 +3581,11 @@
           },
           "disk_resize_pending": {
             "type": "boolean"
+          },
+          "discard_disk_on_stop": {
+            "type": "boolean",
+            "default": false,
+            "description": "Discard the root disk on stop. Creation requires persistence=false when enabled."
           }
         }
       },
@@ -2883,6 +3734,156 @@
           "expires_at": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "MachinePage": {
+        "type": "object",
+        "required": [
+          "machines",
+          "next_cursor"
+        ],
+        "properties": {
+          "machines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Machine"
+            }
+          },
+          "next_cursor": {
+            "type": "string",
+            "description": "Pass as after to continue. Empty at the end."
+          }
+        }
+      },
+      "AdminUserCreate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "subject": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "id",
+          "subject"
+        ]
+      },
+      "AdminOrganizationCreate": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "name": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 256
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ]
+      },
+      "AdminQuota": {
+        "type": "object",
+        "properties": {
+          "max_cpu": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_memory_mb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_machines": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "max_disk_gb": {
+            "type": "integer",
+            "minimum": 0
+          }
+        },
+        "required": [
+          "max_cpu",
+          "max_memory_mb",
+          "max_machines"
+        ]
+      },
+      "AdminEnrollment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "total_cpu": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "total_memory_mb": {
+            "type": "integer",
+            "minimum": 128
+          },
+          "total_disk_gb": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "endpoint": {
+            "type": "string",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "id",
+          "sha256",
+          "total_cpu",
+          "total_memory_mb"
+        ]
+      },
+      "AdminTenantKey": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z0-9][a-z0-9-]{0,63}$"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[A-Fa-f0-9]{64}$"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "sha256",
+          "expires_at"
+        ]
+      }
+    },
+    "responses": {
+      "RuntimeError": {
+        "description": "Structured API error",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
           }
         }
       }

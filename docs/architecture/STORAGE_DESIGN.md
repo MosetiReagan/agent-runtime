@@ -7,6 +7,12 @@ disk's virtual size to its requested `disk_gb` allocation. The guest extends the
 mounted ext4 filesystem with `resize2fs` before readiness. Use the disk API to grow the allocation. A running guest uses a drive refresh
 and online ext4 growth. Shrinking remains unsupported.
 
+The root disk survives a normal stop. To request a fresh root after every
+stop or restart, create the machine with `discard_disk_on_stop`. The supervisor
+durably completes the discard before marking it stopped. Stopped disposable
+machines have no disk for a filesystem checkpoint or backup. Existing records
+without this policy retain their data.
+
 Optional `max_disk_gb` limits the sum of machine allocations accepted by a node.
 Sparse files and reflinks defer physical allocation. Enable the backend's
 reserve_disk_space setting to preallocate new disks and expanded capacity on a

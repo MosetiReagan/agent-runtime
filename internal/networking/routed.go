@@ -137,7 +137,9 @@ func run(ctx context.Context, input, name string, args ...string) ([]byte, error
 	return output, nil
 }
 
-func (r RoutedPlan) apply(ctx context.Context, uid int) error {
+type commandRunner func(context.Context, string, string, ...string) ([]byte, error)
+
+func (r RoutedPlan) apply(ctx context.Context, uid int, run commandRunner) error {
 	p := r.Plan
 	for _, args := range [][]string{
 		{"netns", "add", p.Namespace},

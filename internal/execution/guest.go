@@ -35,6 +35,8 @@ type Guest struct {
 	mu        sync.Mutex
 	jobs      map[string]*job
 	slots     chan struct{}
+	workers   sync.WaitGroup
+	closed    bool
 }
 
 func NewGuest(token, root string, rotating bool, identity *Identity) (*Guest, error) {
@@ -51,7 +53,16 @@ func NewGuest(token, root string, rotating bool, identity *Identity) (*Guest, er
 	return &Guest{Token: token, rotating: rotating, workspace: root, identity: identity, root: workspace, jobs: map[string]*job{}, slots: make(chan struct{}, 16)}, nil
 }
 
-func (g *Guest) Close() error { return g.root.Close() }
+func (g *Guest) Close() error {
+	g.mu.Lock()
+	g.closed = true
+	for _, j := range g.jobs {
+		j.cancel()
+	}
+	g.mu.Unlock()
+	g.workers.Wait()
+	return g.root.Close()
+}
 func (g *Guest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if !protocol.AuthenticateGuest(w, r, g.Token, g.rotating) {
 		return
@@ -117,6 +128,16 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "timeout out of bounds", 400)
 		return
 	}
+	if strings.ContainsRune(req.Command, 0) || strings.ContainsRune(req.WorkingDirectory, 0) {
+		http.Error(w, "invalid execution", http.StatusBadRequest)
+		return
+	}
+	for key, value := range req.Env {
+		if key == "" || strings.ContainsAny(key, "=\x00") || strings.ContainsRune(value, 0) {
+			http.Error(w, "invalid environment", http.StatusBadRequest)
+			return
+		}
+	}
 	select {
 	case g.slots <- struct{}{}:
 	default:
@@ -132,6 +153,13 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 	ctx, cancel := context.WithTimeout(context.Background(), time.Duration(req.TimeoutSeconds)*time.Second)
 	j := &job{value: api.Execution{ID: id, State: "RUNNING", ExitCode: -1}, cancel: cancel}
 	g.mu.Lock()
+	if g.closed {
+		g.mu.Unlock()
+		cancel()
+		<-g.slots
+		http.Error(w, "guest is shutting down", http.StatusServiceUnavailable)
+		return
+	}
 	g.expireJobs(time.Now(), 127)
 	if len(g.jobs) >= 128 {
 		g.mu.Unlock()
@@ -141,8 +169,10 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	g.jobs[id] = j
+	g.workers.Add(1)
 	g.mu.Unlock()
 	go func() {
+		defer g.workers.Done()
 		defer func() {
 			<-g.slots
 			cancel()
@@ -171,13 +201,6 @@ func (g *Guest) execute(w http.ResponseWriter, r *http.Request) {
 		cmd.Stderr = errOut
 		cmd.Env = []string{"PATH=/usr/local/bin:/usr/bin:/bin", "HOME=/root", "LANG=C.UTF-8"}
 		for k, v := range req.Env {
-			if strings.ContainsAny(k, "=\x00") || strings.ContainsRune(v, 0) {
-				j.mu.Lock()
-				j.value.State = "FAILED"
-				j.value.Error = "invalid environment"
-				j.mu.Unlock()
-				return
-			}
 			cmd.Env = append(cmd.Env, k+"="+v)
 		}
 		if g.identity != nil {

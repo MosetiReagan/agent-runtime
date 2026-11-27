@@ -203,6 +203,20 @@ func (p *PostgresStore) List(tenant string) ([]api.Machine, error) {
 	return machines, err
 }
 
+func (p *PostgresStore) ListPage(tenant, after string, count int) ([]api.Machine, error) {
+	raw, err := p.sql(`SELECT COALESCE(jsonb_agg(record ORDER BY machine_id COLLATE "C"),'[]'::jsonb)
+ FROM (SELECT record,machine_id FROM runtime_machine_records
+ WHERE namespace=:'namespace' AND tenant=:'tenant' AND machine_id COLLATE "C">:'after'
+ ORDER BY machine_id COLLATE "C" LIMIT :'count'::int) page;`,
+		map[string]string{"tenant": tenant, "after": after, "count": fmt.Sprint(count)})
+	if err != nil {
+		return nil, err
+	}
+	var machines []api.Machine
+	err = json.Unmarshal(raw, &machines)
+	return machines, err
+}
+
 func (p *PostgresStore) Operation(id, keyHash string) (api.Operation, error) {
 	var op api.Operation
 	if !security.ID(id) || !validOperationKey(keyHash) {

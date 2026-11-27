@@ -23,7 +23,7 @@ var errUnauthorized = errors.New("credentials not authorized")
 type Postgres struct{ Service string }
 
 func (p Postgres) Ready(ctx context.Context) bool {
-	result, err := p.Query(ctx, `SELECT to_json(EXISTS (SELECT 1 FROM schema_migrations WHERE version=8));`, nil)
+	result, err := p.Query(ctx, `SELECT to_json(EXISTS (SELECT 1 FROM schema_migrations WHERE version=9));`, nil)
 	return err == nil && string(result) == "true"
 }
 
@@ -85,9 +85,25 @@ func (p Postgres) Nodes(ctx context.Context) (json.RawMessage, error) {
  FROM nodes ORDER BY id) n;`, nil)
 }
 
-func (p Postgres) Machines(ctx context.Context, tenant string) (json.RawMessage, error) {
-	return p.Query(ctx, `SELECT COALESCE(jsonb_agg(hosted_machine(m) ORDER BY m.created_at, m.id),'[]'::jsonb)
- FROM machines m WHERE m.organization_id=:'tenant';`, map[string]string{"tenant": tenant})
+func (p Postgres) Machines(ctx context.Context, tenant, after string, limit int) (json.RawMessage, error) {
+	return p.Query(ctx, `WITH page AS (
+ SELECT m AS entry,m.id FROM machines m WHERE m.organization_id=:'tenant' AND m.id COLLATE "C">:'after'
+ ORDER BY m.id COLLATE "C" LIMIT (:'limit'::int+1)
+ ), included AS (
+ SELECT entry,id FROM page ORDER BY id COLLATE "C" LIMIT :'limit'::int
+ )
+ SELECT jsonb_build_object(
+ 'machines',COALESCE((SELECT jsonb_agg(hosted_machine(entry) ORDER BY id COLLATE "C") FROM included),'[]'::jsonb),
+ 'next_cursor',CASE WHEN (SELECT count(*) FROM page)>:'limit'::int
+ THEN (SELECT id FROM included ORDER BY id COLLATE "C" DESC LIMIT 1) ELSE '' END);`,
+		map[string]string{"tenant": tenant, "after": after, "limit": fmt.Sprint(limit)})
+}
+
+func (p Postgres) TenantNodes(ctx context.Context, tenant string) (json.RawMessage, error) {
+	return p.Query(ctx, `SELECT jsonb_build_object('nodes',COALESCE(jsonb_agg(jsonb_build_object(
+ 'id',n.id,'online',n.enabled AND n.last_heartbeat>clock_timestamp()-interval '30 seconds') ORDER BY n.id),'[]'::jsonb))
+ FROM nodes n WHERE EXISTS(SELECT 1 FROM machines m WHERE m.node_id=n.id AND m.organization_id=:'tenant' AND m.state<>'DESTROYED');`,
+		map[string]string{"tenant": tenant})
 }
 
 func (p Postgres) Machine(ctx context.Context, tenant, id string) (json.RawMessage, error) {

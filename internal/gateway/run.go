@@ -25,11 +25,12 @@ import (
 )
 
 type Config struct {
-	Socket         string `json:"socket"`
-	Supervisor     string `json:"supervisor_socket"`
-	Listen         string `json:"listen,omitempty"`
-	TLSCertificate string `json:"tls_certificate,omitempty"`
-	TLSKey         string `json:"tls_key,omitempty"`
+	Socket            string `json:"socket"`
+	Supervisor        string `json:"supervisor_socket"`
+	Listen            string `json:"listen,omitempty"`
+	TLSCertificate    string `json:"tls_certificate,omitempty"`
+	TLSKey            string `json:"tls_key,omitempty"`
+	SocketGroupAccess bool   `json:"socket_group_access,omitempty"`
 }
 
 func Main(args []string) int {
@@ -91,6 +92,19 @@ func serve(c Config) error {
 		return err
 	}
 	defer unix.Close()
+	if c.SocketGroupAccess {
+		parent := filepath.Dir(c.Socket)
+		info, err := os.Stat(parent)
+		if err != nil || (info.Mode().Perm() != 0700 && info.Mode().Perm() != 0750) {
+			return errors.New("group-access gateway requires a dedicated 0700 or 0750 socket directory")
+		}
+		if err := os.Chmod(c.Socket, 0660); err != nil {
+			return err
+		}
+		if err := os.Chmod(parent, 0750); err != nil {
+			return err
+		}
+	}
 	transport := &http.Transport{
 		ResponseHeaderTimeout: 5 * time.Minute,
 		IdleConnTimeout:       90 * time.Second,

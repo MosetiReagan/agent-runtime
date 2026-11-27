@@ -1,0 +1,26 @@
+# Implementation tracker
+
+Labels: IMPLEMENTED = working code exists; TESTED = relevant executed tests pass;
+VERIFIED = target behavior observed in the recorded environment; EXPERIMENTAL =
+not production qualified; BLOCKED = external prerequisite unavailable;
+NOT_IMPLEMENTED = no implementation. Labels do not imply each other or milestone
+completion. PASS/WARN/FAIL in doctor are separate diagnostic check results.
+
+| Capability | Status | Evidence/scope |
+|---|---|---|
+| Repository and host audit | IMPLEMENTED, VERIFIED | architecture/INITIAL_ENVIRONMENT_AUDIT.md; evidence/initial-host.json |
+| Go doctor/JSON/exit policy | IMPLEMENTED, TESTED, EXPERIMENTAL | execution/build/test results in TEST_EVIDENCE.md |
+| Actual empty KVM VM probe | IMPLEMENTED | real result in evidence/doctor.json, no guest-boot inference |
+| Firecracker API/vsock proof tool | IMPLEMENTED, EXPERIMENTAL | actual guest path BLOCKED; pure helpers tested separately |
+| Guest echo diagnostic | IMPLEMENTED, EXPERIMENTAL | challenge-validation tests; guest execution BLOCKED |
+| Scratch storage feasibility | IMPLEMENTED, EXPERIMENTAL | actual reflink/integrity results in evidence/checks.json |
+| Architecture/threat design | IMPLEMENTED, EXPERIMENTAL | requirements, not active enforcement |
+| Jailer/seccomp/cgroup verification | BLOCKED | external process proof and enforcement not independently observed |
+| Guest networking/storage feasibility | BLOCKED | M0 real guest and approved networking required |
+| M1 runtime/backend/host-agent/guest-agent | NOT_IMPLEMENTED | M0 gate not passed |
+| M2 runtime persistence/quotas/checkpoints/backup | NOT_IMPLEMENTED | scratch probe is not storage engine |
+| M3 egress/auth/authz/audit/security regressions | NOT_IMPLEMENTED | no services exposed |
+| M4 REST/OpenAPI/SDK/runtime commands/streaming | NOT_IMPLEMENTED | doctor only |
+| M5 installers/upgrades/release artifacts | NOT_IMPLEMENTED | no release |
+| M6 hosted control plane/scheduler/billing | NOT_IMPLEMENTED | no commercial dependency |
+| M7 production qualification/benchmarks | NOT_IMPLEMENTED | no release claims |

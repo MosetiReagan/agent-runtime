@@ -1,0 +1,31 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-11-27T10:12:17Z",
+  "status": "BLOCKED",
+  "guest_boot": "BLOCKED",
+  "host_guest_transport": "BLOCKED",
+  "jailer_enforcement": "BLOCKED",
+  "network_isolation": "NOT_IMPLEMENTED",
+  "checks": [
+    {
+      "name": "kvm",
+      "status": "BLOCKED",
+      "detail": "[Errno 13] Permission denied: '/dev/kvm'"
+    },
+    {
+      "name": "firecracker",
+      "status": "BLOCKED",
+      "detail": "binary not in PATH; nothing installed"
+    },
+    {
+      "name": "jailer",
+      "status": "BLOCKED",
+      "detail": "binary not in PATH; nothing installed"
+    },
+    {
+      "name": "boot",
+      "status": "BLOCKED",
+      "detail": "preflight only; dedicated operator-launched Jailer and trusted image required"
+    }
+  ]
+}

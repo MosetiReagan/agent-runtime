@@ -1,0 +1,18 @@
+{
+  "broken_local_markdown_links": [],
+  "current_local_gate_failures": [],
+  "diff_check": {
+    "argv": [
+      "git",
+      "diff",
+      "--check"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "readback": {
+    "docs/PROJECT_STATUS.md": "# Project status\n\nMilestone 0: **INCOMPLETE; infrastructure acceptance BLOCKED**. No milestone is\ncomplete. No runtime release exists. Host classification: **UNSUPPORTED**.\n\nImplemented: Go doctor CLI, actual host audit, opt-in Firecracker/vsock proof tool,\ntrusted guest echo diagnostic, scratch storage feasibility, local tests and design\ndocuments. Actual tests/results are in TEST_EVIDENCE.md; raw evidence is retained.\nNo host service, firewall, routes, kernel modules or device permissions were changed.\n\nIncomplete: actual jailed guest boot/transport, trusted reproducible images, guest\nnetwork/storage feasibility. No M1 runtime/backend/agents or later milestone code\nis claimed. No security or performance acceptance has passed through mocks.\n\nNext: fix any recorded local test failures; obtain a KVM-capable individually\nqualified host; verify/pin supported matching Firecracker/Jailer and trusted images;\nrun actual jailed boot/vsock proof, approved guest network tests and guest disk\npersistence checks. Only then close M0 and proceed to M1.\n",
+    "docs/TEST_EVIDENCE.md": "# Test evidence\n\nObserved: 2026-11-27T10:11:57.946470+00:00\n\nCommands/stdout/stderr/exit codes: [checks.json](evidence/checks.json). Actual host\nobservations: [initial-host.json](evidence/initial-host.json); runtime preflight:\n[doctor.json](evidence/doctor.json), [Firecracker](evidence/firecracker-preflight.json).\n\n| Check | Result | Exit |\n|---|---|---|\n| gofmt | PASSED | 0 |\n| go_version | PASSED | 0 |\n| go_test_race | PASSED | 0 |\n| go_vet | PASSED | 0 |\n| go_build | PASSED | 0 |\n| doctor_json | BLOCKED | 1 |\n| doctor_human | BLOCKED | 1 |\n| doctor_missing_storage | PASSED expected fail-closed exit (host report remains unsupported) | 1 |\n| non_linux_build | PASSED | 0 |\n| python_tests | PASSED | 0 |\n| python_compile | PASSED | 0 |\n| storage_probe | PASSED | 0 |\n| firecracker_preflight | BLOCKED | 2 |\n| python_tests_after_review | PASSED | 0 |\n\nThe first Python suite contained a redundant socketpair with an unclosed endpoint.\nReview removed it and reran the suite with ResourceWarning promoted to error; the\noriginal and corrected results are both retained. Only the corrected suite is the\ncurrent gate. CLI fixtures exercise output/exit policy, not actual hardware.\n\nActual scratch file modification/integrity/reflink results are in storage_probe\nstdout. This does not prove guest persistence, checkpoint authorization, crash\nconsistency, cgroup enforcement or network isolation. KVM/Firecracker guest gates\nremain BLOCKED, never promoted by unit tests. No benchmark was run; targets remain\nunmeasured. No dependency vulnerability/security review or release audit is claimed.\n"
+  }
+}

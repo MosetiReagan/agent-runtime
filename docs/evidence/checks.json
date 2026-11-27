@@ -1,0 +1,181 @@
+{
+  "gofmt": {
+    "argv": [
+      "gofmt",
+      "-w",
+      "cmd/cli",
+      "internal/qualification"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.0067,
+    "stdout": "",
+    "stderr": ""
+  },
+  "go_version": {
+    "argv": [
+      "go",
+      "version"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.0039,
+    "stdout": "go version go1.22.2 linux/amd64\n",
+    "stderr": ""
+  },
+  "go_test_race": {
+    "argv": [
+      "go",
+      "test",
+      "-race",
+      "-count=1",
+      "-v",
+      "./..."
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 7.9622,
+    "stdout": "=== RUN   TestUsage\n--- PASS: TestUsage (0.00s)\n=== RUN   TestHelp\n--- PASS: TestHelp (0.00s)\n=== RUN   TestVersion\n--- PASS: TestVersion (0.00s)\n=== RUN   TestDoctorJSON\n=== RUN   TestDoctorJSON/SUPPORTED\n=== RUN   TestDoctorJSON/SUPPORTED_WITH_LIMITATIONS\n=== RUN   TestDoctorJSON/UNSUPPORTED\n--- PASS: TestDoctorJSON (0.00s)\n    --- PASS: TestDoctorJSON/SUPPORTED (0.00s)\n    --- PASS: TestDoctorJSON/SUPPORTED_WITH_LIMITATIONS (0.00s)\n    --- PASS: TestDoctorJSON/UNSUPPORTED (0.00s)\n=== RUN   TestWriteFailure\n--- PASS: TestWriteFailure (0.00s)\nPASS\nok  \texample.org/agent-runtime/cmd/cli\t1.016s\n=== RUN   TestVirtualizationFlags\n--- PASS: TestVirtualizationFlags (0.00s)\n=== RUN   TestCapabilityParsing\n--- PASS: TestCapabilityParsing (0.00s)\n=== RUN   TestField\n--- PASS: TestField (0.00s)\n=== RUN   TestClassify\n=== RUN   TestClassify/empty\n=== RUN   TestClassify/all_pass\n=== RUN   TestClassify/required_failure\n=== RUN   TestClassify/required_unknown\n=== RUN   TestClassify/required_warning\n=== RUN   TestClassify/optional_warning\n=== RUN   TestClassify/optional_failure\n=== RUN   TestClassify/hard_failure_wins\n--- PASS: TestClassify (0.00s)\n    --- PASS: TestClassify/empty (0.00s)\n    --- PASS: TestClassify/all_pass (0.00s)\n    --- PASS: TestClassify/required_failure (0.00s)\n    --- PASS: TestClassify/required_unknown (0.00s)\n    --- PASS: TestClassify/required_warning (0.00s)\n    --- PASS: TestClassify/optional_warning (0.00s)\n    --- PASS: TestClassify/optional_failure (0.00s)\n    --- PASS: TestClassify/hard_failure_wins (0.00s)\nPASS\nok  \texample.org/agent-runtime/internal/qualification\t1.013s\n",
+    "stderr": ""
+  },
+  "go_vet": {
+    "argv": [
+      "go",
+      "vet",
+      "./..."
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 4.3386,
+    "stdout": "",
+    "stderr": ""
+  },
+  "go_build": {
+    "argv": [
+      "go",
+      "build",
+      "-trimpath",
+      "-o",
+      "bin/agent-runtime",
+      "./cmd/cli"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.4958,
+    "stdout": "",
+    "stderr": ""
+  },
+  "doctor_json": {
+    "argv": [
+      "./bin/agent-runtime",
+      "doctor",
+      "--json"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 0.0084,
+    "stdout": "{\n  \"schema_version\": \"1\",\n  \"observed_at\": \"2026-11-27T10:12:13Z\",\n  \"classification\": \"UNSUPPORTED\",\n  \"checks\": [\n    {\n      \"name\": \"architecture\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"linux/amd64\"\n    },\n    {\n      \"name\": \"kernel\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"6.18.0+\"\n    },\n    {\n      \"name\": \"cpu_virtualization_flags\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"vmx/svm exposed; not evidence of usable KVM\"\n    },\n    {\n      \"name\": \"kvm_modules\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"/sys/module/kvm, /sys/module/kvm_amd, /sys/module/kvm_intel\"\n    },\n    {\n      \"name\": \"kvm_device\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"open /dev/kvm: permission denied\"\n    },\n    {\n      \"name\": \"cgroups_v2\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"controllers=cpuset cpu io memory hugetlb pids\"\n    },\n    {\n      \"name\": \"cgroup_delegation\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"read-only inspection cannot establish delegated limit enforcement; subtree=cpuset cpu io memory hugetlb pids\"\n    },\n    {\n      \"name\": \"available_cpu\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"logical=4; affinity=0-3; root cpu.max=unavailable: open /sys/fs/cgroup/cpu.max: no such file or directory; membership=0::/\"\n    },\n    {\n      \"name\": \"available_ram\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"host MemAvailable=15068072 kB; root memory.max=unavailable: open /sys/fs/cgroup/memory.max: no such file or directory; nested ancestor limits require operator review\"\n    },\n    {\n      \"name\": \"available_storage\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"path=. available_bytes=90473988096 filesystem_magic=0xef53\"\n    },\n    {\n      \"name\": \"filesystem\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"ext4   rw,relatime; reflink/quotas require isolated scratch validation\"\n    },\n    {\n      \"name\": \"cap_net_admin\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"TAP/nftables\"\n    },\n    {\n      \"name\": \"cap_sys_admin\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"namespace isolation\"\n    },\n    {\n      \"name\": \"cap_sys_chroot\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"Jailer chroot\"\n    },\n    {\n      \"name\": \"cap_setuid\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"drop VMM identity\"\n    },\n    {\n      \"name\": \"cap_setgid\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"drop VMM group\"\n    },\n    {\n      \"name\": \"cap_mknod\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"Jailer device setup\"\n    },\n    {\n      \"name\": \"provisioning_identity\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not root; current Jailer provisioning profile cannot run under this identity\"\n    },\n    {\n      \"name\": \"tun_device\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"open succeeded; no TAP interface created\"\n    },\n    {\n      \"name\": \"firecracker\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not found in operator-controlled PATH\"\n    },\n    {\n      \"name\": \"jailer\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not found in operator-controlled PATH\"\n    },\n    {\n      \"name\": \"ip\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/ip\"\n    },\n    {\n      \"name\": \"nft\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/nft\"\n    },\n    {\n      \"name\": \"unshare\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/bin/unshare\"\n    },\n    {\n      \"name\": \"mkfs.ext4\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/mkfs.ext4\"\n    },\n    {\n      \"name\": \"e2fsck\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/e2fsck\"\n    },\n    {\n      \"name\": \"artifact_provenance\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"supported matching VMM/Jailer releases and image signatures not established by binary presence\"\n    },\n    {\n      \"name\": \"host_environment\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"docker; actual guest boot still required\"\n    },\n    {\n      \"name\": \"nested_virtualization\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"intel nested=Y; amd nested=1; module values do not prove nested guest boot\"\n    }\n  ]\n}\n",
+    "stderr": ""
+  },
+  "doctor_human": {
+    "argv": [
+      "./bin/agent-runtime",
+      "doctor"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 0.0079,
+    "stdout": "Compatibility: UNSUPPORTED\nObserved: 2026-11-27T10:12:13Z\narchitecture             PASS  linux/amd64\nkernel                   PASS  6.18.0+\ncpu_virtualization_flags PASS  vmx/svm exposed; not evidence of usable KVM\nkvm_modules              PASS  /sys/module/kvm, /sys/module/kvm_amd, /sys/module/kvm_intel\nkvm_device               FAIL  open /dev/kvm: permission denied\ncgroups_v2               PASS  controllers=cpuset cpu io memory hugetlb pids\ncgroup_delegation        WARN  read-only inspection cannot establish delegated limit enforcement; subtree=cpuset cpu io memory hugetlb pids\navailable_cpu            PASS  logical=4; affinity=0-3; root cpu.max=unavailable: open /sys/fs/cgroup/cpu.max: no such file or directory; membership=0::/\navailable_ram            PASS  host MemAvailable=15068072 kB; root memory.max=unavailable: open /sys/fs/cgroup/memory.max: no such file or directory; nested ancestor limits require operator review\navailable_storage        PASS  path=. available_bytes=90473988096 filesystem_magic=0xef53\nfilesystem               WARN  ext4   rw,relatime; reflink/quotas require isolated scratch validation\ncap_net_admin            FAIL  TAP/nftables\ncap_sys_admin            FAIL  namespace isolation\ncap_sys_chroot           FAIL  Jailer chroot\ncap_setuid               FAIL  drop VMM identity\ncap_setgid               FAIL  drop VMM group\ncap_mknod                FAIL  Jailer device setup\nprovisioning_identity    FAIL  not root; current Jailer provisioning profile cannot run under this identity\ntun_device               PASS  open succeeded; no TAP interface created\nfirecracker              FAIL  not found in operator-controlled PATH\njailer                   FAIL  not found in operator-controlled PATH\nip                       PASS  /usr/sbin/ip\nnft                      PASS  /usr/sbin/nft\nunshare                  PASS  /usr/bin/unshare\nmkfs.ext4                PASS  /usr/sbin/mkfs.ext4\ne2fsck                   PASS  /usr/sbin/e2fsck\nartifact_provenance      WARN  supported matching VMM/Jailer releases and image signatures not established by binary presence\nhost_environment         WARN  docker; actual guest boot still required\nnested_virtualization    WARN  intel nested=Y; amd nested=1; module values do not prove nested guest boot\nPreflight only: guest boot, isolation and production readiness require separate evidence.\n",
+    "stderr": ""
+  },
+  "doctor_missing_storage": {
+    "argv": [
+      "./bin/agent-runtime",
+      "doctor",
+      "--json",
+      "--storage-path",
+      "/does-not-exist-agent-runtime"
+    ],
+    "exit_code": 1,
+    "elapsed_seconds": 0.0071,
+    "stdout": "{\n  \"schema_version\": \"1\",\n  \"observed_at\": \"2026-11-27T10:12:13Z\",\n  \"classification\": \"UNSUPPORTED\",\n  \"checks\": [\n    {\n      \"name\": \"architecture\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"linux/amd64\"\n    },\n    {\n      \"name\": \"kernel\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"6.18.0+\"\n    },\n    {\n      \"name\": \"cpu_virtualization_flags\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"vmx/svm exposed; not evidence of usable KVM\"\n    },\n    {\n      \"name\": \"kvm_modules\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"/sys/module/kvm, /sys/module/kvm_amd, /sys/module/kvm_intel\"\n    },\n    {\n      \"name\": \"kvm_device\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"open /dev/kvm: permission denied\"\n    },\n    {\n      \"name\": \"cgroups_v2\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"controllers=cpuset cpu io memory hugetlb pids\"\n    },\n    {\n      \"name\": \"cgroup_delegation\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"read-only inspection cannot establish delegated limit enforcement; subtree=cpuset cpu io memory hugetlb pids\"\n    },\n    {\n      \"name\": \"available_cpu\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"logical=4; affinity=0-3; root cpu.max=unavailable: open /sys/fs/cgroup/cpu.max: no such file or directory; membership=0::/\"\n    },\n    {\n      \"name\": \"available_ram\",\n      \"result\": \"PASS\",\n      \"required\": false,\n      \"detail\": \"host MemAvailable=15068072 kB; root memory.max=unavailable: open /sys/fs/cgroup/memory.max: no such file or directory; nested ancestor limits require operator review\"\n    },\n    {\n      \"name\": \"available_storage\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"no such file or directory\"\n    },\n    {\n      \"name\": \"filesystem\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"exit status 1\"\n    },\n    {\n      \"name\": \"cap_net_admin\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"TAP/nftables\"\n    },\n    {\n      \"name\": \"cap_sys_admin\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"namespace isolation\"\n    },\n    {\n      \"name\": \"cap_sys_chroot\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"Jailer chroot\"\n    },\n    {\n      \"name\": \"cap_setuid\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"drop VMM identity\"\n    },\n    {\n      \"name\": \"cap_setgid\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"drop VMM group\"\n    },\n    {\n      \"name\": \"cap_mknod\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"Jailer device setup\"\n    },\n    {\n      \"name\": \"provisioning_identity\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not root; current Jailer provisioning profile cannot run under this identity\"\n    },\n    {\n      \"name\": \"tun_device\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"open succeeded; no TAP interface created\"\n    },\n    {\n      \"name\": \"firecracker\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not found in operator-controlled PATH\"\n    },\n    {\n      \"name\": \"jailer\",\n      \"result\": \"FAIL\",\n      \"required\": true,\n      \"detail\": \"not found in operator-controlled PATH\"\n    },\n    {\n      \"name\": \"ip\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/ip\"\n    },\n    {\n      \"name\": \"nft\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/nft\"\n    },\n    {\n      \"name\": \"unshare\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/bin/unshare\"\n    },\n    {\n      \"name\": \"mkfs.ext4\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/mkfs.ext4\"\n    },\n    {\n      \"name\": \"e2fsck\",\n      \"result\": \"PASS\",\n      \"required\": true,\n      \"detail\": \"/usr/sbin/e2fsck\"\n    },\n    {\n      \"name\": \"artifact_provenance\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"supported matching VMM/Jailer releases and image signatures not established by binary presence\"\n    },\n    {\n      \"name\": \"host_environment\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"docker; actual guest boot still required\"\n    },\n    {\n      \"name\": \"nested_virtualization\",\n      \"result\": \"WARN\",\n      \"required\": false,\n      \"detail\": \"intel nested=Y; amd nested=1; module values do not prove nested guest boot\"\n    }\n  ]\n}\n",
+    "stderr": ""
+  },
+  "non_linux_build": {
+    "argv": [
+      "go",
+      "build",
+      "-o",
+      "bin/agent-runtime-darwin",
+      "./cmd/cli"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 3.2695,
+    "stdout": "",
+    "stderr": ""
+  },
+  "python_tests": {
+    "argv": [
+      "python3",
+      "-W",
+      "error::ResourceWarning",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-v"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.1324,
+    "stdout": "",
+    "stderr": "test_bounded_line_reader (test_qualification.ProofUnitTests.test_bounded_line_reader) ... Exception ignored in: <socket.socket fd=4, family=1, type=1, proto=0>\nTraceback (most recent call last):\n  File \"/home/boxd/f/tests/test_qualification.py\", line 27, in test_bounded_line_reader\n    with socket.socketpair()[0] as unused:\n         ~~~~~~~~~~~~~~~~~~~^^^\nResourceWarning: unclosed <socket.socket fd=4, family=1, type=1, proto=0>\nok\ntest_guest_challenge_validation (test_qualification.ProofUnitTests.test_guest_challenge_validation) ... ok\ntest_hash_known_vector (test_qualification.ProofUnitTests.test_hash_known_vector) ... ok\ntest_invalid_timeout (test_qualification.ProofUnitTests.test_invalid_timeout) ... ok\ntest_oversized_line_rejected (test_qualification.ProofUnitTests.test_oversized_line_rejected) ... ok\ntest_premature_eof_rejected (test_qualification.ProofUnitTests.test_premature_eof_rejected) ... ok\ntest_real_scratch_storage_and_cleanup (test_qualification.ProofUnitTests.test_real_scratch_storage_and_cleanup) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.079s\n\nOK\n"
+  },
+  "python_compile": {
+    "argv": [
+      "python3",
+      "-m",
+      "py_compile",
+      "scripts/firecracker_proof.py",
+      "scripts/guest_vsock_echo.py",
+      "scripts/storage_probe.py"
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.0311,
+    "stdout": "",
+    "stderr": ""
+  },
+  "storage_probe": {
+    "argv": [
+      "python3",
+      "scripts/storage_probe.py",
+      "--directory",
+      "."
+    ],
+    "exit_code": 0,
+    "elapsed_seconds": 0.0426,
+    "stdout": "{\n  \"schema_version\": 1,\n  \"status\": \"EXPERIMENTAL\",\n  \"reflink\": \"BLOCKED\",\n  \"integrity\": \"VERIFIED\",\n  \"runtime_checkpoints\": \"NOT_IMPLEMENTED\",\n  \"disk_quota\": \"NOT_IMPLEMENTED\",\n  \"guest_persistence\": \"BLOCKED\",\n  \"reflink_detail\": \"cp: failed to clone '/home/boxd/f/agent-runtime-storage-wu0f8c0v/writable' from '/home/boxd/f/agent-runtime-storage-wu0f8c0v/base': Operation not supported\",\n  \"copy_mode\": \"full copy; no CoW claim\",\n  \"base_unchanged\": true,\n  \"corruption_detected\": true,\n  \"scratch_cleanup\": \"VERIFIED\"\n}\n",
+    "stderr": ""
+  },
+  "firecracker_preflight": {
+    "argv": [
+      "python3",
+      "scripts/firecracker_proof.py",
+      "--output",
+      "docs/evidence/firecracker-preflight.json"
+    ],
+    "exit_code": 2,
+    "elapsed_seconds": 0.0508,
+    "stdout": "{\n  \"schema_version\": 1,\n  \"observed_at\": \"2026-11-27T10:12:17Z\",\n  \"status\": \"BLOCKED\",\n  \"guest_boot\": \"BLOCKED\",\n  \"host_guest_transport\": \"BLOCKED\",\n  \"jailer_enforcement\": \"BLOCKED\",\n  \"network_isolation\": \"NOT_IMPLEMENTED\",\n  \"checks\": [\n    {\n      \"name\": \"kvm\",\n      \"status\": \"BLOCKED\",\n      \"detail\": \"[Errno 13] Permission denied: '/dev/kvm'\"\n    },\n    {\n      \"name\": \"firecracker\",\n      \"status\": \"BLOCKED\",\n      \"detail\": \"binary not in PATH; nothing installed\"\n    },\n    {\n      \"name\": \"jailer\",\n      \"status\": \"BLOCKED\",\n      \"detail\": \"binary not in PATH; nothing installed\"\n    },\n    {\n      \"name\": \"boot\",\n      \"status\": \"BLOCKED\",\n      \"detail\": \"preflight only; dedicated operator-launched Jailer and trusted image required\"\n    }\n  ]\n}\n",
+    "stderr": ""
+  },
+  "python_tests_after_review": {
+    "argv": [
+      "python3",
+      "-W",
+      "error::ResourceWarning",
+      "-m",
+      "unittest",
+      "discover",
+      "-s",
+      "tests",
+      "-v"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "test_bounded_line_reader (test_qualification.ProofUnitTests.test_bounded_line_reader) ... ok\ntest_guest_challenge_validation (test_qualification.ProofUnitTests.test_guest_challenge_validation) ... ok\ntest_hash_known_vector (test_qualification.ProofUnitTests.test_hash_known_vector) ... ok\ntest_invalid_timeout (test_qualification.ProofUnitTests.test_invalid_timeout) ... ok\ntest_oversized_line_rejected (test_qualification.ProofUnitTests.test_oversized_line_rejected) ... ok\ntest_premature_eof_rejected (test_qualification.ProofUnitTests.test_premature_eof_rejected) ... ok\ntest_real_scratch_storage_and_cleanup (test_qualification.ProofUnitTests.test_real_scratch_storage_and_cleanup) ... ok\n\n----------------------------------------------------------------------\nRan 7 tests in 0.077s\n\nOK\n"
+  }
+}

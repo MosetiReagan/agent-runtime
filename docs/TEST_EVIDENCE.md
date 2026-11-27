@@ -1,0 +1,35 @@
+# Test evidence
+
+Observed: 2026-11-27T10:11:57.946470+00:00
+
+Commands/stdout/stderr/exit codes: [checks.json](evidence/checks.json). Actual host
+observations: [initial-host.json](evidence/initial-host.json); runtime preflight:
+[doctor.json](evidence/doctor.json), [Firecracker](evidence/firecracker-preflight.json).
+
+| Check | Result | Exit |
+|---|---|---|
+| gofmt | PASSED | 0 |
+| go_version | PASSED | 0 |
+| go_test_race | PASSED | 0 |
+| go_vet | PASSED | 0 |
+| go_build | PASSED | 0 |
+| doctor_json | BLOCKED | 1 |
+| doctor_human | BLOCKED | 1 |
+| doctor_missing_storage | PASSED expected fail-closed exit (host report remains unsupported) | 1 |
+| non_linux_build | PASSED | 0 |
+| python_tests | PASSED | 0 |
+| python_compile | PASSED | 0 |
+| storage_probe | PASSED | 0 |
+| firecracker_preflight | BLOCKED | 2 |
+| python_tests_after_review | PASSED | 0 |
+
+The first Python suite contained a redundant socketpair with an unclosed endpoint.
+Review removed it and reran the suite with ResourceWarning promoted to error; the
+original and corrected results are both retained. Only the corrected suite is the
+current gate. CLI fixtures exercise output/exit policy, not actual hardware.
+
+Actual scratch file modification/integrity/reflink results are in storage_probe
+stdout. This does not prove guest persistence, checkpoint authorization, crash
+consistency, cgroup enforcement or network isolation. KVM/Firecracker guest gates
+remain BLOCKED, never promoted by unit tests. No benchmark was run; targets remain
+unmeasured. No dependency vulnerability/security review or release audit is claimed.

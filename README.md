@@ -1,0 +1,44 @@
+# PROJECT_NAME — agent computer runtime
+
+Milestone 0 engineering work toward an open-source runtime that gives agents
+isolated Linux computers. **No usable machine runtime is released yet.**
+Version: 0.1.0-dev. Intended license: Apache-2.0, dependency audit pending.
+The community core will not require a proprietary cloud. Hosted features come
+later, through the same runtime boundary.
+
+## Available now
+
+- Go qualification CLI with human/JSON output, actual KVM device/API probe,
+  empty-VM creation check, cgroups, capabilities, storage and package inspection.
+- An opt-in real Firecracker API/vsock proof against an operator-started jailed VMM.
+- Bounded scratch filesystem reflink/integrity probe and local unit tests.
+- Initial architecture, threat model and unmodified raw qualification evidence.
+
+```sh
+make build
+./bin/agent-runtime doctor
+./bin/agent-runtime doctor --json --storage-path .
+make test vet
+python3 scripts/storage_probe.py --directory .
+python3 scripts/firecracker_proof.py --output .artifacts/firecracker-proof.json
+```
+
+Use Go 1.22+ and Python 3.10+. `doctor` exits 0 for supported/limited preflight,
+1 for unsupported and 2 for usage errors. It creates/closes an empty ephemeral KVM
+VM if allowed; no guest vCPU runs. It never installs software, changes device
+permissions or alters host networks. PATH must be controlled by the local operator.
+`SUPPORTED` refers to preflight only, never guest boot or security qualification.
+The diagnostic proof exits 2 for BLOCKED, 1 for FAILED and 0 for actual guest echo.
+No mock/container can satisfy a hardware gate.
+
+Start with [status](docs/PROJECT_STATUS.md), [actual host audit](docs/architecture/INITIAL_ENVIRONMENT_AUDIT.md),
+[test evidence](docs/TEST_EVIDENCE.md) and [qualified-host boot procedure](docs/deployment/HARDWARE_REQUIREMENTS.md).
+Read [limitations](docs/KNOWN_LIMITATIONS.md) before running any diagnostics.
+
+Runtime engine, host/guest execution agents, REST/OpenAPI, SDKs, persistence,
+network enforcement, control plane, installers and production qualification are
+NOT_IMPLEMENTED. See the tracker for distinct implementation/test/verification
+statuses. No startup benchmark or tenant-isolation claim exists.
+
+`example.org/agent-runtime` is a placeholder module namespace. Independent
+[brand candidates](docs/BRAND_CANDIDATES.md) are separate, unverified suggestions.

@@ -32,6 +32,9 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		protocol.JSON(w, http.StatusOK, map[string]string{"status": "process-alive"})
 		return
 	}
+	if r.Method == http.MethodGet && serveAdminUI(w, r.URL.Path) {
+		return
+	}
 	token, ok := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	if !ok || len(token) < 32 || len(token) > 256 {
 		fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
@@ -52,7 +55,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.node(w, r, parts[1:], digest)
 		return
 	}
-	tenant, err := s.DB.Authenticate(r.Context(), digest)
+	actor, err := s.DB.principal(r.Context(), digest)
 	if errors.Is(err, errUnauthorized) {
 		fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
 		return
@@ -61,7 +64,7 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		fail(w, http.StatusServiceUnavailable, "DATABASE_UNAVAILABLE")
 		return
 	}
-	s.tenant(w, r, parts, tenant)
+	s.tenant(w, r, parts, actor)
 }
 
 func fail(w http.ResponseWriter, status int, code string) {
@@ -88,6 +91,14 @@ func validDigest(value string) bool {
 func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	ctx := r.Context()
 	switch {
+	case len(parts) >= 1 && parts[0] == "users":
+		s.adminUsers(w, r, parts)
+	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "tariffs" && r.Method == http.MethodPost:
+		s.setTariff(w, r, parts[1])
+	case len(parts) == 1 && parts[0] == "organizations" && r.Method == http.MethodGet:
+		data, err := s.DB.Query(ctx, `SELECT COALESCE(jsonb_agg(to_jsonb(o) ORDER BY o.id),'[]'::jsonb)
+ FROM (SELECT id,name,created_at FROM organizations ORDER BY id LIMIT 500) o;`, nil)
+		output(w, data, err, http.StatusOK)
 	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodGet:
 		list, err := s.DB.Nodes(ctx)
 		output(w, list, err, http.StatusOK)
@@ -135,7 +146,7 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 		output(w, result, err, http.StatusOK)
 	case len(parts) == 3 && parts[0] == "organizations" && security.ID(parts[1]) && parts[2] == "keys" && r.Method == http.MethodPost:
 		var req tenantKey
-		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || !validDigest(req.SHA256) || !req.ExpiresAt.After(time.Now()) {
+		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || req.UserID != "" || !validDigest(req.SHA256) || !req.ExpiresAt.After(time.Now()) {
 			fail(w, http.StatusBadRequest, "INVALID_TENANT_KEY")
 			return
 		}
@@ -151,8 +162,19 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	}
 }
 
-func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, tenant string) {
+func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
 	ctx := r.Context()
+	tenant := actor.Tenant
+	if len(parts) >= 2 && parts[0] == "v1" {
+		switch {
+		case parts[1] == "organization":
+			s.manageOrganization(w, r, parts, actor)
+			return
+		case len(parts) == 2 && parts[1] == "usage" && r.Method == http.MethodGet:
+			s.organizationUsage(w, r, actor)
+			return
+		}
+	}
 	if machine := relay.Machine(r.Method, r.URL); machine != "" {
 		s.relayGuest(w, r, tenant, machine)
 		return

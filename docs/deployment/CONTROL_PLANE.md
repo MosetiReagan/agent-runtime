@@ -79,3 +79,36 @@ time is accumulated in node metadata and reported as a cumulative total. The
 control plane records each new CPU and memory allocation interval once and adds
 it to the billing outbox. During an outage the node continues recording local
 state. A later report can include elapsed running time from the outage.
+
+### Users, roles and billing
+
+Use the administrator token to create accounts through `POST /admin/users`
+with an ID and subject. The organization bootstrap token can assign a user
+through `PUT /v1/organization/members/{id}` and register a user-bound token
+digest through `POST /v1/organization/keys`. Owners manage memberships and
+keys. Administrators can read members and usage. All roles can use that
+organization's machines. Disabling a user or removing the membership invalidates
+the bound credentials. The administrator can inspect compute, organization and
+user inventory at `/admin`.
+
+The usage endpoint returns CPU-millisecond and memory-MiB-millisecond totals
+over an RFC 3339 range grouped by currency. Rate windows are set through
+`POST /admin/organizations/{id}/tariffs` for future effective timestamps.
+Usage before a tariff is retained with no price. A usage record's observed
+period end selects its tariff.
+
+To deliver usage to a billing provider, configure the optional HTTPS receiver
+and share a protected 32-byte HMAC key. The control plane posts to
+`/v1/runtime-usage` at that origin. Verify the hexadecimal SHA-256 HMAC of the
+idempotency key, a newline and the exact JSON body. Deduplicate by the
+`Idempotency-Key` header and return 2xx only after storing the event.
+
+```json
+{
+  "billing": {
+    "source": "runtime-primary",
+    "url": "https://billing.example.org",
+    "key_file": "/etc/agent-runtime/billing.key"
+  }
+}
+```

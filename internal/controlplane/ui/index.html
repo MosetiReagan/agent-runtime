@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Runtime administration</title>
+  <link rel="stylesheet" href="/admin/app.css">
+  <script src="/admin/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <h1>Runtime administration</h1>
+    <form id="access">
+      <label for="token">Administrator API token</label>
+      <div class="form-row">
+        <input id="token" type="password" autocomplete="off" required>
+        <button type="submit">Load overview</button>
+      </div>
+    </form>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div id="overview" hidden>
+      <section aria-labelledby="compute">
+        <h2 id="compute">Compute nodes</h2>
+        <div class="table-scroll">
+          <table id="nodes">
+            <thead><tr><th scope="col">Node</th><th scope="col">Status</th><th scope="col">CPU reserved</th><th scope="col">Memory reserved</th><th scope="col">Last heartbeat</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section aria-labelledby="tenants">
+        <h2 id="tenants">Organizations</h2>
+        <div class="table-scroll">
+          <table id="organizations">
+            <thead><tr><th scope="col">Organization</th><th scope="col">ID</th><th scope="col">Created</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+      <section aria-labelledby="accounts">
+        <h2 id="accounts">Users</h2>
+        <div class="table-scroll">
+          <table id="users">
+            <thead><tr><th scope="col">User</th><th scope="col">Subject</th><th scope="col">Status</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+</body>
+</html>

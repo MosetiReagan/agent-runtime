@@ -24,13 +24,14 @@ import (
 )
 
 type config struct {
-	Socket          string `json:"socket"`
-	Listen          string `json:"listen"`
-	TLSCertificate  string `json:"tls_certificate"`
-	TLSKey          string `json:"tls_key"`
-	PostgresService string `json:"postgres_service"`
-	AdminSHA256     string `json:"admin_sha256"`
-	RelayKey        string `json:"relay_signing_key,omitempty"`
+	Socket          string                      `json:"socket"`
+	Listen          string                      `json:"listen"`
+	TLSCertificate  string                      `json:"tls_certificate"`
+	TLSKey          string                      `json:"tls_key"`
+	PostgresService string                      `json:"postgres_service"`
+	AdminSHA256     string                      `json:"admin_sha256"`
+	RelayKey        string                      `json:"relay_signing_key,omitempty"`
+	Billing         *controlplane.BillingConfig `json:"billing,omitempty"`
 }
 
 func main() { os.Exit(run()) }
@@ -73,6 +74,14 @@ func run() int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
+	if c.Billing != nil {
+		billing, err := controlplane.NewBilling(handler.DB, *c.Billing)
+		if err != nil {
+			slog.Error("billing configuration unavailable", "error", err)
+			return 1
+		}
+		go billing.Run(ctx)
+	}
 	shutdownDone := make(chan struct{})
 	go func() {
 		defer close(shutdownDone)

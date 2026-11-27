@@ -60,23 +60,6 @@ func (p Postgres) Nodes(ctx context.Context) (json.RawMessage, error) {
  FROM nodes ORDER BY id) n;`, nil)
 }
 
-func (p Postgres) Authenticate(ctx context.Context, digest string) (string, error) {
-	data, err := p.Query(ctx, `SELECT COALESCE(to_json((
- SELECT organization_id FROM api_keys WHERE sha256=:'digest' AND revoked_at IS NULL AND expires_at>now()
- )),'null'::json);`, map[string]string{"digest": digest})
-	if err != nil {
-		return "", err
-	}
-	var tenant string
-	if err := json.Unmarshal(data, &tenant); err != nil {
-		return "", err
-	}
-	if !security.ID(tenant) {
-		return "", errUnauthorized
-	}
-	return tenant, nil
-}
-
 func (p Postgres) Machines(ctx context.Context, tenant string) (json.RawMessage, error) {
 	return p.Query(ctx, `SELECT COALESCE(jsonb_agg(hosted_machine(m) ORDER BY m.created_at, m.id),'[]'::jsonb)
  FROM machines m WHERE m.organization_id=:'tenant';`, map[string]string{"tenant": tenant})
@@ -114,6 +97,7 @@ func (p Postgres) SetQuota(ctx context.Context, tenant string, req quota) (json.
 }
 
 type tenantKey struct {
+	UserID    string    `json:"user_id,omitempty"`
 	ID        string    `json:"id"`
 	SHA256    string    `json:"sha256"`
 	ExpiresAt time.Time `json:"expires_at"`

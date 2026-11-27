@@ -6,7 +6,16 @@ import (
 )
 
 var transitions = map[api.State][]api.State{
-	api.Creating: {api.Starting, api.Failed, api.Destroying}, api.Starting: {api.Running, api.Stopping, api.Failed, api.Destroying}, api.Running: {api.Stopping, api.Failed, api.Recovering}, api.Stopping: {api.Stopped, api.Failed, api.Destroying}, api.Stopped: {api.Starting, api.Destroying}, api.Suspended: {api.Starting, api.Failed, api.Destroying}, api.Failed: {api.Recovering, api.Destroying}, api.Recovering: {api.Running, api.Stopped, api.Failed, api.Destroying}, api.Destroying: {api.Destroyed, api.Failed}, api.Destroyed: {},
+	api.Creating:   {api.Starting, api.Failed, api.Destroying},
+	api.Starting:   {api.Running, api.Stopping, api.Failed, api.Destroying},
+	api.Running:    {api.Stopping, api.Failed, api.Recovering, api.Destroying},
+	api.Stopping:   {api.Stopped, api.Failed, api.Destroying},
+	api.Stopped:    {api.Starting, api.Destroying},
+	api.Suspended:  {api.Starting, api.Failed, api.Destroying},
+	api.Failed:     {api.Starting, api.Stopping, api.Recovering, api.Destroying},
+	api.Recovering: {api.Running, api.Stopped, api.Failed, api.Destroying},
+	api.Destroying: {api.Destroyed, api.Failed},
+	api.Destroyed:  {},
 }
 
 func Validate(from, to api.State) error {

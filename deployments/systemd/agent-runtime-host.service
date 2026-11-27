@@ -18,7 +18,7 @@ LimitNOFILE=4096
 PrivateTmp=true
 ProtectHome=true
 ProtectSystem=strict
-ReadWritePaths=/var/lib/agent-runtime /run/agent-runtime /sys/fs/cgroup
+ReadWritePaths=/var/lib/agent-runtime /run/agent-runtime /sys/fs/cgroup -/run/netns
 # Jailer requires namespace/chroot/identity/cgroup/device privileges. Do not add
 # incompatible hardening directives without testing the selected pinned release.
 

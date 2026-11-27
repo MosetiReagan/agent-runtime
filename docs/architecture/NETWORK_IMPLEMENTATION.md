@@ -1,17 +1,46 @@
-# Network implementation boundary
+# Routed guest networking
 
-`internal/networking` now contains validated IPv4 slot plans, resource ownership
-metadata, namespace/TAP/veth scaffold creation, and an nftables policy generator.
-The policy drops private/link-local/metadata/reserved ranges and IPv6 by default.
-Public CIDR allows and approved public DNS are explicit. No network command has
-been executed during implementation; no connectivity result is claimed.
+The host agent attaches a network interface only when the operator configures
+`backend.network`. The default remains a VM with no network interface. This is
+an example section for the host's protected JSON configuration. Replace the
+uplink and documentation addresses with values for the deployment.
 
-This code is intentionally not wired into Firecracker startup: host/namespace
-routed veth addresses, namespace forwarding, host management/public-IP blocking,
-NAT ownership, robust rollback/IPAM, persisted network reservations and guest
-interface/IP configuration remain incomplete. Merely installing this scaffold
-would not provide working networking and must not be called isolation acceptance.
-Apply is an operator-gated local method, not a remote root-command interface.
-Per-machine dedicated netns and actual default-deny guest traffic tests remain
-release blockers. The current VMM backend attaches no NIC and therefore no guest
-network access is provided. No host firewall/sysctl/routes were changed.
+```json
+{
+  "uplink": "eth0",
+  "management_cidrs": ["192.0.2.10/32"],
+  "policy": {
+    "dns": "1.1.1.1",
+    "allow_cidrs": ["1.1.1.1/32"],
+    "allow_public": false
+  }
+}
+```
+
+Use one allocator per host with the current fixed networks. The runtime reserves
+a /30 from 172.30.0.0/16 for the guest and a corresponding /30 from
+172.31.0.0/16 for the transit link. It skips overlapping host routes. Reserve
+the runtime's interface, namespace, and nftables name prefixes for its use.
+IPv4 forwarding must already be enabled by the operator. The host needs
+`iproute2`, `nftables`, `conntrack`, `sysctl`, and access to `/dev/net/tun`.
+For the systemd unit prepare `/run/netns` on the host before service start.
+Host firewall policies still apply to forwarding through the selected uplink.
+
+The host records the allocation before creating a netns, TAP and routed veth
+pair. Jailer enters the netns. The guest agent configures the interface by MAC
+using the read-only bootstrap drive. Include `iproute2` in the trusted guest
+image and leave NIC/resolver setup to the guest agent for this profile.
+
+The namespace rejects unsolicited inbound traffic, spoofed IPv4 sources,
+IPv6 forwarding, and special-use/private destinations. The host independently
+blocks traffic from the guest veth to the host, forbids DNAT and management
+destinations, and masquerades permitted traffic on the configured uplink. Scope
+approved DNS to a public IPv4 resolver. Port 53 to other resolvers is blocked.
+An operator who allows arbitrary public traffic also permits HTTPS to public
+services, including services offering DNS over HTTPS.
+
+Stop waits for the tracked VMM to exit. Cleanup validates owned resources and
+removes stale connection tracking before releasing the saved address slot.
+Forwarding, teardown after interruption, and negative controls still require
+testing from a real guest on a qualified host. Port publishing, bandwidth
+limits, and policy event collection remain pending.

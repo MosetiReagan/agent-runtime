@@ -168,14 +168,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	action := parts[3]
 	if len(parts) == 4 && r.Method == "POST" && (action == "start" || action == "stop" || action == "restart") {
-		if action == "restart" {
-			_, e = s.Engine.Action(r.Context(), id, tenant, "stop")
-			if e == nil {
-				m, e = s.Engine.Action(r.Context(), id, tenant, "start")
-			}
-		} else {
-			m, e = s.Engine.Action(r.Context(), id, tenant, action)
-		}
+		m, e = s.Engine.Action(r.Context(), id, tenant, action)
 		if e != nil {
 			s.fail(w, 409, "LIFECYCLE_FAILED", request)
 			return
@@ -275,6 +268,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	io.Copy(w, io.LimitReader(resp.Body, protocol.MaxBody))
 }
 func (s *Server) Reconcile(ctx context.Context) {
+	s.Engine.Reconcile(ctx)
 	t := time.NewTicker(2 * time.Second)
 	defer t.Stop()
 	for {

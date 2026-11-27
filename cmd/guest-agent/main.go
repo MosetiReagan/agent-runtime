@@ -25,6 +25,15 @@ func main() {
 		slog.Error("credential read failed")
 		os.Exit(1)
 	}
+	if bootstrap.Network != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		err := configureNetwork(ctx, bootstrap.Network)
+		cancel()
+		if err != nil {
+			slog.Error("guest networking failed", "error", err)
+			os.Exit(1)
+		}
+	}
 	if os.MkdirAll(*root, 0700) != nil {
 		os.Exit(1)
 	}

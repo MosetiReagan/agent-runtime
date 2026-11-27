@@ -10,6 +10,6 @@ type Backend interface {
 	Start(context.Context, api.Machine) (*protocol.Client, error)
 	Stop(context.Context, string) error
 	Destroy(context.Context, string) error
-	Alive(string) bool
+	Recover(context.Context, string) (bool, error)
 	Guest(string) *protocol.Client
 }

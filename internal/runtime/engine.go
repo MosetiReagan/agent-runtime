@@ -6,14 +6,16 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"log/slog"
+	"sync"
+	"time"
+
 	"example.org/agent-runtime/internal/lifecycle"
 	"example.org/agent-runtime/internal/machine"
 	"example.org/agent-runtime/internal/security"
 	"example.org/agent-runtime/internal/virtualization"
 	"example.org/agent-runtime/pkg/api"
 	"example.org/agent-runtime/pkg/protocol"
-	"sync"
-	"time"
 )
 
 type Engine struct {
@@ -28,10 +30,23 @@ func (e *Engine) transition(m *api.Machine, state api.State) error {
 	if err := lifecycle.Validate(m.State, state); err != nil {
 		return err
 	}
-	m.State = state
-	m.Generation++
-	m.UpdatedAt = time.Now().UTC()
-	return e.Store.Save(*m)
+	next := *m
+	next.State = state
+	next.Generation++
+	next.UpdatedAt = time.Now().UTC()
+	if state != api.Failed {
+		next.LastError = ""
+	}
+	if err := e.Store.Save(next); err != nil {
+		return err
+	}
+	*m = next
+	return nil
+}
+
+func (e *Engine) fail(m *api.Machine, cause error) error {
+	m.LastError = cause.Error()
+	return errors.Join(cause, e.transition(m, api.Failed))
 }
 func (e *Engine) Create(ctx context.Context, tenant, key string, req api.CreateRequest) (api.Machine, error) {
 	e.mu.Lock()
@@ -74,15 +89,7 @@ func (e *Engine) Create(ctx context.Context, tenant, key string, req api.CreateR
 	if err = e.Store.Save(m); err != nil {
 		return m, err
 	}
-	if err = e.transition(&m, api.Starting); err != nil {
-		return m, err
-	}
-	if _, err = e.Backend.Start(ctx, m); err != nil {
-		m.LastError = err.Error()
-		e.transition(&m, api.Failed)
-		return m, err
-	}
-	err = e.transition(&m, api.Running)
+	err = e.perform(ctx, &m, "start")
 	return m, err
 }
 func (e *Engine) Action(ctx context.Context, id, tenant, action string) (api.Machine, error) {
@@ -92,48 +99,47 @@ func (e *Engine) Action(ctx context.Context, id, tenant, action string) (api.Mac
 	if err != nil {
 		return m, err
 	}
+	if action == "restart" {
+		if err := e.perform(ctx, &m, "stop"); err != nil {
+			return m, err
+		}
+		action = "start"
+	}
+	err = e.perform(ctx, &m, action)
+	return m, err
+}
+
+func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) error {
+	var interim, target api.State
+	var operate func() error
 	switch action {
 	case "start":
-		if m.State == api.Running {
-			return m, nil
-		}
-		if err = e.transition(&m, api.Starting); err != nil {
-			return m, err
-		}
-		_, err = e.Backend.Start(ctx, m)
-		if err == nil {
-			err = e.transition(&m, api.Running)
+		interim, target = api.Starting, api.Running
+		operate = func() error {
+			_, err := e.Backend.Start(ctx, *m)
+			return err
 		}
 	case "stop":
-		if m.State == api.Stopped {
-			return m, nil
-		}
-		if err = e.transition(&m, api.Stopping); err != nil {
-			return m, err
-		}
-		err = e.Backend.Stop(ctx, id)
-		if err == nil {
-			err = e.transition(&m, api.Stopped)
-		}
+		interim, target = api.Stopping, api.Stopped
+		operate = func() error { return e.Backend.Stop(ctx, m.ID) }
 	case "delete":
-		if m.State == api.Destroyed {
-			return m, nil
-		}
-		if err = e.transition(&m, api.Destroying); err != nil {
-			return m, err
-		}
-		err = e.Backend.Destroy(ctx, id)
-		if err == nil {
-			err = e.transition(&m, api.Destroyed)
-		}
+		interim, target = api.Destroying, api.Destroyed
+		operate = func() error { return e.Backend.Destroy(ctx, m.ID) }
 	default:
-		return m, errors.New("unsupported action")
+		return errors.New("unsupported action")
 	}
-	if err != nil {
-		m.LastError = err.Error()
-		e.transition(&m, api.Failed)
+	if m.State == target {
+		return nil
 	}
-	return m, err
+	if m.State != interim {
+		if err := e.transition(m, interim); err != nil {
+			return err
+		}
+	}
+	if err := operate(); err != nil {
+		return e.fail(m, err)
+	}
+	return e.transition(m, target)
 }
 func (e *Engine) Guest(id, tenant string) (*protocol.Client, error) {
 	m, err := e.Store.Get(id, tenant)
@@ -154,14 +160,46 @@ func (e *Engine) Reconcile(ctx context.Context) {
 	defer e.mu.Unlock()
 	list, err := e.Store.List("")
 	if err != nil {
+		slog.Error("list machines for reconciliation", "error", err)
 		return
 	}
 	for _, m := range list {
-		if m.State == api.Running && !e.Backend.Alive(m.ID) {
-			m.LastError = "VMM unavailable; orphan adoption requires operator reconciliation"
-			e.transition(&m, api.Failed)
+		if ctx.Err() != nil {
+			return
+		}
+		if err := e.reconcileMachine(ctx, &m); err != nil {
+			slog.Error("reconcile machine", "id", m.ID, "error", err)
 		}
 	}
+}
+
+func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
+	ctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	switch m.State {
+	case api.Creating:
+		return e.fail(m, errors.New("interrupted before guest provisioning"))
+	case api.Starting, api.Running, api.Recovering:
+		ready, err := e.Backend.Recover(ctx, m.ID)
+		if err != nil {
+			// A process with uncertain identity or an unavailable guest must
+			// stay intact until it can be checked again or explicitly stopped.
+			return err
+		}
+		if ready {
+			if m.State != api.Running {
+				return e.transition(m, api.Running)
+			}
+			return nil
+		}
+		cleanup := e.Backend.Stop(ctx, m.ID)
+		return e.fail(m, errors.Join(errors.New("authenticated VMM unavailable"), cleanup))
+	case api.Stopping:
+		return e.perform(ctx, m, "stop")
+	case api.Destroying:
+		return e.perform(ctx, m, "delete")
+	}
+	return nil
 }
 
 // WithStopped serializes disk mutations with lifecycle operations.

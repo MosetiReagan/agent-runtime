@@ -1,192 +1,160 @@
 package networking
 
 import (
-	"bytes"
 	"context"
-	"encoding/json"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"net/netip"
-	"os"
 	"os/exec"
 	"path/filepath"
+	"reflect"
+	"strconv"
 	"strings"
-	"time"
+
+	"example.org/agent-runtime/pkg/protocol"
 )
 
-// RoutedPlan separates guest addressing from the point-to-point namespace uplink.
-// Operator-owned host policy is never flushed or replaced. Applying this plan is
-// an explicit privileged action; generation itself performs no network mutations.
+type Config struct {
+	Uplink          string   `json:"uplink"`
+	ManagementCIDRs []string `json:"management_cidrs"`
+	Policy          Policy   `json:"policy"`
+}
+
 type RoutedPlan struct {
 	Plan            Plan     `json:"plan"`
+	Slot            int      `json:"slot"`
 	HostIP          string   `json:"host_ip"`
 	NamespaceIP     string   `json:"namespace_ip"`
+	TransitSubnet   string   `json:"transit_subnet"`
 	ManagementCIDRs []string `json:"management_cidrs"`
 	Table           string   `json:"table"`
 }
 
-func BuildRouted(id string, slot int, uplink string, p Policy, management []string) (RoutedPlan, error) {
-	base, e := Build(id, slot, uplink, p)
-	if e != nil {
-		return RoutedPlan{}, e
+func BuildRouted(id string, slot int, uplink string, policy Policy, management []string) (RoutedPlan, error) {
+	plan, err := Build(id, slot, uplink, policy)
+	if err != nil {
+		return RoutedPlan{}, err
 	}
-	if len(management) == 0 {
-		return RoutedPlan{}, errors.New("explicit host management CIDRs required")
+	if len(management) == 0 || len(management) > 128 {
+		return RoutedPlan{}, errors.New("explicit host management IPv4 CIDRs required")
 	}
 	for _, raw := range management {
-		prefix, e := netip.ParsePrefix(raw)
-		if e != nil || !prefix.Addr().Is4() {
+		prefix, err := netip.ParsePrefix(raw)
+		if err != nil || !prefix.Addr().Is4() || prefix != prefix.Masked() {
 			return RoutedPlan{}, errors.New("invalid management CIDR")
 		}
 	}
-	a, b := slot/64, (slot%64)*4
-	return RoutedPlan{Plan: base, HostIP: fmt.Sprintf("172.31.%d.%d", a, b+1), NamespaceIP: fmt.Sprintf("172.31.%d.%d", a, b+2), ManagementCIDRs: management, Table: "ar_" + id[:12]}, nil
+	octet, base := slot/64, (slot%64)*4
+	digest := sha256.Sum256([]byte(id))
+	return RoutedPlan{
+		Plan: plan, Slot: slot,
+		HostIP:          fmt.Sprintf("172.31.%d.%d", octet, base+1),
+		NamespaceIP:     fmt.Sprintf("172.31.%d.%d", octet, base+2),
+		TransitSubnet:   fmt.Sprintf("172.31.%d.%d/30", octet, base),
+		ManagementCIDRs: management,
+		Table:           fmt.Sprintf("ar_%x", digest[:16]),
+	}, nil
 }
+
 func (r RoutedPlan) Validate() error {
-	if len(r.Plan.MachineID) < 12 {
-		return errors.New("invalid machine ID")
+	expected, err := BuildRouted(r.Plan.MachineID, r.Slot, r.Plan.Uplink, r.Plan.Policy, r.ManagementCIDRs)
+	if err != nil {
+		return err
 	}
-	expected, e := BuildRouted(r.Plan.MachineID, slotFromIP(r.Plan.GuestIP), r.Plan.Uplink, r.Plan.Policy, r.ManagementCIDRs)
-	if e != nil {
-		return e
-	}
-	a, _ := json.Marshal(expected)
-	b, _ := json.Marshal(r)
-	if !bytes.Equal(a, b) {
-		return errors.New("routed plan ownership/address mismatch")
+	if !reflect.DeepEqual(expected, r) {
+		return errors.New("routed plan ownership or address mismatch")
 	}
 	return nil
 }
-func slotFromIP(ip string) int {
-	a, e := netip.ParseAddr(ip)
-	if e != nil || !a.Is4() {
-		return -1
+
+func (r RoutedPlan) NamespacePath() string { return filepath.Join("/run/netns", r.Plan.Namespace) }
+
+func (r RoutedPlan) GuestNetwork() *protocol.GuestNetwork {
+	return &protocol.GuestNetwork{
+		Address: r.Plan.GuestIP + "/30", Gateway: r.Plan.Gateway, MAC: r.Plan.GuestMAC, DNS: r.Plan.Policy.DNS,
 	}
-	b := a.As4()
-	if b[0] != 172 || b[1] != 30 || b[3]%4 != 2 {
-		return -1
-	}
-	return int(b[2])*64 + int(b[3])/4
 }
+
+func (r RoutedPlan) owner() string { return "agent-runtime:" + r.Plan.MachineID }
+
 func (r RoutedPlan) Rules() string {
 	var management strings.Builder
 	for _, cidr := range r.ManagementCIDRs {
-		fmt.Fprintf(&management, "iifname \"%s\" ip daddr %s drop\n", r.Plan.HostVeth, cidr)
+		fmt.Fprintf(&management, "iifname %q ip daddr %s drop\n", r.Plan.HostVeth, cidr)
 	}
-	return fmt.Sprintf(`table inet %s {
- chain input { type filter hook input priority -30; policy accept; iifname "%s" drop; }
+	return fmt.Sprintf(`create table inet %[1]s { comment "%[2]s"; }
+table inet %[1]s {
+ set blocked4 { type ipv4_addr; flags interval; elements = { %[3]s } }
+ chain input { type filter hook input priority -30; policy accept; iifname "%[4]s" drop; }
  chain forward { type filter hook forward priority -30; policy accept;
-  iifname "%s" meta nfproto ipv6 drop
-  iifname "%s" ip saddr != %s drop
-  %s
-  iifname "%s" oifname != "%s" drop
-  oifname "%s" ct state established,related accept
-  oifname "%s" drop
+  iifname "%[4]s" meta nfproto ipv6 drop
+  iifname "%[4]s" ip saddr != %[5]s drop
+  iifname "%[4]s" ct status dnat drop
+  iifname "%[4]s" ip daddr @blocked4 drop
+  %[6]s
+  iifname "%[4]s" oifname != "%[7]s" drop
+  iifname "%[7]s" oifname "%[4]s" ip daddr %[5]s ct state established,related accept
+  oifname "%[4]s" drop
+ }
+ chain postrouting {
+  type nat hook postrouting priority srcnat; policy accept;
+  iifname "%[4]s" oifname "%[7]s" ip saddr %[5]s masquerade
  }
 }
-table ip %s {
- chain postrouting { type nat hook postrouting priority srcnat; policy accept; ip saddr %s/32 oifname "%s" masquerade; }
+`, r.Table, r.owner(), blockedIPv4, r.Plan.HostVeth, r.Plan.GuestIP, management.String(), r.Plan.Uplink)
 }
-`, r.Table, r.Plan.HostVeth, r.Plan.HostVeth, r.Plan.HostVeth, r.Plan.GuestIP, management.String(), r.Plan.HostVeth, r.Plan.Uplink, r.Plan.HostVeth, r.Plan.HostVeth, r.Table, r.Plan.GuestIP, r.Plan.Uplink)
-}
-func nft(ctx context.Context, namespace, input string) error {
-	var cmd *exec.Cmd
-	if namespace == "" {
-		cmd = exec.CommandContext(ctx, "nft", "-f", "-")
-	} else {
-		cmd = exec.CommandContext(ctx, "ip", "netns", "exec", namespace, "nft", "-f", "-")
+
+func run(ctx context.Context, input, name string, args ...string) ([]byte, error) {
+	path, err := networkTool(name)
+	if err != nil {
+		return nil, err
 	}
-	cmd.Stdin = strings.NewReader(input)
-	out, e := cmd.CombinedOutput()
-	if e != nil {
-		return fmt.Errorf("nft transaction: %w: %s", e, out)
+	cmd := exec.CommandContext(ctx, path, args...)
+	cmd.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C", "LC_ALL=C"}
+	if input != "" {
+		cmd.Stdin = strings.NewReader(input)
+	}
+	output, err := cmd.CombinedOutput()
+	if err != nil {
+		return output, fmt.Errorf("%s: %w: %s", name, err, strings.TrimSpace(string(output)))
+	}
+	return output, nil
+}
+
+func (r RoutedPlan) apply(ctx context.Context, uid int) error {
+	p := r.Plan
+	for _, args := range [][]string{
+		{"netns", "add", p.Namespace},
+		{"link", "add", "name", p.HostVeth, "address", p.HostMAC, "type", "veth", "peer", "name", p.GuestVeth, "netns", p.Namespace},
+		{"-n", p.Namespace, "tuntap", "add", "dev", p.Tap, "mode", "tap", "user", strconv.Itoa(uid)},
+		{"-n", p.Namespace, "addr", "add", p.Gateway + "/30", "dev", p.Tap},
+		{"-n", p.Namespace, "addr", "add", r.NamespaceIP + "/30", "dev", p.GuestVeth},
+		{"addr", "add", r.HostIP + "/30", "dev", p.HostVeth},
+	} {
+		if _, err := run(ctx, "", "ip", args...); err != nil {
+			return err
+		}
+	}
+	// Install both filters before allowing any forwarding through the links.
+	if _, err := run(ctx, p.NamespaceRules(), "ip", "netns", "exec", p.Namespace, "nft", "-f", "-"); err != nil {
+		return err
+	}
+	if _, err := run(ctx, r.Rules(), "nft", "-f", "-"); err != nil {
+		return err
+	}
+	for _, args := range [][]string{
+		{"-n", p.Namespace, "link", "set", p.Tap, "up"},
+		{"-n", p.Namespace, "link", "set", "lo", "up"},
+		{"-n", p.Namespace, "link", "set", p.GuestVeth, "up"},
+		{"link", "set", p.HostVeth, "up"},
+		{"-n", p.Namespace, "route", "add", "default", "via", r.HostIP, "dev", p.GuestVeth},
+		{"netns", "exec", p.Namespace, "sysctl", "-q", "-w", "net.ipv4.ip_forward=1"},
+		{"route", "add", p.GuestIP + "/32", "via", r.NamespaceIP, "dev", p.HostVeth},
+	} {
+		if _, err := run(ctx, "", "ip", args...); err != nil {
+			return err
+		}
 	}
 	return nil
 }
-func (r RoutedPlan) Apply(ctx context.Context, approved bool) error {
-	if !approved {
-		return errors.New("operator networking approval required")
-	}
-	if e := r.Validate(); e != nil {
-		return e
-	}
-	forward, e := os.ReadFile("/proc/sys/net/ipv4/ip_forward")
-	if e != nil || strings.TrimSpace(string(forward)) != "1" {
-		return errors.New("host IPv4 forwarding must already be operator-enabled")
-	}
-	if e = r.Plan.Apply(ctx, true); e != nil {
-		return e
-	}
-	commands := [][]string{{"addr", "add", r.HostIP + "/30", "dev", r.Plan.HostVeth}, {"link", "set", r.Plan.HostVeth, "up"}, {"netns", "exec", r.Plan.Namespace, "ip", "addr", "add", r.NamespaceIP + "/30", "dev", r.Plan.GuestVeth}, {"netns", "exec", r.Plan.Namespace, "ip", "link", "set", r.Plan.GuestVeth, "up"}, {"netns", "exec", r.Plan.Namespace, "ip", "route", "add", "default", "via", r.HostIP}, {"netns", "exec", r.Plan.Namespace, "sysctl", "-q", "-w", "net.ipv4.ip_forward=1"}, {"route", "add", r.Plan.GuestIP + "/32", "via", r.NamespaceIP, "dev", r.Plan.HostVeth}}
-	for _, args := range commands {
-		if e = command(ctx, "ip", args...); e != nil {
-			return e
-		}
-	}
-	return nft(ctx, "", r.Rules())
-}
-func (r RoutedPlan) Cleanup(ctx context.Context, approved bool) error {
-	if !approved {
-		return errors.New("operator approval required")
-	}
-	if e := r.Validate(); e != nil {
-		return e
-	}
-	var failures []string
-	for _, args := range [][]string{{"delete", "table", "inet", r.Table}, {"delete", "table", "ip", r.Table}} {
-		if e := command(ctx, "nft", args...); e != nil {
-			failures = append(failures, e.Error())
-		}
-	}
-	if e := command(ctx, "ip", "route", "del", r.Plan.GuestIP+"/32", "via", r.NamespaceIP, "dev", r.Plan.HostVeth); e != nil {
-		failures = append(failures, e.Error())
-	}
-	if e := command(ctx, "ip", "netns", "del", r.Plan.Namespace); e != nil {
-		failures = append(failures, e.Error())
-	}
-	if e := command(ctx, "ip", "link", "del", r.Plan.HostVeth); e != nil {
-		failures = append(failures, e.Error())
-	}
-	if len(failures) > 0 {
-		return errors.New(strings.Join(failures, "; "))
-	}
-	return nil
-}
-
-// Allocator serializes same-process reservations with O_EXCL across processes.
-// Stale reservations are retained for explicit reconciliation, never reused blindly.
-func Reserve(root, id, uplink string, p Policy, management []string) (RoutedPlan, error) {
-	if !filepath.IsAbs(root) {
-		return RoutedPlan{}, errors.New("absolute reservation root required")
-	}
-	if e := os.MkdirAll(root, 0700); e != nil {
-		return RoutedPlan{}, e
-	}
-	for slot := 0; slot < 16384; slot++ {
-		plan, e := BuildRouted(id, slot, uplink, p, management)
-		if e != nil {
-			return RoutedPlan{}, e
-		}
-		path := filepath.Join(root, fmt.Sprintf("slot-%05d.json", slot))
-		f, e := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
-		if os.IsExist(e) {
-			continue
-		}
-		if e != nil {
-			return RoutedPlan{}, e
-		}
-		data, _ := json.Marshal(plan)
-		_, e = f.Write(data)
-		if e == nil {
-			e = f.Sync()
-		}
-		f.Close()
-		if e != nil {
-			return RoutedPlan{}, e
-		}
-		return plan, nil
-	}
-	return RoutedPlan{}, errors.New("network address pool exhausted")
-}
-
-var _ = time.Second

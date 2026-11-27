@@ -14,6 +14,7 @@ import (
 	"example.org/agent-runtime/internal/virtualization/firecracker"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -47,14 +48,15 @@ func Main() int {
 	}
 	defer f.Close()
 	info, e := f.Stat()
-	if e != nil || info.Mode().Perm()&0022 != 0 {
-		slog.Error("config must not be group/world writable")
+	if e != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+		slog.Error("config must be a protected root-owned regular file")
 		return 1
 	}
 	var c Config
 	d := json.NewDecoder(f)
 	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || c.MaxCPU < 1 || c.MaxMemoryMB < 128 || !filepath.IsAbs(c.Socket) || len(c.Keys) == 0 {
+	if d.Decode(&c) != nil || d.Decode(new(any)) != io.EOF || c.MaxCPU < 1 || c.MaxMemoryMB < 128 ||
+		!filepath.IsAbs(c.Socket) || filepath.Clean(c.Socket) != c.Socket || len(c.Keys) == 0 {
 		slog.Error("invalid config")
 		return 1
 	}
@@ -76,37 +78,80 @@ func Main() int {
 		slog.Error("backend unavailable", "error", e)
 		return 1
 	}
+	defer backend.Close()
 	engine := &rt.Engine{Store: store, Backend: backend, MaxCPU: c.MaxCPU, MaxMemoryMB: c.MaxMemoryMB}
 	metrics := observability.New()
 	handler := &server.Server{Engine: engine, Keys: c.Keys, Checkpoints: storage.Store{Root: c.Checkpoints}, Disk: backend.Disk, Metrics: metrics}
-	if e = os.MkdirAll(filepath.Dir(c.Socket), 0700); e != nil {
-		return 1
-	}
-	if _, e = os.Lstat(c.Socket); e == nil {
-		slog.Error("socket already exists; inspect ownership before removing")
-		return 1
-	}
-	listener, e := net.Listen("unix", c.Socket)
+	listener, e := listenUnix(c.Socket)
 	if e != nil {
 		slog.Error("listen failed", "error", e)
 		return 1
 	}
-	defer os.Remove(c.Socket)
-	os.Chmod(c.Socket, 0600)
+	defer listener.Close()
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 	go handler.Reconcile(ctx)
 	httpServer := &http.Server{Handler: metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 30 * time.Second, WriteTimeout: 310 * time.Second, IdleTimeout: 30 * time.Second, MaxHeaderBytes: 8192}
+	shutdownDone := make(chan struct{})
 	go func() {
+		defer close(shutdownDone)
 		<-ctx.Done()
 		shutdown, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
-		httpServer.Shutdown(shutdown)
+		if err := httpServer.Shutdown(shutdown); err != nil {
+			_ = httpServer.Close()
+		}
 	}()
 	slog.Info("local runtime listening", "socket", c.Socket)
-	if e = httpServer.Serve(listener); e != nil && !errors.Is(e, http.ErrServerClosed) {
+	e = httpServer.Serve(listener)
+	if ctx.Err() != nil {
+		<-shutdownDone
+	}
+	if e != nil && !errors.Is(e, http.ErrServerClosed) {
 		fmt.Fprintln(os.Stderr, e)
 		return 1
 	}
 	return 0
+}
+
+func listenUnix(path string) (*net.UnixListener, error) {
+	parent := filepath.Dir(path)
+	if err := os.MkdirAll(parent, 0700); err != nil {
+		return nil, err
+	}
+	info, err := os.Lstat(parent)
+	if err != nil {
+		return nil, err
+	}
+	if !info.IsDir() || info.Mode().Perm()&0022 != 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+		return nil, errors.New("socket directory must be root-owned and protected against changes")
+	}
+	info, err = os.Lstat(path)
+	if err == nil {
+		if info.Mode()&os.ModeSocket == 0 || info.Sys().(*syscall.Stat_t).Uid != 0 {
+			return nil, errors.New("cannot replace an unowned socket path")
+		}
+		conn, err := net.DialTimeout("unix", path, time.Second)
+		if err == nil {
+			conn.Close()
+			return nil, errors.New("runtime socket is already active")
+		}
+		if !errors.Is(err, syscall.ECONNREFUSED) {
+			return nil, err
+		}
+		if err := os.Remove(path); err != nil {
+			return nil, err
+		}
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: path, Net: "unix"})
+	if err != nil {
+		return nil, err
+	}
+	if err := os.Chmod(path, 0600); err != nil {
+		listener.Close()
+		return nil, err
+	}
+	return listener, nil
 }

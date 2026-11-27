@@ -5,51 +5,56 @@ import (
 	"bytes"
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
-	"encoding/binary"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
 	"fmt"
 	"io"
 	"net"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
+	"runtime"
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
+
+	"example.org/agent-runtime/internal/artifacts"
+	"example.org/agent-runtime/internal/networking"
+	"example.org/agent-runtime/internal/security"
+	"example.org/agent-runtime/internal/storage"
+	"example.org/agent-runtime/pkg/api"
+	"example.org/agent-runtime/pkg/protocol"
 )
 
 type Config struct {
-	Root         string `json:"root"`
-	Manifest     string `json:"manifest"`
-	UID          int    `json:"uid"`
-	GID          int    `json:"gid"`
-	CgroupParent string `json:"cgroup_parent"`
-}
-type instance struct {
-	cmd   *exec.Cmd
-	guest *protocol.Client
-	done  chan struct{}
-	jail  string
+	Root         string             `json:"root"`
+	Manifest     string             `json:"manifest"`
+	UID          int                `json:"uid"`
+	GID          int                `json:"gid"`
+	CgroupParent string             `json:"cgroup_parent"`
+	Network      *networking.Config `json:"network,omitempty"`
 }
 type Backend struct {
-	cfg       Config
-	manifest  artifacts.Manifest
-	mu        sync.Mutex
-	instances map[string]*instance
+	cfg      Config
+	manifest artifacts.Manifest
+	stateDir string
+	bootID   string
+	lock     *os.File
+	network  *networking.Manager
+	mu       sync.Mutex
+	guests   map[string]*protocol.Client
 }
 
 func New(c Config) (*Backend, error) {
-	if !filepath.IsAbs(c.Root) || c.UID < 1 || c.GID < 1 || c.CgroupParent == "" || filepath.IsAbs(c.CgroupParent) || strings.Contains(c.CgroupParent, "..") {
+	if runtime.GOARCH != "amd64" || os.Geteuid() != 0 {
+		return nil, errors.New("Jailer provisioning requires linux/amd64 and authorized root context")
+	}
+	maxIdentityBase := int64(1<<32 - 1 - identityCount)
+	if !filepath.IsAbs(c.Root) || filepath.Clean(c.Root) != c.Root || c.UID < 1 || c.GID < 1 ||
+		int64(c.UID) > maxIdentityBase || int64(c.GID) > maxIdentityBase || c.CgroupParent == "" ||
+		filepath.IsAbs(c.CgroupParent) || strings.Contains(c.CgroupParent, "..") {
 		return nil, errors.New("invalid isolated backend config")
 	}
 	m, e := artifacts.Read(c.Manifest)
@@ -60,11 +65,23 @@ func New(c Config) (*Backend, error) {
 	if v.Status != "VERIFIED" {
 		return nil, errors.New("artifact integrity verification failed")
 	}
-	if os.Geteuid() != 0 {
-		return nil, errors.New("Jailer provisioning requires authorized root context")
+	stateDirectory := filepath.Join(c.Root, ".host-state")
+	network, err := networking.NewManager(filepath.Join(stateDirectory, "network"), c.Network)
+	if err != nil {
+		return nil, err
 	}
-	return &Backend{cfg: c, manifest: m, instances: map[string]*instance{}}, nil
+	lock, bootID, err := openSupervisor(stateDirectory)
+	if err != nil {
+		return nil, err
+	}
+	return &Backend{
+		cfg: c, manifest: m, stateDir: stateDirectory, lock: lock,
+		bootID: bootID, network: network, guests: map[string]*protocol.Client{},
+	}, nil
 }
+
+func (b *Backend) Close() error { return b.lock.Close() }
+
 func copyFile(src, dst string, mode os.FileMode) error {
 	s, e := os.Open(src)
 	if e != nil {
@@ -91,51 +108,65 @@ func copyFile(src, dst string, mode os.FileMode) error {
 	if e != nil {
 		return e
 	}
-	return os.Link(d.Name(), dst)
+	if e = os.Link(d.Name(), dst); e != nil {
+		return e
+	}
+	return storage.SyncDirectory(filepath.Dir(dst))
 }
-func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, error) {
+
+func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Client, err error) {
 	if !security.ID(m.ID) {
 		return nil, errors.New("invalid machine ID")
 	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if i := b.instances[m.ID]; i != nil {
-		select {
-		case <-i.done:
-			delete(b.instances, m.ID)
-		default:
-			return nil, errors.New("VMM already active")
+	r, err := b.readReceipt(m.ID)
+	if errors.Is(err, os.ErrNotExist) {
+		if err = b.checkLegacyJail(m.ID); err != nil {
+			return nil, err
 		}
+		r, err = b.reserveIdentity(m.ID)
 	}
-	digest := sha256.Sum256([]byte(m.ID))
-	identityOffset := int(binary.BigEndian.Uint16(digest[:2]))
-	uid := b.cfg.UID + identityOffset
-	gid := b.cfg.GID + identityOffset
-	for otherID := range b.instances {
-		otherDigest := sha256.Sum256([]byte(otherID))
-		if otherID != m.ID && binary.BigEndian.Uint16(otherDigest[:2]) == binary.BigEndian.Uint16(digest[:2]) {
-			return nil, errors.New("VMM identity allocation collision")
-		}
+	if err != nil {
+		return nil, err
 	}
+	fd, err := b.process(r)
+	if err != nil {
+		return nil, err
+	}
+	if fd != nil {
+		fd.Close()
+		return nil, errors.New("VMM already active")
+	}
+	if err = b.stopLocked(ctx, m.ID); err != nil {
+		return nil, err
+	}
+	uid, gid := r.UID, r.GID
+	r = receipt{UID: uid, GID: gid}
 	fc := b.manifest.Artifacts["firecracker"].Path
-	jail := filepath.Join(b.cfg.Root, filepath.Base(fc), m.ID, "root")
-	if e := os.MkdirAll(jail, 0700); e != nil {
+	jail := b.jail(m.ID)
+	if e := os.MkdirAll(filepath.Dir(jail), 0700); e != nil {
 		return nil, e
+	}
+	if e := trustedDirectory(filepath.Dir(jail)); e != nil {
+		return nil, e
+	}
+	if e := os.Mkdir(jail, 0700); e != nil && !errors.Is(e, os.ErrExist) {
+		return nil, e
+	}
+	if info, e := os.Lstat(jail); e != nil || !info.IsDir() || info.Mode().Perm() != 0700 {
+		return nil, errors.New("invalid machine jail directory")
 	}
 	if e := os.Chown(jail, uid, gid); e != nil {
 		return nil, e
 	}
-	kernel := filepath.Join(jail, "kernel")
-	if _, e := os.Stat(kernel); os.IsNotExist(e) {
-		if e = copyFile(b.manifest.Artifacts["kernel"].Path, kernel, 0400); e != nil {
-			return nil, e
-		}
+	kernel, e := b.stageArtifact(jail, "kernel", "kernel", 0400)
+	if e != nil {
+		return nil, e
 	}
-	disk := filepath.Join(jail, "rootfs.ext4")
-	if _, e := os.Stat(disk); os.IsNotExist(e) {
-		if e = copyFile(b.manifest.Artifacts["rootfs"].Path, disk, 0600); e != nil {
-			return nil, e
-		}
+	disk, e := b.stageArtifact(jail, "rootfs.ext4", "rootfs", 0600)
+	if e != nil {
+		return nil, e
 	}
 	info, e := os.Stat(disk)
 	if e != nil {
@@ -154,35 +185,40 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		return nil, e
 	}
 	token := hex.EncodeToString(tokenBytes)
+	defer func() {
+		if err != nil {
+			rollback, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+			defer cancel()
+			err = errors.Join(err, b.stopLocked(rollback, m.ID))
+		}
+	}()
+	network, e := b.network.Prepare(ctx, m.ID, uid)
+	if e != nil {
+		return nil, e
+	}
 	bootstrap := protocol.Bootstrap{Version: protocol.Version, Token: token}
+	if network != nil {
+		bootstrap.Network = network.GuestNetwork()
+	}
 	if e = stageBootstrap(jail, bootstrap, uid, gid); e != nil {
 		return nil, e
 	}
-	defer os.Remove(filepath.Join(jail, "bootstrap.raw"))
-	for _, name := range []string{"api.sock", "vsock.sock"} {
-		if e = os.Remove(filepath.Join(jail, name)); e != nil && !errors.Is(e, os.ErrNotExist) {
-			return nil, e
-		}
+	args := []string{
+		"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid),
+		"--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent,
+		"--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000),
+		"--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20),
+		"--cgroup", "pids.max=128", "--resource-limit", "no-file=256",
+		"--resource-limit", fmt.Sprintf("fsize=%d", int64(m.Resources.DiskGB)<<30),
 	}
-	args := []string{"--id", m.ID, "--exec-file", fc, "--uid", strconv.Itoa(uid), "--gid", strconv.Itoa(gid), "--chroot-base-dir", b.cfg.Root, "--cgroup-version", "2", "--parent-cgroup", b.cfg.CgroupParent, "--cgroup", fmt.Sprintf("cpu.max=%d 100000", m.Resources.CPU*100000), "--cgroup", fmt.Sprintf("memory.max=%d", (int64(m.Resources.MemoryMB)+128)<<20), "--cgroup", "pids.max=128", "--resource-limit", "no-file=256", "--resource-limit", "fsize=1099511627776", "--", "--api-sock", "/api.sock"}
-	cmd := exec.Command(b.manifest.Artifacts["jailer"].Path, args...)
-	cmd.Stdout = io.Discard
-	cmd.Stderr = io.Discard
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	if e = cmd.Start(); e != nil {
+	if network != nil {
+		args = append(args, "--netns", network.NamespacePath())
+	}
+	args = append(args, "--", "--api-sock", "/api.sock")
+	done, e := b.launch(m.ID, r, token, args)
+	if e != nil {
 		return nil, e
 	}
-	i := &instance{cmd: cmd, done: make(chan struct{}), jail: jail}
-	b.instances[m.ID] = i
-	go func() { cmd.Wait(); close(i.done) }()
-	ok := false
-	defer func() {
-		if !ok {
-			syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL)
-			<-i.done
-			delete(b.instances, m.ID)
-		}
-	}()
 	apiPath := filepath.Join(jail, "api.sock")
 	deadline := time.NewTimer(10 * time.Second)
 	defer deadline.Stop()
@@ -193,7 +229,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-i.done:
+		case <-done:
 			return nil, errors.New("VMM exited before API readiness")
 		case <-deadline.C:
 			return nil, errors.New("VMM API timeout")
@@ -230,35 +266,62 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (*protocol.Client, e
 		{"/drives/rootfs", map[string]any{"drive_id": "rootfs", "path_on_host": "/rootfs.ext4", "is_root_device": true, "is_read_only": false}},
 		{"/drives/bootstrap", map[string]any{"drive_id": "bootstrap", "path_on_host": "/bootstrap.raw", "is_root_device": false, "is_read_only": true}},
 		{"/vsock", map[string]any{"guest_cid": 3, "uds_path": "/vsock.sock"}},
-		{"/actions", map[string]string{"action_type": "InstanceStart"}},
 	} {
 		if e = put(item.path, item.body); e != nil {
 			return nil, e
 		}
 	}
-	guest := protocol.NewClient(filepath.Join(jail, "vsock.sock"), token)
+	if network != nil {
+		err := put("/network-interfaces/eth0", map[string]string{
+			"iface_id": "eth0", "host_dev_name": network.Plan.Tap, "guest_mac": network.Plan.GuestMAC,
+		})
+		if err != nil {
+			return nil, err
+		}
+	}
+	if e = put("/actions", map[string]string{"action_type": "InstanceStart"}); e != nil {
+		return nil, e
+	}
+	guest = protocol.NewClient(filepath.Join(jail, "vsock.sock"), token)
 	readyCtx, cancel := context.WithTimeout(ctx, 45*time.Second)
 	defer cancel()
 	for {
-		resp, e := guest.Do(readyCtx, "GET", "/health", nil)
-		if e == nil {
-			io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
-			resp.Body.Close()
-			if resp.StatusCode == 200 {
-				break
-			}
+		if guestReady(readyCtx, guest) == nil {
+			break
 		}
 		select {
 		case <-readyCtx.Done():
 			return nil, errors.New("authenticated guest readiness failed")
-		case <-i.done:
+		case <-done:
 			return nil, errors.New("VMM died during guest boot")
 		case <-time.After(100 * time.Millisecond):
 		}
 	}
-	i.guest = guest
-	ok = true
+	r, e = b.readReceipt(m.ID)
+	if e != nil {
+		return nil, e
+	}
+	r.Ready = true
+	if e = b.saveReceipt(m.ID, r); e != nil {
+		return nil, e
+	}
+	b.guests[m.ID] = guest
 	return guest, nil
+}
+
+func (b *Backend) stageArtifact(jail, filename, artifact string, mode os.FileMode) (string, error) {
+	path := filepath.Join(jail, filename)
+	info, err := os.Lstat(path)
+	if errors.Is(err, os.ErrNotExist) {
+		return path, copyFile(b.manifest.Artifacts[artifact].Path, path, mode)
+	}
+	if err != nil {
+		return "", err
+	}
+	if !info.Mode().IsRegular() {
+		return "", fmt.Errorf("invalid staged %s file", artifact)
+	}
+	return path, nil
 }
 
 func stageBootstrap(jail string, bootstrap protocol.Bootstrap, uid, gid int) error {
@@ -287,67 +350,130 @@ func stageBootstrap(jail string, bootstrap protocol.Bootstrap, uid, gid int) err
 	return os.Rename(file.Name(), filepath.Join(jail, "bootstrap.raw"))
 }
 func (b *Backend) Stop(ctx context.Context, id string) error {
-	b.mu.Lock()
-	i := b.instances[id]
-	b.mu.Unlock()
-	if i == nil {
-		return nil
+	if !security.ID(id) {
+		return errors.New("invalid machine ID")
 	}
-	select {
-	case <-i.done:
-		return nil
-	default:
-	}
-	if e := syscall.Kill(-i.cmd.Process.Pid, syscall.SIGTERM); e != nil && e != syscall.ESRCH {
-		return e
-	}
-	select {
-	case <-i.done:
-		return nil
-	case <-ctx.Done():
-		syscall.Kill(-i.cmd.Process.Pid, syscall.SIGKILL)
-		return ctx.Err()
-	case <-time.After(5 * time.Second):
-		syscall.Kill(-i.cmd.Process.Pid, syscall.SIGKILL)
-		<-i.done
-		return nil
-	}
-}
-func (b *Backend) Alive(id string) bool {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	i := b.instances[id]
-	if i == nil {
-		return false
-	}
-	select {
-	case <-i.done:
-		return false
-	default:
-		return true
-	}
+	return b.stopLocked(ctx, id)
 }
+
+func (b *Backend) stopLocked(ctx context.Context, id string) error {
+	r, err := b.readReceipt(id)
+	if errors.Is(err, os.ErrNotExist) {
+		return b.checkLegacyJail(id)
+	}
+	if err != nil {
+		return err
+	}
+	if err := b.terminate(ctx, r); err != nil {
+		return err
+	}
+	if err := b.network.Cleanup(ctx, id); err != nil {
+		return err
+	}
+	if guest := b.guests[id]; guest != nil {
+		guest.HTTP.CloseIdleConnections()
+		delete(b.guests, id)
+	}
+	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw"} {
+		if err := os.Remove(filepath.Join(b.jail(id), name)); err != nil && !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	if r.PID == 0 {
+		return nil
+	}
+	return b.saveReceipt(id, receipt{UID: r.UID, GID: r.GID})
+}
+
+// Recover reattaches the client only after the original process and its
+// authenticated guest endpoint have both been identified.
+func (b *Backend) Recover(ctx context.Context, id string) (bool, error) {
+	if !security.ID(id) {
+		return false, errors.New("invalid machine ID")
+	}
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	r, err := b.readReceipt(id)
+	if errors.Is(err, os.ErrNotExist) {
+		return false, b.checkLegacyJail(id)
+	}
+	if err != nil || !r.Ready {
+		return false, err
+	}
+	fd, err := b.process(r)
+	if err != nil || fd == nil {
+		return false, err
+	}
+	defer fd.Close()
+	if b.guests[id] != nil {
+		return true, nil
+	}
+	guest := protocol.NewClient(filepath.Join(b.jail(id), "vsock.sock"), r.Token)
+	probe, cancel := context.WithTimeout(ctx, 3*time.Second)
+	defer cancel()
+	if err := guestReady(probe, guest); err != nil {
+		guest.HTTP.CloseIdleConnections()
+		return false, fmt.Errorf("recover authenticated guest: %w", err)
+	}
+	b.guests[id] = guest
+	return true, nil
+}
+
+func guestReady(ctx context.Context, guest *protocol.Client) error {
+	resp, err := guest.Do(ctx, "GET", "/health", nil)
+	if err != nil {
+		return err
+	}
+	defer resp.Body.Close()
+	_, _ = io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+	if resp.StatusCode != http.StatusOK {
+		return fmt.Errorf("guest health returned %d", resp.StatusCode)
+	}
+	return nil
+}
+
 func (b *Backend) Guest(id string) *protocol.Client {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	if i := b.instances[id]; i != nil {
-		return i.guest
-	}
-	return nil
+	return b.guests[id]
 }
 func (b *Backend) Destroy(ctx context.Context, id string) error {
 	if !security.ID(id) {
 		return errors.New("invalid ID")
 	}
-	if e := b.Stop(ctx, id); e != nil {
-		return e
-	}
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	delete(b.instances, id)
-	path := filepath.Join(b.cfg.Root, filepath.Base(b.manifest.Artifacts["firecracker"].Path), id)
-	return os.RemoveAll(path)
+	if err := b.stopLocked(ctx, id); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(filepath.Dir(b.jail(id))); err != nil {
+		return err
+	}
+	if err := os.Remove(b.receiptPath(id)); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return storage.SyncDirectory(b.stateDir)
 }
+
+func (b *Backend) checkLegacyJail(id string) error {
+	for _, name := range []string{"api.sock", "vsock.sock"} {
+		_, err := os.Lstat(filepath.Join(b.jail(id), name))
+		if err == nil {
+			return errors.New("unjournaled jail sockets require operator reconciliation")
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+	}
+	return nil
+}
+
+func (b *Backend) jail(id string) string {
+	return filepath.Join(b.cfg.Root, filepath.Base(b.manifest.Artifacts["firecracker"].Path), id, "root")
+}
+
 func (b *Backend) Disk(id string) string {
-	return filepath.Join(b.cfg.Root, filepath.Base(b.manifest.Artifacts["firecracker"].Path), id, "root", "rootfs.ext4")
+	return filepath.Join(b.jail(id), "rootfs.ext4")
 }

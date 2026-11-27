@@ -138,7 +138,7 @@ func (p Plan) Cleanup(ctx context.Context, approved bool) error {
 	if !approved {
 		return errors.New("operator approval required")
 	}
-	if !security.ID(p.MachineID) || p.Namespace != "ar-"+p.MachineID[:12] || p.HostVeth != "ah"+p.MachineID[:10] {
+	if len(p.MachineID) < 12 || !security.ID(p.MachineID) || p.Namespace != "ar-"+p.MachineID[:12] || p.HostVeth != "ah"+p.MachineID[:10] {
 		return errors.New("invalid resource ownership")
 	}
 	if e := command(ctx, "ip", "netns", "del", p.Namespace); e != nil {

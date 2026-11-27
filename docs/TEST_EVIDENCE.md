@@ -42,3 +42,19 @@ No Go build, Go vet, Python execution, guest boot or infrastructure validation
 was run in this increment. Formatting and Git whitespace checks are not tests.
 A source-manifest record is in evidence/coding-increment.json. Rerun the complete
 local suite and real-host gates before qualifying these changes.
+
+## Runtime continuation
+
+| Check | Result |
+|---|---|
+| `go build ./...` and `go vet ./...` | PASSED |
+| TypeScript 5.7.3 build emitting JavaScript and declarations | PASSED |
+| Python SDK and SPDX generator compilation, Bash syntax checks | PASSED |
+| Debian amd64 package build and package metadata inspection | PASSED |
+| CLI build reports `0.1.0-dev.1` | PASSED |
+| Local archive, SPDX SBOM and build information checksum verification | PASSED |
+
+The local `0.1.0-dev.1` archive was built from commit `1e783ea`. Runtime test
+execution remains deferred, including PostgreSQL integration, real guest
+boot, networking and backup recovery. The RPM builder was unavailable.
+Package installation, signing and signed activation remain unverified.

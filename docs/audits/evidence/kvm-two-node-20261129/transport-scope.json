@@ -1,0 +1,18 @@
+{
+  "recorded_at": "2026-11-29T09:03:56.444108+00:00",
+  "evidence_source": "connection probes and SSH forwarding results captured during this session",
+  "direct_private_control_plane_tcp": {
+    "source": "node2",
+    "target": "node1 private IPv4 port 18443",
+    "status": "FAILED",
+    "observation": "TCP connect probe timed out with exit 124 while local authenticated HTTPS readiness returned HTTP 200"
+  },
+  "qualification_transport": {
+    "status": "PASSED",
+    "control_plane": "node2 loopback18443 forwarded through SSH to node1 private18443",
+    "node2_gateway": "node1 loopback19444 forwarded through SSH to node2 loopback19443",
+    "tls": "TLS server certificates verified against the qualification CA; no verification bypass",
+    "security_group_changes": false
+  },
+  "direct_vpc_https_path_qualified": false
+}

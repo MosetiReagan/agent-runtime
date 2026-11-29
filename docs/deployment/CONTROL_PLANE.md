@@ -56,7 +56,10 @@ outbound and needs HTTPS access to the control plane.
 
 A tenant can create, list, inspect, start, stop, restart and delete machines through
 `/v1/machines`. Mutation requests return the machine and use HTTP 202 when
-queued. Poll the machine for completion. A create requires an
+queued. Poll `/v1/machines/{id}/operations` until the new operation reports
+`SUCCEEDED` or `FAILED`, then confirm the machine state. A queued lifecycle job
+leaves the previous machine state visible until completion; `RUNNING` alone
+does not establish that a queued restart finished. A create requires an
 `Idempotency-Key`. Delete releases the placement reservation only after its
 node reports completion. A disabled or offline node's jobs stay pinned to it,
 and a lost response can be retried without allocating a second machine.

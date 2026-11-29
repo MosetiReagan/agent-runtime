@@ -1,0 +1,87 @@
+two-online-enrolled-nodes PASSED
+hosted-create-node1 PASSED
+hosted-idempotent-node1 PASSED
+hosted-create-node2 PASSED
+hosted-idempotent-node2 PASSED
+placement-on-both-nodes PASSED
+hosted-tenant-isolation PASSED
+hosted-quota-enforcement PASSED
+hosted-relay-exec-upload-download PASSED
+hosted-relay-exec-upload-download PASSED
+Traceback (most recent call last):
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 106, in _response
+    response = self._opener.open(request, timeout=self.timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 409: Conflict
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/kvm-two-node/hosted-workflow.py", line 29, in <module>
+    transition(a,'stop','STOPPED');transition(a,'start','RUNNING');assert a.download('two-node-marker')==markers[a.id];transition(a,'restart','RUNNING');assert a.download('two-node-marker')==markers[a.id];record('hosted-stop-start-restart-persistence',machine_id=a.id)
+                                                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 283, in download
+    return self.client.request("GET", self._file_path(path), raw=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 117, in request
+    with self._response(method, path, payload, key) as response:
+  File "/usr/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 109, in _response
+    raise RuntimeErrorResponse(error.code, error.read(65536).decode(errors="replace")) from error
+agent_runtime.RuntimeErrorResponse: runtime HTTP 409: {"code":"GUEST_UNAVAILABLE","message":"guest unavailable","request_id":"0060b0409a3387bd3c519501c74cf187"}
+
+
+Traceback (most recent call last):
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 106, in _response
+    response = self._opener.open(request, timeout=self.timeout)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 521, in open
+    response = meth(req, response)
+               ^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 630, in http_response
+    response = self.parent.error(
+               ^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 559, in error
+    return self._call_chain(*args)
+           ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 492, in _call_chain
+    result = func(*args)
+             ^^^^^^^^^^^
+  File "/usr/lib/python3.12/urllib/request.py", line 639, in http_error_default
+    raise HTTPError(req.full_url, code, msg, hdrs, fp)
+urllib.error.HTTPError: HTTP Error 409: Conflict
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/home/ubuntu/kvm-two-node/hosted-workflow.py", line 29, in <module>
+    transition(a,'stop','STOPPED');transition(a,'start','RUNNING');assert a.download('two-node-marker')==markers[a.id];transition(a,'restart','RUNNING');assert a.download('two-node-marker')==markers[a.id];record('hosted-stop-start-restart-persistence',machine_id=a.id)
+                                                                                                                                                                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 283, in download
+    return self.client.request("GET", self._file_path(path), raw=True)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 117, in request
+    with self._response(method, path, payload, key) as response:
+  File "/usr/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py", line 109, in _response
+    raise RuntimeErrorResponse(error.code, error.read(65536).decode(errors="replace")) from error
+agent_runtime.RuntimeErrorResponse: runtime HTTP 409: {"code":"GUEST_UNAVAILABLE","message":"guest unavailable","request_id":"0060b0409a3387bd3c519501c74cf187"}
+

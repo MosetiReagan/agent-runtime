@@ -1,0 +1,341 @@
+{
+  "exported_at": "2026-11-29T09:02:41.448291+00:00",
+  "raw_directory": "/home/ubuntu/kvm-two-node/evidence",
+  "redactions": [
+    "NODE2_PUBLIC_IPV4",
+    "NODE1_PRIVATE_IPV4",
+    "NODE2_PRIVATE_IPV4",
+    "node1-host",
+    "node2-host",
+    "NODE1_INSTANCE_ID",
+    "NODE2_INSTANCE_ID",
+    "AWS_ACCOUNT_ID"
+  ],
+  "files": [
+    {
+      "source_relative_path": "api.jsonl",
+      "source_sha256": "cb919b953178c2f9b09449645db0ba3cf088e5c52b419dd45f1f145320caa011",
+      "export_sha256": "e25f9081cabb6fb474bb69984cd1b3e44281effc9bef5a8bcf4d4fdebe7d6225"
+    },
+    {
+      "source_relative_path": "doctor.json",
+      "source_sha256": "fcf684e85d5b310c3b16186b4ae69fdba1f4fd8956a15f95ebe7fde8485dafc7",
+      "export_sha256": "fcf684e85d5b310c3b16186b4ae69fdba1f4fd8956a15f95ebe7fde8485dafc7"
+    },
+    {
+      "source_relative_path": "fencing-preflight.json",
+      "source_sha256": "66efdb06589926efadf71b07fbf33357024a081a231ba5722703108019207467",
+      "export_sha256": "f75da75a5c08bd084cd4a21195fe14c583c1dc4dad03c2994e3d21b44cce544e"
+    },
+    {
+      "source_relative_path": "final-control-cleanup.json",
+      "source_sha256": "f4ae75f2a418148f520a023d78b0661edb2e840298a65a986eebb37568198bee",
+      "export_sha256": "f4ae75f2a418148f520a023d78b0661edb2e840298a65a986eebb37568198bee"
+    },
+    {
+      "source_relative_path": "hosted/audit.json",
+      "source_sha256": "b63e47a79d126ac6c40905808d155d8d2f421036c457713e7c3be81fc2d2d34e",
+      "export_sha256": "b63e47a79d126ac6c40905808d155d8d2f421036c457713e7c3be81fc2d2d34e"
+    },
+    {
+      "source_relative_path": "hosted/billing-outbox.json",
+      "source_sha256": "bd6411cb62b1221f751796f001b519a69faaa327bb3389f979940acf098d49b4",
+      "export_sha256": "bd6411cb62b1221f751796f001b519a69faaa327bb3389f979940acf098d49b4"
+    },
+    {
+      "source_relative_path": "hosted/first-attempt-operations.json",
+      "source_sha256": "c5278a60f5d179757750d477ba07b049901bcf4bd04f860bed5e83e50b682851",
+      "export_sha256": "c5278a60f5d179757750d477ba07b049901bcf4bd04f860bed5e83e50b682851"
+    },
+    {
+      "source_relative_path": "hosted/first-attempt.log",
+      "source_sha256": "b71a3460e5d4b63f6b5a8869c35b8045542cf7ed94ab50b48865edfae90c2676",
+      "export_sha256": "b71a3460e5d4b63f6b5a8869c35b8045542cf7ed94ab50b48865edfae90c2676"
+    },
+    {
+      "source_relative_path": "hosted/jobs.json",
+      "source_sha256": "64bde1d0f4e6cf1cc1a8de62de05f13c2436e222f6fc0b62f12ac1daa2c54806",
+      "export_sha256": "64bde1d0f4e6cf1cc1a8de62de05f13c2436e222f6fc0b62f12ac1daa2c54806"
+    },
+    {
+      "source_relative_path": "hosted/machines.json",
+      "source_sha256": "ce4f6bf3a4bc010f093baf6d549b37074b0f111a458c0998d2339a4e5c406b35",
+      "export_sha256": "ce4f6bf3a4bc010f093baf6d549b37074b0f111a458c0998d2339a4e5c406b35"
+    },
+    {
+      "source_relative_path": "hosted/nodes-disabled.json",
+      "source_sha256": "2a9739753004587b785feacbabc15d701a8c8cf9fa93b84bfe2682b50d63c343",
+      "export_sha256": "01adf314882f95a376450bf55f27d13383595cfefcb03f973fdab906e036b95b"
+    },
+    {
+      "source_relative_path": "hosted/owned-machines.json",
+      "source_sha256": "5d543b79879f2e47308d3a97fa348e745a8f8d8d5a6d8919cba20ee6af2e97bc",
+      "export_sha256": "5d543b79879f2e47308d3a97fa348e745a8f8d8d5a6d8919cba20ee6af2e97bc"
+    },
+    {
+      "source_relative_path": "hosted/results.first-attempt.json",
+      "source_sha256": "63ece93e33dd96354ff329b5bbd147818e3b0612b7fee14a9306441167815727",
+      "export_sha256": "b5d15184933d10bd76d7ffe80b21c73ba6237462a028b1baa74f8ba1de6faace"
+    },
+    {
+      "source_relative_path": "hosted/results.json",
+      "source_sha256": "8e0e12fbff91597819da8d93e19717f1b9cecf8dbbfbecaeeb2a90c91de79070",
+      "export_sha256": "7013524bc0445fc97691e3ab89d6475b63f14c4d862c235405bd1842d2f25401"
+    },
+    {
+      "source_relative_path": "hosted/usage-api.json",
+      "source_sha256": "12f9cbf6dc2129732b48793667e6c78f674bb926ddbdd1b4b580e590d5b25fc3",
+      "export_sha256": "12f9cbf6dc2129732b48793667e6c78f674bb926ddbdd1b4b580e590d5b25fc3"
+    },
+    {
+      "source_relative_path": "hosted/usage-records.json",
+      "source_sha256": "b47af2f1c86e84f3c001b0304e0346a9598473a0cb267e4d410e181a2a328f2e",
+      "export_sha256": "b47af2f1c86e84f3c001b0304e0346a9598473a0cb267e4d410e181a2a328f2e"
+    },
+    {
+      "source_relative_path": "ingress-output.log",
+      "source_sha256": "970e28cca2c4c3722fd76dd8a2e31ffa7ff47ae7e6eea478792d0819bc60f6c5",
+      "export_sha256": "970e28cca2c4c3722fd76dd8a2e31ffa7ff47ae7e6eea478792d0819bc60f6c5"
+    },
+    {
+      "source_relative_path": "node1-agent-runtime-api.log",
+      "source_sha256": "0e0a0c5870ef4355c0194a2edbf9cb0836e0c3b1c78ecc17c44f72e84840ad09",
+      "export_sha256": "c68590829b2136449d95656c94119b7db4ab3c12af5e9011ea28f9026250939d"
+    },
+    {
+      "source_relative_path": "node1-agent-runtime-control-plane.log",
+      "source_sha256": "bdfbafcc12af36dadca394eb6aa928943ece1cedec600167779579693d0f8247",
+      "export_sha256": "bb883c07c058319af7f34c37127c91e802032ca55b4316c3edfe1320f3921f22"
+    },
+    {
+      "source_relative_path": "node1-agent-runtime-host.log",
+      "source_sha256": "00b8cb53bf6fadec83a638b017dc060bdc80078f3a653c3dfc8c68e84c1f0391",
+      "export_sha256": "080af0fd97e19b41daf7986568db7f5d4672cd463b8d23c413c50b3e793c9a99"
+    },
+    {
+      "source_relative_path": "node1-final-cleanup.json",
+      "source_sha256": "a5cb537c07485c6d1865a70ded215bb271a40a2e69b34d2cd91a669dbf33af6a",
+      "export_sha256": "2b4afe46db331a22d07f5db303f19250e94510691c90c151c3a3b9bd1019657c"
+    },
+    {
+      "source_relative_path": "node1-final-machine-records.json",
+      "source_sha256": "4b32b510c8b9777f0626c014b73f12b668d6520b0976ab2a0b3131e0e33cd885",
+      "export_sha256": "4b32b510c8b9777f0626c014b73f12b668d6520b0976ab2a0b3131e0e33cd885"
+    },
+    {
+      "source_relative_path": "node1-final-metrics.txt",
+      "source_sha256": "e2a01cca511180b512ba9f23b978851d19d84bc04a5813ac9303880041c9da71",
+      "export_sha256": "e2a01cca511180b512ba9f23b978851d19d84bc04a5813ac9303880041c9da71"
+    },
+    {
+      "source_relative_path": "node1-posttest-provenance.json",
+      "source_sha256": "e2c6940d7f81a9b4829d6d61edb2b7577e4f4264b0e24d1836711a33b0c4de17",
+      "export_sha256": "e2c6940d7f81a9b4829d6d61edb2b7577e4f4264b0e24d1836711a33b0c4de17"
+    },
+    {
+      "source_relative_path": "node1-test-backup-cleanup.json",
+      "source_sha256": "13757bed40758d8d725c590ce4f34c28b4a42c31e88240cba2ae069033cc5a00",
+      "export_sha256": "13757bed40758d8d725c590ce4f34c28b4a42c31e88240cba2ae069033cc5a00"
+    },
+    {
+      "source_relative_path": "node2-agent-runtime-api.log",
+      "source_sha256": "301358267754737f4a19bd593a4baf090cbf7aec9b5b316b244dbffb72b41998",
+      "export_sha256": "90447164c85bd5053aaef917a41d9bdfeab5cc3698835fbace2f816e2e0d543e"
+    },
+    {
+      "source_relative_path": "node2-agent-runtime-host.log",
+      "source_sha256": "a63762cb8e47b263362274f552afe01b553114a3e4cfe5bcb0377026805f5ce8",
+      "export_sha256": "0ddbe3013f395c52e5972c4690ea44c8b8725ecfaffb45114174b815c3030705"
+    },
+    {
+      "source_relative_path": "node2-final-cleanup.json",
+      "source_sha256": "2e6a3bd3275fc905b14af52a0f7c354aa34068b4a3e22dea2006c79469ff06ad",
+      "export_sha256": "03d0f5018819bbdaa15bde1632aa518c8a9455a913149c7831274dca0108b7d4"
+    },
+    {
+      "source_relative_path": "node2-final-machine-records.json",
+      "source_sha256": "f02efe36c975d255f37c3e2a46eae071c8568ac151ad4cfe39c228742d96f770",
+      "export_sha256": "f02efe36c975d255f37c3e2a46eae071c8568ac151ad4cfe39c228742d96f770"
+    },
+    {
+      "source_relative_path": "node2-ingress/ingress-live.json",
+      "source_sha256": "399368174a6ad3a4c1552a7e62e3a9989692183455255f819ec3d44325a20b31",
+      "export_sha256": "300ce4fa80037e938a9b269eac61673e1381c1f2b1144f6e7a7ee607a3740089"
+    },
+    {
+      "source_relative_path": "node2-ingress/results.json",
+      "source_sha256": "57f039d9428adc722957ba9040e8c27883b10786313300c653d107908ed5fcd1",
+      "export_sha256": "184d186876c346f8b950b44190f86fcdd36950ea67de53b4c0f9db81adf90662"
+    },
+    {
+      "source_relative_path": "node2-install-attempt.log",
+      "source_sha256": "d4fad1ad44067abbf7a5270d67a562667027e0146d1d255e572c84fcb784a2b7",
+      "export_sha256": "d4fad1ad44067abbf7a5270d67a562667027e0146d1d255e572c84fcb784a2b7"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/agent-runtime-api.log",
+      "source_sha256": "19c4e28b2f54ea8f217db4e622b0a5c758efa7b77ce2dc0394b6d159568c0b2e",
+      "export_sha256": "19c4e28b2f54ea8f217db4e622b0a5c758efa7b77ce2dc0394b6d159568c0b2e"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/agent-runtime-host.log",
+      "source_sha256": "c68539003d38aada154e20710b7e19fcc858bbd12411d1e28ea265a0cbe8ab91",
+      "export_sha256": "1ff43de8eab5ddfdbd180502045254ed1925d35f06b68ac7e7e81112b32354e6"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/backup-archives.json",
+      "source_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "export_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/before.json",
+      "source_sha256": "f444797259167085d98f06346d1cb8fc5fee18ea135f2317d64e66bfafbc49dd",
+      "export_sha256": "a8888b16a261713aabdfafeeba0026e5b9c86f9c2fcc033b5684e3bd27f11e71"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/cleanup.json",
+      "source_sha256": "e0b361371132807de9e1e4e49d8a63c24bd7388671771a15b7652ba1111e444e",
+      "export_sha256": "c7e7755b27185e96ea063a92dc4f510c3ce9b05e558a95cb864118ec39ba225f"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/command.json",
+      "source_sha256": "989fd0f066002b29b77b62aeb31a5c8d0e22a93ce0593a82dcd75fd280acf572",
+      "export_sha256": "989fd0f066002b29b77b62aeb31a5c8d0e22a93ce0593a82dcd75fd280acf572"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/host-observations.jsonl",
+      "source_sha256": "9c143e304cdbf3de31a89f3b68d21244969023941b72a4921188451ef81e6447",
+      "export_sha256": "9c143e304cdbf3de31a89f3b68d21244969023941b72a4921188451ef81e6447"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/make.log",
+      "source_sha256": "05692cacd8e6191b4b22946275e36827f12d3ff0b6897ac86935b7041180dee7",
+      "export_sha256": "05692cacd8e6191b4b22946275e36827f12d3ff0b6897ac86935b7041180dee7"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/cgroup-resource-enforcement.log",
+      "source_sha256": "fe6c92e9adb8446ef95fcdce1b23ac74e857b8f5d7fb0ad14728ba1a54ba90c9",
+      "export_sha256": "fe6c92e9adb8446ef95fcdce1b23ac74e857b8f5d7fb0ad14728ba1a54ba90c9"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/firecracker-jailer-guest.log",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/hardware-preflight.log",
+      "source_sha256": "09c7a245146b30a9ebaafeaeb14ae1c7c59c56672b650156a12162b2f169e96e",
+      "export_sha256": "09c7a245146b30a9ebaafeaeb14ae1c7c59c56672b650156a12162b2f169e96e"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/process-termination-recovery.log",
+      "source_sha256": "775327f543eab412fce7d3a4737a670a212fe9cccb4e4ff901565565fdcd9637",
+      "export_sha256": "775327f543eab412fce7d3a4737a670a212fe9cccb4e4ff901565565fdcd9637"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/qualified-runtime.json",
+      "source_sha256": "a975bae079a40999d27f9557054cba16474a0401e80fe2877bc600f7617e0432",
+      "export_sha256": "a975bae079a40999d27f9557054cba16474a0401e80fe2877bc600f7617e0432"
+    },
+    {
+      "source_relative_path": "node2-nonrouted/verification/report.json",
+      "source_sha256": "9cd63119837d924486cd200685455eeee9b4c9ac9bd48ada613e909b373600b4",
+      "export_sha256": "9cd63119837d924486cd200685455eeee9b4c9ac9bd48ada613e909b373600b4"
+    },
+    {
+      "source_relative_path": "node2-posttest-provenance.json",
+      "source_sha256": "603cc868921bfc601e5669c82a8cfb62d7e552ebb2fb78aa0076313d1228521f",
+      "export_sha256": "603cc868921bfc601e5669c82a8cfb62d7e552ebb2fb78aa0076313d1228521f"
+    },
+    {
+      "source_relative_path": "node2-routed/agent-runtime-api.log",
+      "source_sha256": "19c4e28b2f54ea8f217db4e622b0a5c758efa7b77ce2dc0394b6d159568c0b2e",
+      "export_sha256": "19c4e28b2f54ea8f217db4e622b0a5c758efa7b77ce2dc0394b6d159568c0b2e"
+    },
+    {
+      "source_relative_path": "node2-routed/agent-runtime-host.log",
+      "source_sha256": "81e06fa5c5988fc0496e3c40730befbca99974eda85878548b698858f07d5856",
+      "export_sha256": "16ff078e65a4bcd670922751353bac2da59fbadef6c18fdce0a2736bd4376498"
+    },
+    {
+      "source_relative_path": "node2-routed/backup-archives.json",
+      "source_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+      "export_sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570"
+    },
+    {
+      "source_relative_path": "node2-routed/before.json",
+      "source_sha256": "91c83667c74d206263fb5c99c8c50ee658a4c13d21858c12e749e623528eff00",
+      "export_sha256": "85bc1d51b8bc1261e1e964ea29040e4ebc02ba1fcbe4ef13e88db886fcb314d0"
+    },
+    {
+      "source_relative_path": "node2-routed/cleanup.json",
+      "source_sha256": "e6d1bc41887802157b23ac5bbc6a214c5e22c9bf4d4a560214f682dc0dccbf7c",
+      "export_sha256": "9b20e9355ca91fdc78b6460a60da6ccc658e4768b2ff04d26d064a968d5eafa8"
+    },
+    {
+      "source_relative_path": "node2-routed/command.json",
+      "source_sha256": "fbe2e52ee7dc084d10f450348eade9cf0b8a96755c1d6861ab24b007bd43da25",
+      "export_sha256": "fbe2e52ee7dc084d10f450348eade9cf0b8a96755c1d6861ab24b007bd43da25"
+    },
+    {
+      "source_relative_path": "node2-routed/host-observations.jsonl",
+      "source_sha256": "9c317af3c3bc0d531b924a9fda1409a06e36ed3a0978dad8e601a9a3daad9809",
+      "export_sha256": "cfa67d5056d5a2fdee55c52ceadefbca5ffbe88288cf580fd5bafc03ec51f993"
+    },
+    {
+      "source_relative_path": "node2-routed/make.log",
+      "source_sha256": "6a9dbbb8e68713d05ee707a969e39db3a797708b711693145672f80476210121",
+      "export_sha256": "6a9dbbb8e68713d05ee707a969e39db3a797708b711693145672f80476210121"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/cgroup-resource-enforcement.log",
+      "source_sha256": "c1372cffa2db9331417689562273b4aa00d198367c9de47bc68e3964adec3993",
+      "export_sha256": "c1372cffa2db9331417689562273b4aa00d198367c9de47bc68e3964adec3993"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/firecracker-jailer-guest.log",
+      "source_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "export_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/hardware-preflight.log",
+      "source_sha256": "37c5f10183cba840c71903cdedea493dabe50cff8a9c87ba11d29a58d4fa0fab",
+      "export_sha256": "37c5f10183cba840c71903cdedea493dabe50cff8a9c87ba11d29a58d4fa0fab"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/process-termination-recovery.log",
+      "source_sha256": "cedf554b75c2f3a3d8105d88f8017877486bf8c20e0719e425aeffef89f233c6",
+      "export_sha256": "cedf554b75c2f3a3d8105d88f8017877486bf8c20e0719e425aeffef89f233c6"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/qualified-runtime.json",
+      "source_sha256": "6fffbe76671a7bfbef72fa8ac34d604dfeec32cd9bc7bd353e7b30e557b73c21",
+      "export_sha256": "6fffbe76671a7bfbef72fa8ac34d604dfeec32cd9bc7bd353e7b30e557b73c21"
+    },
+    {
+      "source_relative_path": "node2-routed/verification/report.json",
+      "source_sha256": "cee111b3975daf672288a894d100292b824474418ef74c3f4aa833c3b41ec45c",
+      "export_sha256": "cee111b3975daf672288a894d100292b824474418ef74c3f4aa833c3b41ec45c"
+    },
+    {
+      "source_relative_path": "node2-test-backup-cleanup.json",
+      "source_sha256": "141d98e9c72d97db47586a6f43eb9cd15fa29f8501e725e39725af00805a52c3",
+      "export_sha256": "141d98e9c72d97db47586a6f43eb9cd15fa29f8501e725e39725af00805a52c3"
+    },
+    {
+      "source_relative_path": "provenance.json",
+      "source_sha256": "71965644eb132239c571c311571b9d6c771ba973210f068f835d2df46667e532",
+      "export_sha256": "71965644eb132239c571c311571b9d6c771ba973210f068f835d2df46667e532"
+    },
+    {
+      "source_relative_path": "routed-fixture-cleanup.json",
+      "source_sha256": "8cf198e3b0faa9b61427ce85df25e2244a0afc66b911aaa30c1e5e48ddd93e19",
+      "export_sha256": "8cf198e3b0faa9b61427ce85df25e2244a0afc66b911aaa30c1e5e48ddd93e19"
+    },
+    {
+      "source_relative_path": "routed-fixture-setup.json",
+      "source_sha256": "03fdc87947d5b75328ab7ee3439643556aed962248b4179cd18c9cdbfe560b3d",
+      "export_sha256": "03fdc87947d5b75328ab7ee3439643556aed962248b4179cd18c9cdbfe560b3d"
+    }
+  ]
+}

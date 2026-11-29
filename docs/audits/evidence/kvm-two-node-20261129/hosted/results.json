@@ -1,0 +1,453 @@
+[
+  {
+    "gate": "two-online-enrolled-nodes",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:28.671359+00:00",
+    "nodes": [
+      {
+        "id": "qa-node1",
+        "endpoint": "https://NODE1_PRIVATE_IPV4:19443",
+        "total_cpu": 2,
+        "total_memory_mb": 4096,
+        "total_disk_gb": 40,
+        "reserved_cpu": 0,
+        "reserved_memory_mb": 0,
+        "reserved_disk_gb": 0,
+        "enabled": true,
+        "last_heartbeat": "2026-11-29T08:57:20.626252+00:00",
+        "online": true
+      },
+      {
+        "id": "qa-node2",
+        "endpoint": "https://127.0.0.1:19444",
+        "total_cpu": 2,
+        "total_memory_mb": 4096,
+        "total_disk_gb": 40,
+        "reserved_cpu": 0,
+        "reserved_memory_mb": 0,
+        "reserved_disk_gb": 0,
+        "enabled": true,
+        "last_heartbeat": "2026-11-29T08:57:21.927157+00:00",
+        "online": true
+      }
+    ],
+    "transport": "TLS with verified test CA; node2 control/relay traffic carried through authenticated SSH forwarding"
+  },
+  {
+    "gate": "hosted-create-node1",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:35.509718+00:00",
+    "machine": {
+      "id": "1911c7555beb9011981ea64686d38869",
+      "ports": [],
+      "state": "RUNNING",
+      "node_id": "qa-node1",
+      "template": "default",
+      "resources": {
+        "cpu": 2,
+        "disk_gb": 2,
+        "memory_mb": 512
+      },
+      "created_at": "2026-11-29T08:57:28.742237+00:00",
+      "generation": 3,
+      "updated_at": "2026-11-29T08:57:35.380843+00:00",
+      "persistence": true,
+      "discard_disk_on_stop": false
+    }
+  },
+  {
+    "gate": "hosted-idempotent-node1",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:35.678950+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869"
+  },
+  {
+    "gate": "hosted-create-node2",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:40.858298+00:00",
+    "machine": {
+      "id": "4885c9edc191d6658296851df15e66b9",
+      "ports": [],
+      "state": "RUNNING",
+      "node_id": "qa-node2",
+      "template": "default",
+      "resources": {
+        "cpu": 2,
+        "disk_gb": 2,
+        "memory_mb": 512
+      },
+      "created_at": "2026-11-29T08:57:35.843926+00:00",
+      "generation": 3,
+      "updated_at": "2026-11-29T08:57:40.381644+00:00",
+      "persistence": true,
+      "discard_disk_on_stop": false
+    }
+  },
+  {
+    "gate": "hosted-idempotent-node2",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:40.935113+00:00",
+    "machine_id": "4885c9edc191d6658296851df15e66b9"
+  },
+  {
+    "gate": "placement-on-both-nodes",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:40.935440+00:00",
+    "placements": {
+      "1911c7555beb9011981ea64686d38869": "qa-node1",
+      "4885c9edc191d6658296851df15e66b9": "qa-node2"
+    }
+  },
+  {
+    "gate": "hosted-tenant-isolation",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:41.012204+00:00",
+    "http_status": 404
+  },
+  {
+    "gate": "hosted-quota-enforcement",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:41.089030+00:00",
+    "code": "TENANT_QUOTA"
+  },
+  {
+    "gate": "hosted-relay-exec-upload-download",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:41.521311+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869",
+    "node_id": "qa-node1"
+  },
+  {
+    "gate": "hosted-relay-exec-upload-download",
+    "status": "PASSED",
+    "at": "2026-11-29T08:57:42.009692+00:00",
+    "machine_id": "4885c9edc191d6658296851df15e66b9",
+    "node_id": "qa-node2"
+  },
+  {
+    "gate": "collector-restart-wait-corrected",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:14.024640+00:00",
+    "detail": "Initial collector observed existing RUNNING state immediately after enqueueing restart. Restart operation subsequently SUCCEEDED and both markers matched; corrected collector waits for the new operation to SUCCEED before checking state. First attempt retained."
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:20.110738+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869",
+    "operation": {
+      "id": "23b3eed8db3a4e9aa962ec513932ac71",
+      "action": "stop",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:14.168415+00:00",
+      "updated_at": "2026-11-29T08:59:19.746387+00:00"
+    }
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:24.217855+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869",
+    "operation": {
+      "id": "9dce485c3dfff1aa41c6a36e54db2e9c",
+      "action": "start",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:20.258547+00:00",
+      "updated_at": "2026-11-29T08:59:23.923797+00:00"
+    }
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:31.621033+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869",
+    "operation": {
+      "id": "25833b8205ce7361743d87968f5db92f",
+      "action": "restart",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:24.633012+00:00",
+      "updated_at": "2026-11-29T08:59:31.159862+00:00"
+    }
+  },
+  {
+    "gate": "hosted-stop-start-restart-persistence",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:31.873797+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869"
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:37.578622+00:00",
+    "machine_id": "4885c9edc191d6658296851df15e66b9",
+    "operation": {
+      "id": "74e1525f1bd735f5a64d9e790071dc68",
+      "action": "stop",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:32.199565+00:00",
+      "updated_at": "2026-11-29T08:59:37.066318+00:00"
+    }
+  },
+  {
+    "gate": "hosted-encrypted-backup",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:40.118969+00:00",
+    "source_machine": "4885c9edc191d6658296851df15e66b9",
+    "backup": {
+      "id": "7118876083b1bc7d781582d9d51b7310",
+      "machine_id": "4885c9edc191d6658296851df15e66b9",
+      "size_bytes": 2147483648,
+      "created_at": "2026-11-29T08:59:37.657936956Z",
+      "expires_at": "2026-11-30T08:59:37.657936956Z"
+    }
+  },
+  {
+    "gate": "unfenced-recovery-rejected",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:40.157244+00:00",
+    "code": "INVALID_RECOVERY_REQUEST"
+  },
+  {
+    "gate": "encrypted-off-host-copy-integrity",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:44.721047+00:00",
+    "source_node": "qa-node2",
+    "target_node": "qa-node1",
+    "source_path": "/var/lib/agent-runtime/two-node-backups/qa-kvm-20261129/4885c9edc191d6658296851df15e66b9/7118876083b1bc7d781582d9d51b7310.arb",
+    "target_path": "/var/lib/agent-runtime/two-node-replica/qa-kvm-20261129/4885c9edc191d6658296851df15e66b9/7118876083b1bc7d781582d9d51b7310.arb",
+    "source_sha256": "791f4dc281cf2dbbdd2b44a34f33166d19a9d299f0df485cd742741e325039c7",
+    "target_sha256": "791f4dc281cf2dbbdd2b44a34f33166d19a9d299f0df485cd742741e325039c7",
+    "size": 422611177
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:50.195207+00:00",
+    "machine_id": "1911c7555beb9011981ea64686d38869",
+    "operation": {
+      "id": "e353fd8b8623201909e611a607fea241",
+      "action": "delete",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:44.864222+00:00",
+      "updated_at": "2026-11-29T08:59:49.767511+00:00"
+    }
+  },
+  {
+    "gate": "hosted-create-replacement-node1",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:57.081121+00:00",
+    "machine": {
+      "id": "2f328e68f912c697aef54563b87b1766",
+      "ports": [],
+      "state": "RUNNING",
+      "node_id": "qa-node1",
+      "template": "default",
+      "resources": {
+        "cpu": 2,
+        "disk_gb": 2,
+        "memory_mb": 512
+      },
+      "created_at": "2026-11-29T08:59:50.266044+00:00",
+      "generation": 3,
+      "updated_at": "2026-11-29T08:59:56.472892+00:00",
+      "persistence": true,
+      "discard_disk_on_stop": false
+    }
+  },
+  {
+    "gate": "hosted-idempotent-replacement-node1",
+    "status": "PASSED",
+    "at": "2026-11-29T08:59:57.207243+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766"
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:02.132435+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766",
+    "operation": {
+      "id": "6869698950fd81e1225ab16f2df03049",
+      "action": "stop",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T08:59:57.676316+00:00",
+      "updated_at": "2026-11-29T09:00:01.994194+00:00"
+    }
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:03.659054+00:00",
+    "machine_id": "4885c9edc191d6658296851df15e66b9",
+    "operation": {
+      "id": "fadc1efd3e9f39867ce2daad402073f4",
+      "action": "delete",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T09:00:02.28823+00:00",
+      "updated_at": "2026-11-29T09:00:03.046311+00:00"
+    }
+  },
+  {
+    "gate": "planned-source-decommission",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:03.659548+00:00",
+    "machine_id": "4885c9edc191d6658296851df15e66b9",
+    "state": "DESTROYED",
+    "qualification_scope": "planned transfer after source guest destruction; no external host fencing"
+  },
+  {
+    "gate": "source-services-stopped-before-restore",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:04.231119+00:00",
+    "states": [
+      "inactive",
+      "inactive"
+    ]
+  },
+  {
+    "gate": "corrupt-off-host-copy-rejected",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:04.572641+00:00",
+    "http_status": 409,
+    "code": "RESTORE_FAILED"
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:09.287494+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766",
+    "operation": {
+      "id": "8978eed1bdf95f2de58c12cc568a78bd",
+      "action": "start",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T09:00:04.728428+00:00",
+      "updated_at": "2026-11-29T09:00:09.009858+00:00"
+    }
+  },
+  {
+    "gate": "failed-off-host-restore-preserved-target-disk",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:09.416291+00:00"
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:17.008889+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766",
+    "operation": {
+      "id": "3e0885deceae0aa01ce4725a2c897a94",
+      "action": "stop",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T09:00:09.72421+00:00",
+      "updated_at": "2026-11-29T09:00:16.7474+00:00"
+    }
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:24.556575+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766",
+    "operation": {
+      "id": "e4a47c5a5578dedd8da3bc6a964bf669",
+      "action": "start",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T09:00:20.032707+00:00",
+      "updated_at": "2026-11-29T09:00:24.026198+00:00"
+    }
+  },
+  {
+    "gate": "off-host-replica-restore-and-marker",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:24.739077+00:00",
+    "source_machine": "4885c9edc191d6658296851df15e66b9",
+    "destination_machine": "2f328e68f912c697aef54563b87b1766",
+    "source_node": "qa-node2",
+    "destination_node": "qa-node1",
+    "primary_absent": true,
+    "source_services_stopped": true
+  },
+  {
+    "gate": "hosted-operation-complete",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.042208+00:00",
+    "machine_id": "2f328e68f912c697aef54563b87b1766",
+    "operation": {
+      "id": "d484c344d2638ab827dbd538283dd486",
+      "action": "delete",
+      "status": "SUCCEEDED",
+      "created_at": "2026-11-29T09:00:24.97063+00:00",
+      "updated_at": "2026-11-29T09:00:31.771556+00:00"
+    }
+  },
+  {
+    "gate": "hosted-guests-destroyed",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.042964+00:00",
+    "machine_ids": [
+      "1911c7555beb9011981ea64686d38869",
+      "4885c9edc191d6658296851df15e66b9",
+      "2f328e68f912c697aef54563b87b1766"
+    ]
+  },
+  {
+    "gate": "hosted-usage-and-billing-outbox",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.077330+00:00",
+    "cpu_ms": 438010,
+    "outbox": 27,
+    "records": 27,
+    "memory_mb_ms": 112130560
+  },
+  {
+    "gate": "hosted-queue-completion",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.112113+00:00",
+    "count": 17,
+    "states": [
+      "DONE"
+    ]
+  },
+  {
+    "gate": "hosted-audit-evidence",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.147061+00:00",
+    "count": 44
+  },
+  {
+    "gate": "hosted-reservations-released",
+    "status": "PASSED",
+    "at": "2026-11-29T09:00:32.185785+00:00",
+    "nodes": [
+      {
+        "id": "qa-node1",
+        "endpoint": "https://NODE1_PRIVATE_IPV4:19443",
+        "total_cpu": 2,
+        "total_memory_mb": 4096,
+        "total_disk_gb": 40,
+        "reserved_cpu": 0,
+        "reserved_memory_mb": 0,
+        "reserved_disk_gb": 0,
+        "enabled": true,
+        "last_heartbeat": "2026-11-29T09:00:30.626374+00:00",
+        "online": true
+      },
+      {
+        "id": "qa-node2",
+        "endpoint": "https://127.0.0.1:19444",
+        "total_cpu": 2,
+        "total_memory_mb": 4096,
+        "total_disk_gb": 40,
+        "reserved_cpu": 0,
+        "reserved_memory_mb": 0,
+        "reserved_disk_gb": 0,
+        "enabled": false,
+        "last_heartbeat": "2026-11-29T09:00:01.955822+00:00",
+        "online": false
+      }
+    ]
+  },
+  {
+    "gate": "external-fenced-failover",
+    "status": "BLOCKED_INFRASTRUCTURE",
+    "reason": "Node2 IAM role denied EC2 StopInstances and DescribeInstances dry runs; no infrastructure stop executed or source_fenced=true asserted. Planned off-host transfer was tested separately."
+  }
+]

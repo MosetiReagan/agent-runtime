@@ -1,0 +1,113 @@
+[
+  {
+    "case": "published-ingress",
+    "status": "PASSED",
+    "machine_id": "451fee1cd949ea9cf4274ea8c1731494",
+    "independent_clients": {
+      "qa-client-allow": {
+        "argv": [
+          "ip",
+          "netns",
+          "exec",
+          "qa-client-allow",
+          "curl",
+          "--noproxy",
+          "*",
+          "--silent",
+          "--show-error",
+          "--connect-timeout",
+          "3",
+          "--max-time",
+          "5",
+          "http://11.254.231.1:20000/ingress-marker"
+        ],
+        "exit_code": 0,
+        "stdout": "ingress-451fee1cd949ea9cf4274ea8c1731494",
+        "stderr": ""
+      },
+      "qa-client-deny": {
+        "argv": [
+          "ip",
+          "netns",
+          "exec",
+          "qa-client-deny",
+          "curl",
+          "--noproxy",
+          "*",
+          "--silent",
+          "--show-error",
+          "--connect-timeout",
+          "3",
+          "--max-time",
+          "5",
+          "http://11.254.231.1:20000/ingress-marker"
+        ],
+        "exit_code": 7,
+        "stdout": "",
+        "stderr": "curl: (7) Failed to connect to 11.254.231.1 port 20000 after 0 ms: Couldn't connect to server\n"
+      }
+    },
+    "lease": {
+      "plan": {
+        "machine_id": "451fee1cd949ea9cf4274ea8c1731494",
+        "namespace": "ar-451fee1cd949ea9cf4274ea8c1731494",
+        "host_veth": "arh92a89b682531",
+        "host_mac": "02:09:26:9f:64:68",
+        "guest_veth": "uplink0",
+        "guest_mac": "06:13:92:6b:c6:4b",
+        "tap": "tap0",
+        "subnet": "172.30.0.4/30",
+        "gateway": "172.30.0.5",
+        "guest_ip": "172.30.0.6",
+        "uplink": "qauplink0",
+        "policy": {
+          "allow_public": false,
+          "allow_cidrs": [
+            "11.254.231.10/32"
+          ],
+          "audit_drops": true,
+          "dns": ""
+        }
+      },
+      "slot": 1,
+      "host_ip": "172.31.0.5",
+      "namespace_ip": "172.31.0.6",
+      "transit_subnet": "172.31.0.4/30",
+      "management_cidrs": [
+        "NODE2_PRIVATE_IPV4/32",
+        "NODE1_PRIVATE_IPV4/32"
+      ],
+      "table": "ar_92a89b68253109269f646813926bc64b",
+      "publish": {
+        "policy": {
+          "address": "11.254.231.1",
+          "first_port": 20000,
+          "last_port": 20010,
+          "source_cidrs": [
+            "11.254.231.20/32"
+          ]
+        },
+        "ports": [
+          {
+            "protocol": "tcp",
+            "host_port": 20000,
+            "guest_port": 8080
+          }
+        ]
+      }
+    },
+    "cleanup": "DESTROYED",
+    "conntrack_after_destroy": {
+      "argv": [
+        "conntrack",
+        "-L",
+        "-f",
+        "ipv4"
+      ],
+      "exit_code": 0,
+      "stdout": "tcp      6 431999 ESTABLISHED src=127.0.0.1 dst=127.0.0.1 sport=35338 dport=18443 src=127.0.0.1 dst=127.0.0.1 sport=18443 dport=35338 [ASSURED] mark=0 use=1\ntcp      6 3 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=57248 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=57248 [ASSURED] mark=0 use=1\ntcp      6 431950 ESTABLISHED src=NODE2_PRIVATE_IPV4 dst=16.16.109.248 sport=53474 dport=443 src=16.16.109.248 dst=NODE2_PRIVATE_IPV4 sport=443 dport=53474 [ASSURED] mark=0 use=1\ntcp      6 76 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=34198 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=34198 [ASSURED] mark=0 use=1\ntcp      6 431999 ESTABLISHED src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=55834 src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=55834 dport=22 [ASSURED] mark=0 use=1\ntcp      6 76 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=34184 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=34184 [ASSURED] mark=0 use=1\n",
+      "stderr": "conntrack v1.4.8 (conntrack-tools): 6 flow entries have been shown.\n"
+    },
+    "remaining_guest_flows": []
+  }
+]

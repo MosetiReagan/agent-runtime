@@ -1,0 +1,11 @@
+python3 scripts/verify.py infrastructure
+Running hardware-preflight
+PASSED                   hardware-preflight
+Running firecracker-jailer-guest
+PASSED                   firecracker-jailer-guest
+PASSED                   guest-network-enforcement
+Running cgroup-resource-enforcement
+PASSED                   cgroup-resource-enforcement
+Running process-termination-recovery
+PASSED                   process-termination-recovery
+Verification report /home/ubuntu/agent-runtime-dev4/.artifacts/verification/infrastructure-8lvcw4rw/report.json

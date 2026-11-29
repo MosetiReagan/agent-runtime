@@ -1,0 +1,7 @@
+{
+  "harness_commit": "a7691b6e3838d39a47e3b03c88486b39c854d70e",
+  "installed_package": "0.1.0~dev.5.2",
+  "artifact_directory": "/var/lib/agent-runtime/qualification/noble-20261124-dev.4",
+  "installed_at": "2026-11-29T08:52:21.353943+00:00",
+  "installation_attempt": "initial script missed creating /etc/agent-runtime; resumed configuration after verifying installed package and retained credentials"
+}

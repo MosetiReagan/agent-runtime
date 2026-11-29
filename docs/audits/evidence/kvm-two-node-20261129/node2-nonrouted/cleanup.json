@@ -1,0 +1,143 @@
+{
+  "machines": [
+    {
+      "id": "5050b5541fa9ab8db417d52392e342c6",
+      "tenant": "local",
+      "template": "default",
+      "resources": {
+        "cpu": 1,
+        "memory_mb": 256,
+        "disk_gb": 2
+      },
+      "persistence": true,
+      "state": "DESTROYED",
+      "generation": 12,
+      "created_at": "2026-11-29T08:53:28.002551169Z",
+      "updated_at": "2026-11-29T08:53:40.791972702Z",
+      "runtime_milliseconds": 1484
+    },
+    {
+      "id": "659c21d47bbd2dc835ecb16f0b46dbd2",
+      "tenant": "local",
+      "template": "default",
+      "resources": {
+        "cpu": 1,
+        "memory_mb": 512,
+        "disk_gb": 3
+      },
+      "persistence": true,
+      "state": "DESTROYED",
+      "generation": 32,
+      "created_at": "2026-11-29T08:52:29.71191404Z",
+      "updated_at": "2026-11-29T08:53:18.643568097Z",
+      "runtime_milliseconds": 798
+    },
+    {
+      "id": "984cefa1657d65d244b0b0d3516d067e",
+      "tenant": "local",
+      "template": "default",
+      "resources": {
+        "cpu": 1,
+        "memory_mb": 256,
+        "disk_gb": 2
+      },
+      "persistence": true,
+      "state": "DESTROYED",
+      "generation": 7,
+      "created_at": "2026-11-29T08:53:18.765989047Z",
+      "updated_at": "2026-11-29T08:53:27.897725274Z",
+      "runtime_milliseconds": 9
+    },
+    {
+      "id": "d2f72906f0dcd0697caeae8096e9347b",
+      "tenant": "local",
+      "template": "default",
+      "resources": {
+        "cpu": 1,
+        "memory_mb": 512,
+        "disk_gb": 3
+      },
+      "persistence": true,
+      "state": "DESTROYED",
+      "generation": 32,
+      "created_at": "2026-11-29T08:52:29.722944339Z",
+      "updated_at": "2026-11-29T08:53:18.655806467Z",
+      "runtime_milliseconds": 734
+    }
+  ],
+  "active_allocations": [],
+  "receipts": [],
+  "jails": [],
+  "private_sockets": [],
+  "cgroups": [],
+  "processes": {
+    "firecracker": {
+      "argv": [
+        "pgrep",
+        "-a",
+        "-x",
+        "firecracker"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "jailer": {
+      "argv": [
+        "pgrep",
+        "-a",
+        "-x",
+        "jailer"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "network_leases": [],
+  "network_links": {
+    "argv": [
+      "ip",
+      "-j",
+      "link"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"ifname\":\"enp39s0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":9001,\"qdisc\":\"mq\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"06:ff:e0:32:eb:a9\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+    "stderr": ""
+  },
+  "network_routes": {
+    "argv": [
+      "ip",
+      "-j",
+      "-4",
+      "route",
+      "show",
+      "table",
+      "all"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.0.2\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.0/20\",\"dev\":\"enp39s0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"NODE2_PRIVATE_IPV4\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.31.31.255\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"flags\":[]}]\n",
+    "stderr": ""
+  },
+  "network_namespaces": {
+    "argv": [
+      "ip",
+      "netns",
+      "list"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "nftables": {
+    "argv": [
+      "nft",
+      "-a",
+      "list",
+      "ruleset"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  }
+}

@@ -325,12 +325,8 @@ func (r RoutedPlan) cleanup(ctx context.Context) error {
 	} else if !errors.Is(err, os.ErrNotExist) {
 		return err
 	}
-	output, err := run(ctx, "", "conntrack", "-D", "-f", "ipv4", "--orig-src", r.Plan.GuestIP)
-	if err != nil {
-		var exit *exec.ExitError
-		if !errors.As(err, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(output), "0 flow entries have been deleted") {
-			return err
-		}
+	if err := evictGuestConnections(ctx, r.Plan.GuestIP, run); err != nil {
+		return err
 	}
 	present, err := r.hasTable(ctx)
 	if err != nil || !present {
@@ -345,6 +341,22 @@ func (r RoutedPlan) cleanup(ctx context.Context) error {
 	}
 	_, err = run(ctx, "", "nft", "delete", "table", "inet", r.Table)
 	return err
+}
+
+func evictGuestConnections(ctx context.Context, guestIP string, execute commandRunner) error {
+	// Egress has the guest as original source; published ingress has it as
+	// reply source after DNAT. Evict both before releasing this guest's lease.
+	// Never select the external client or public address shared by other VMs.
+	for _, direction := range []string{"--orig-src", "--reply-src"} {
+		output, err := execute(ctx, "", "conntrack", "-D", "-f", "ipv4", direction, guestIP)
+		if err != nil {
+			var exit *exec.ExitError
+			if !errors.As(err, &exit) || exit.ExitCode() != 1 || !strings.Contains(string(output), "0 flow entries have been deleted") {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 func (m *Manager) lock() (func(), error) {

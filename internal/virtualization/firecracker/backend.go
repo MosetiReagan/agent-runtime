@@ -392,7 +392,10 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	}
 	b.setGuest(id, nil)
 	jail := b.jailAt(id, r.JailBase)
-	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, "dev", "run", "sys", "old_root"} {
+	// Jailer creates this PID file exclusively, including without --new-pid-ns.
+	// Remove it only after the receipt-verified process has exited. Its contents
+	// are never an authority for process identity or signaling.
+	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, r.JailBase + ".pid", "dev", "run", "sys", "old_root"} {
 		if err := os.RemoveAll(filepath.Join(jail, name)); err != nil {
 			return err
 		}

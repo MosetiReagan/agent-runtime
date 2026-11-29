@@ -250,10 +250,15 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	args, limits := b.jailerArguments(m, uid, gid, network)
-	done, e := b.launch(m.ID, r, token, args)
+	child, e := b.launch(m.ID, r, token, args)
 	if e != nil {
 		return nil, e
 	}
+	defer func() {
+		if err != nil {
+			child.output.log(m.ID, "startup-failed-before-rollback", err, nil)
+		}
+	}()
 	apiPath := filepath.Join(jail, "api.sock")
 	deadline := time.NewTimer(10 * time.Second)
 	defer deadline.Stop()
@@ -264,13 +269,14 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-done:
+		case <-child.done:
 			return nil, errors.New("VMM exited before API readiness")
 		case <-deadline.C:
 			return nil, errors.New("VMM API timeout")
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
+	child.output.advance("vmm-configuration")
 	r, e = b.readReceipt(m.ID)
 	if e != nil {
 		return nil, e
@@ -289,6 +295,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	guest = protocol.NewGuestClient(filepath.Join(jail, "vsock.sock"), token, r.RotatingToken)
+	child.output.advance("authenticated-guest-readiness")
 	readyCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	for {
@@ -298,7 +305,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		select {
 		case <-readyCtx.Done():
 			return nil, errors.New("authenticated guest readiness failed")
-		case <-done:
+		case <-child.done:
 			return nil, errors.New("VMM died during guest boot")
 		case <-time.After(100 * time.Millisecond):
 		}
@@ -308,6 +315,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	b.setGuest(m.ID, guest)
+	child.output.advance("ready")
 	return guest, nil
 }
 

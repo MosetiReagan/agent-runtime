@@ -33,7 +33,7 @@ func TestProcessReceiptForControlledProcess(t *testing.T) {
 		t.Fatal(err)
 	}
 	select {
-	case <-done:
+	case <-done.done:
 	case <-ctx.Done():
 		t.Fatal("owned process was not reaped")
 	}

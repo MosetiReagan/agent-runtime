@@ -252,7 +252,7 @@ func (b *Backend) terminate(ctx context.Context, r receipt) error {
 
 // The child cannot exec Jailer until its identity is durable. A host-agent
 // crash before publication closes the pipe and leaves no untracked VMM.
-func (b *Backend) launch(id string, r receipt, token string, args []string) (<-chan struct{}, error) {
+func (b *Backend) launch(id string, r receipt, token string, args []string) (*launchedVMM, error) {
 	reader, gate, err := os.Pipe()
 	if err != nil {
 		return nil, err
@@ -263,13 +263,15 @@ func (b *Backend) launch(id string, r receipt, token string, args []string) (<-c
 	shellArgs := append([]string{"-c", waitForReceipt, "jailer-gate", b.manifest.Artifacts["jailer"].Path}, args...)
 	cmd := exec.Command("/bin/sh", shellArgs...)
 	cmd.Env = []string{"PATH=/usr/sbin:/usr/bin:/sbin:/bin", "LANG=C"}
-	cmd.Stdin, cmd.Stdout, cmd.Stderr = reader, io.Discard, io.Discard
+	output := &startupOutput{stage: "receipt-gate", token: token}
+	cmd.Stdin, cmd.Stdout, cmd.Stderr = reader, output, output
 	if err := cmd.Start(); err != nil {
 		return nil, err
 	}
 	done := make(chan struct{})
 	go func() {
-		_ = cmd.Wait()
+		err := cmd.Wait()
+		output.log(id, "child-exit", err, cmd.ProcessState)
 		close(done)
 	}()
 	start, err := procStart(cmd.Process.Pid)
@@ -283,8 +285,9 @@ func (b *Backend) launch(id string, r receipt, token string, args []string) (<-c
 	if err := b.saveReceipt(id, r); err != nil {
 		return nil, err
 	}
+	output.advance("api-readiness")
 	if _, err := io.WriteString(gate, "start\n"); err != nil {
 		return nil, err
 	}
-	return done, nil
+	return &launchedVMM{done: done, output: output}, nil
 }

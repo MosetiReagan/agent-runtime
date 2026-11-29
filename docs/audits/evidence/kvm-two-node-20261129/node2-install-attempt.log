@@ -56,10 +56,10 @@ Creating group 'agent-runtime-control' with GID 987.
 Creating user 'agent-runtime-control' (Agent Runtime Control Plane) with UID 987 and GID 987.
 Content integrity: VERIFIED
 Publisher authentication: VERIFIED
-firecracker  VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/firecracker 
-jailer       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/jailer 
-kernel       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/kernel 
-rootfs       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/rootfs.ext4 
+firecracker  VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/firecracker
+jailer       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/jailer
+kernel       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/kernel
+rootfs       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/rootfs.ext4
 Traceback (most recent call last):
   File "/home/ubuntu/install-node2.py", line 26, in <module>
     path=pathlib.Path('/etc/agent-runtime/host.json');path.write_text(json.dumps(c,indent=2)+'\n');path.chmod(0o600)

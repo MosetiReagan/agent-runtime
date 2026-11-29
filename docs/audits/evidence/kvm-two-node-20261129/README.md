@@ -32,6 +32,8 @@ Public/private host addresses and AWS account/instance identifiers are redacted
 in these exports. Guest fixture addresses remain to explain packet rules.
 `evidence-provenance.json` maps raw file hashes to the initial redacted export;
 `transport-scope.json` and this index were added after that export.
+Two exported logs have trailing whitespace/final empty lines normalized; their
+raw source copies remain intact and the export provenance records this change.
 `SHA256SUMS` covers the final exports and does not authenticate their origin.
 The exact-secret scan checked API/node/database test credentials and the shared
 backup key; private keys and raw credentials remain outside the repository.

@@ -50,7 +50,7 @@
     {
       "source_relative_path": "hosted/first-attempt.log",
       "source_sha256": "b71a3460e5d4b63f6b5a8869c35b8045542cf7ed94ab50b48865edfae90c2676",
-      "export_sha256": "b71a3460e5d4b63f6b5a8869c35b8045542cf7ed94ab50b48865edfae90c2676"
+      "export_sha256": "818ec0a50e68ff4df65abe3b90ba81a66ad693baa113a17ee09bf8728a50b7aa"
     },
     {
       "source_relative_path": "hosted/jobs.json",
@@ -170,7 +170,7 @@
     {
       "source_relative_path": "node2-install-attempt.log",
       "source_sha256": "d4fad1ad44067abbf7a5270d67a562667027e0146d1d255e572c84fcb784a2b7",
-      "export_sha256": "d4fad1ad44067abbf7a5270d67a562667027e0146d1d255e572c84fcb784a2b7"
+      "export_sha256": "6cb5315f9b2283151336da3f5d1b982c49bc25b0ebf076dde21a30a7df72d3c5"
     },
     {
       "source_relative_path": "node2-nonrouted/agent-runtime-api.log",
@@ -337,5 +337,12 @@
       "source_sha256": "03fdc87947d5b75328ab7ee3439643556aed962248b4179cd18c9cdbfe560b3d",
       "export_sha256": "03fdc87947d5b75328ab7ee3439643556aed962248b4179cd18c9cdbfe560b3d"
     }
-  ]
+  ],
+  "export_normalization": {
+    "files": [
+      "hosted/first-attempt.log",
+      "node2-install-attempt.log"
+    ],
+    "operation": "strip trailing horizontal whitespace and normalize the final newline; raw source copies unchanged"
+  }
 }

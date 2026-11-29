@@ -14,7 +14,7 @@ class GuestImageTests(unittest.TestCase):
     def test_profiles_pack_a_real_ext4_filesystem(self):
         with tempfile.TemporaryDirectory(prefix="runtime-rootfs-") as work:
             root = Path(work) / "root"
-            for filename in ("sbin/init", "usr/local/bin/guest-agent", "usr/sbin/resize2fs", "usr/bin/python3", "usr/bin/node"):
+            for filename in ("sbin/init", "usr/local/bin/guest-agent", "usr/bin/python3", "usr/bin/node"):
                 path = root / filename
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("#!/bin/sh\nexit 0\n")

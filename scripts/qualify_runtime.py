@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import statistics
 import sys
@@ -62,6 +63,18 @@ def require(condition, message):
 def enter(machine, state, action):
     action()
     return machine.wait_for_state(state, timeout=180)
+
+
+def cleanup_failed_create(client, error):
+    if error.code != "PROVISIONING_FAILED":
+        return
+    machine_id = error.machine_id
+    require(machine_id and re.fullmatch(r"[a-f0-9]{32}", machine_id),
+            "provisioning failure did not identify an allocated machine")
+    machine = client.machines.get(machine_id)
+    require(machine.id == machine_id and machine.value["state"] == "FAILED",
+            "cannot confirm the failed machine for cleanup")
+    enter(machine, "DESTROYED", machine.destroy)
 
 
 def confirm_isolation(other, machine_id):
@@ -128,10 +141,16 @@ def exercise(client, other, args, evidence, number):
         evidence.measure("download", lambda: check_download(marker))
         if args.resize_to:
             def resize():
+                def filesystem_bytes():
+                    output = checked_exec(machine, "df -B1 --output=size /").stdout.strip()
+                    return int(output.rpartition("\n")[2])
+
+                original_size = filesystem_bytes()
                 result = machine.resize_disk(args.resize_to)
                 require(result["resources"]["disk_gb"] == args.resize_to, "allocation did not increase")
                 value = checked_exec(machine, "cat /sys/class/block/vda/size").stdout.strip()
                 require(int(value) * 512 >= args.resize_to << 30, "guest block size did not increase")
+                require(filesystem_bytes() > original_size, "guest root filesystem did not grow")
             evidence.measure("live_disk_growth", resize)
         evidence.measure("stop", lambda: enter(machine, "STOPPED", machine.stop))
         checkpoint = evidence.measure("checkpoint", machine.checkpoint)
@@ -154,7 +173,14 @@ def exercise(client, other, args, evidence, number):
         machine.restart(restart_key)
         evidence.measure("restart_data", lambda: check_download(marker))
         return True
-    except (ValueError, OSError, RuntimeError, RuntimeErrorResponse, TimeoutError):
+    except RuntimeErrorResponse as error:
+        if machine is None and error.code == "PROVISIONING_FAILED":
+            try:
+                evidence.measure("destroy_failed_create", lambda: cleanup_failed_create(client, error))
+            except Exception:
+                pass
+        return False
+    except (ValueError, OSError, RuntimeError, TimeoutError):
         return False
     finally:
         if machine is not None:

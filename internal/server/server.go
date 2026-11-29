@@ -192,7 +192,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			case errors.Is(e, rt.ErrCapacityExceeded):
 				s.fail(w, 409, "CAPACITY_EXCEEDED", request)
 			case errors.Is(e, rt.ErrProvisioning):
-				s.fail(w, 409, "PROVISIONING_FAILED", request)
+				protocol.JSON(w, http.StatusConflict, api.Error{
+					Code: "PROVISIONING_FAILED", Message: "provisioning failed", RequestID: request, MachineID: m.ID,
+				})
 			case e != nil:
 				s.fail(w, 500, "STORE_ERROR", request)
 			default:

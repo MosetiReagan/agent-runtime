@@ -2,10 +2,14 @@
 
 import json
 import os
+from pathlib import Path
 import subprocess
 import sys
 
 from agent_runtime import Client, RuntimeErrorResponse
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from scripts.qualify_runtime import cleanup_failed_create
 
 
 def cli(*args):
@@ -18,6 +22,7 @@ def expect_http(status, operation):
     except RuntimeErrorResponse as error:
         assert error.status == status, error
         assert error.request_id, error
+        return error
     else:
         raise AssertionError(f"expected HTTP {status}")
 
@@ -39,6 +44,18 @@ def main():
     last, end = client.machines.list_page(1, cursor)
     assert cursor and not end and {page[0].id, last[0].id} == {machine.id, other["id"]}
     assert {item["id"] for item in cli("machines", "list")["machines"]} == {machine.id, other["id"]}
+
+    def create_failed_fixture():
+        return client.machines.create("failed-create-fixture", resources, idempotency_key="fixture-failed-create")
+
+    failure = expect_http(409, create_failed_fixture)
+    assert failure.code == "PROVISIONING_FAILED" and failure.machine_id
+    assert expect_http(409, create_failed_fixture).machine_id == failure.machine_id
+    assert client.machines.get(failure.machine_id).value["state"] == "FAILED"
+    denied = expect_http(404, lambda: second_tenant.machines.get(failure.machine_id))
+    assert denied.machine_id is None
+    cleanup_failed_create(client, failure)
+    assert client.machines.get(failure.machine_id).value["state"] == "DESTROYED"
 
     result = machine.exec("printf verified")
     assert result.exit_code == 0 and result.stdout == "verified"
@@ -78,7 +95,7 @@ def main():
     disposable.start()
     expect_http(404, lambda: disposable.download("disk.bin"))
     assert disposable.destroy()["state"] == "DESTROYED"
-    print("SDK and CLI lifecycle, output, files, checkpoint, pagination, disk policy and tenant checks passed")
+    print("SDK and CLI lifecycle, failed-create cleanup, output, files, checkpoint, pagination, disk policy and tenant checks passed")
 
 
 if __name__ == "__main__":

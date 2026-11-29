@@ -55,6 +55,12 @@ func (b *simulatedBackend) Start(_ context.Context, m api.Machine) (*protocol.Cl
 	if err := os.MkdirAll(workspace, 0700); err != nil {
 		return nil, err
 	}
+	if m.Template == "failed-create-fixture" {
+		if err := os.WriteFile(filepath.Join(workspace, "disk.bin"), []byte("failed guest disk"), 0600); err != nil {
+			return nil, err
+		}
+		return nil, errors.New("fixture provisioning failure")
+	}
 	handler, err := execution.NewGuest(fixtureGuestKey, workspace, false, nil)
 	if err != nil {
 		return nil, err
@@ -202,7 +208,7 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 		t.Logf("%s", result)
 	}
 	items, err := store.List("tenant-one")
-	if err != nil || len(items) != 3 {
+	if err != nil || len(items) != 4 {
 		t.Fatalf("metadata = %v, %v", items, err)
 	}
 	for _, item := range items {

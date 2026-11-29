@@ -3962,6 +3962,10 @@
           },
           "request_id": {
             "type": "string"
+          },
+          "machine_id": {
+            "type": "string",
+            "description": "Allocated machine ID in the caller's tenant when local creation fails during provisioning."
           }
         }
       },

@@ -12,8 +12,10 @@ import sys
 import time
 import uuid
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
-from agent_runtime import Client
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "sdk/python"), str(ROOT)]
+from agent_runtime import Client, RuntimeErrorResponse
+from scripts.qualify_runtime import cleanup_failed_create
 
 
 def require(condition, message):
@@ -80,7 +82,11 @@ def main():
         parser.error("set the qualification tenant's API key")
     client = Client(key, "unix://" + args.socket, read_retries=0)
     resources = {"cpu": 1, "memory_mb": 256, "disk_gb": args.disk}
-    machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+    try:
+        machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+    except RuntimeErrorResponse as error:
+        cleanup_failed_create(client, error)
+        raise
     try:
         machine.wait_for_state("RUNNING")
         receipt = configured_receipt(args.jail_root, machine.id)

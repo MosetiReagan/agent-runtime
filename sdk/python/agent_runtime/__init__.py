@@ -27,12 +27,15 @@ class RuntimeErrorResponse(Exception):
         self.status, self.body = status, body
         self.code: str | None = None
         self.request_id: str | None = None
+        self.machine_id: str | None = None
         try:
             error = json.loads(body)
         except ValueError:
             return
         if isinstance(error, dict):
             self.code, self.request_id = error.get("code"), error.get("request_id")
+            if isinstance(error.get("machine_id"), str):
+                self.machine_id = error["machine_id"]
 
 
 class Resources(TypedDict):

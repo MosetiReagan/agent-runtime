@@ -5,7 +5,7 @@ v2 and kernel pidfds. It starts Firecracker through the matching Jailer from the
 operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREMENTS.md)
 
 1. Build or install the runtime binaries. Prepare a trusted ext4 guest image with
-   the current guest agent, `resize2fs`, and the guest init unit. Keep Firecracker's
+   the current guest agent and the guest init unit. Keep Firecracker's
    executable basename stable across updates so the Jailer can find each machine
    directory. [Installation](INSTALLATION.md) and [base image inputs](../../images/base/README.md)
 2. Create a root-owned `/etc/agent-runtime/host.json` from the example. Configure
@@ -58,5 +58,5 @@ node backups along with the database and jail storage.
 
 Set the guest unit's `--workload-user` to run commands under an existing
 non-root account inside the guest. Current guest agents authenticate rotating
-per-boot credentials and grow ext4 with `resize2fs`. Set a correctly
+per-boot credentials and grow ext4 through the mounted filesystem. Set a correctly
 synchronized UTC clock in the image before use.

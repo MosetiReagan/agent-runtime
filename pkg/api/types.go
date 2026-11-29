@@ -83,6 +83,7 @@ type Error struct {
 	Code      string `json:"code"`
 	Message   string `json:"message"`
 	RequestID string `json:"request_id"`
+	MachineID string `json:"machine_id,omitempty"`
 }
 type ExecRequest struct {
 	Command          string            `json:"command"`

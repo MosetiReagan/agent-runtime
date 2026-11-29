@@ -7,6 +7,9 @@ operations, stopped-file checkpoints, and optional [encrypted backups](../deploy
 
 Creation requires an `Idempotency-Key`. Start, stop, restart, and delete accept
 one for safe replay. A replay respects the recorded error for a failed create.
+Local `PROVISIONING_FAILED` responses include the allocated `machine_id` so an
+operator can inspect, retry, or destroy the failed machine. The Python SDK
+exposes it as `RuntimeErrorResponse.machine_id`.
 Hosted creation and lifecycle operations may return HTTP 202 with a queued job.
 Poll machine state before using a guest.
 

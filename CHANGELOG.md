@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.0-dev.4
+
+- Grow mounted ext4 through the kernel filesystem ioctl at startup and during
+  live disk resize. The block device is opened read-only to measure capacity.
+- Return the allocated machine ID after local provisioning failure. The
+  qualification harness destroys the identified failed guest and checks that
+  live disk expansion increases the filesystem size.
+- Preserve the dev.3 KVM failure evidence. The corrected guest awaits a fresh
+  qualification run. [Dev.3 findings](docs/audits/KVM_QUALIFICATION_2026-11-29.md)
+
 ## 0.1.0-dev.3
 
 - Preserve failed create results across replay and reconcile interrupted cleanup.

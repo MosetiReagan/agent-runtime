@@ -8,10 +8,10 @@ write policy, and the guest agent exited before authenticated readiness. KVM
 access and actual Linux boot were observed; the remaining guest acceptance
 checks have not passed. [Real-host qualification report](audits/KVM_QUALIFICATION_2026-11-29.md)
 
-Dev.3 passed local software verification and scratch signed activation. A
-reproducible test guest and signed test manifest are staged for qualification.
-Production approval awaits qualified-host and independent release review.
-[Release readiness report](audits/RELEASE_READINESS_REPORT.md)
+Dev.4 is the corrective test candidate. The packaged guest agent grew an ext4
+test disk through the mounted filesystem and the software suite passed. A
+real Firecracker rerun and independent release review remain pending.
+[Dev.4 evidence](audits/FINAL_TEST_REPORT.md#dev4-retest-candidate) · [KVM retest](audits/NEXT_INFRASTRUCTURE_TEST_PLAN.md)
 
 | Acceptance gate | Status |
 |---|---|

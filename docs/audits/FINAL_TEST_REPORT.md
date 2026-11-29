@@ -92,3 +92,32 @@ e918eed5aafa8d6f06d827009ceb3486cc36c1c42add15708a1aca7a0bc33693  agent-runtime-
 ade0b7bf323698c88fc918a0934131d0a024a21cb4420f0eacb91f115dcbf3cd  agent-runtime_0.1.0~dev.3_amd64.deb
 83ebc3363087c3704c2c54343666aa29dbc9bafcc8810be2eaff60beb9a37835  agent-runtime-0.1.0-0.dev.3.x86_64.rpm
 ```
+
+## Dev.4 retest candidate
+
+The real dev.3 KVM run observed Linux boot. The guest agent received `EBUSY`
+from `resize2fs` before starting vsock. Dev.4 queries the root block device
+read-only and asks the mounted filesystem to grow with `EXT4_IOC_RESIZE_FS`.
+The pinned kernel and its mounted-device write policy are preserved.
+[Real KVM findings](KVM_QUALIFICATION_2026-11-29.md)
+
+The dev.4 package and embedded guest binary were built from `e6bdcdc`.
+The exact packaged guest binary was invoked inside a disposable copy of the
+signed root disk mounted on a loop device in a private mount namespace.
+Linux 6.18.0 grew the ext4 data capacity from 774,307,840 to 2,094,637,056
+and then 3,151,536,128 bytes after the backing disk expanded to 2 and 3 GiB.
+Reapplying each resize kept the reported size stable. `e2fsck -f -n` passed.
+
+`make verify` at `741c6aa` produced 16 `PASSED` checks and four
+`BLOCKED_INFRASTRUCTURE` checks on the development VM. The integration fixture
+confirmed that failed create replay returns the same machine ID, another
+tenant receives 404, and the harness removes the failed allocation. Two signed
+guest builds matched byte-for-byte and the embedded executable matched the
+Debian package. Real dev.4 Firecracker qualification is `NOT_RUN`.
+[KVM retest plan](NEXT_INFRASTRUCTURE_TEST_PLAN.md)
+
+```text
+85a1c683fe847e19fd81fd250525e92cfbba1d7ad88715fc48c3ffd4dedadddb  agent-runtime_0.1.0~dev.4_amd64.deb
+11f42e2f947512ea9a26b252036bfaa55d0ef6c115dbedffe369bddfe1deeaf9  agent-runtime-qualification-noble-20261124-dev.4.tar.zst
+00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd  rootfs.ext4
+```

@@ -1,32 +1,34 @@
 # Release readiness
 
-**Release is blocked.** The runtime remains experimental.
+**Release remains blocked pending independent review and production release
+ownership.** The runtime passed dedicated single-node and two-node KVM
+qualification, including authenticated guest operation, routed network
+enforcement, direct private TLS between nodes, off-host backup restore, and
+same-machine-ID recovery after an externally observed EC2 source stop.
+[Fenced recovery report](audits/FENCED_RECOVERY_2026-11-29.md) ·
+[Single-node report](audits/KVM_QUALIFICATION_DEV5_2026-11-29.md) ·
+[Two-node report](audits/KVM_TWO_NODE_2026-11-29.md)
 
-The dev.5.2 corrective qualification on 2026-11-29 passed the full nonrouted
-and routed suites on the dedicated KVM host, including persistent restart,
-filesystem and encrypted backup restore, owned VMM termination recovery,
-network allow/deny and observed resource cleanup. It reuses the signed dev.4
-guest and pinned Firecracker/Jailer pair. Two-node fencing and off-host
-recovery remain BLOCKED_INFRASTRUCTURE; independent release review is pending.
-[Latest real-host report](audits/KVM_QUALIFICATION_DEV5_2026-11-29.md)
-
-The historical dev.3 provisioning and dev.4 persistent restart failures remain
-recorded. The latest report retains the exit evidence and regressions used
-to choose each corrective fix.
-[Dev.3 report](audits/KVM_QUALIFICATION_2026-11-29.md) ·
+The earlier dev.3 provisioning and dev.4 persistent restart failures remain
+historical records. The corrective dev.5.2 runtime and its evidence retain the
+fixes and regression checks for both failures.
+[Dev.3 findings](audits/KVM_QUALIFICATION_2026-11-29.md) ·
 [Dev.4 evidence](audits/FINAL_TEST_REPORT.md#dev4-retest-candidate)
 
 | Acceptance gate | Status |
 |---|---|
-| M0 qualified KVM, real guest boot and authenticated transport | PASSED on dedicated test host |
-| M1 create, exec, stop, restart, destroy and recovery on a qualified host | PASSED on dedicated test host |
-| M2 persistent restart, backup restore and storage authorization | Local restore PASSED; off-host recovery BLOCKED_INFRASTRUCTURE |
-| M3 real egress isolation, auth and enforcement verification | PASSED with controlled allow/deny fixtures |
-| M4 independent quickstart and usable local API, CLI and SDKs | PENDING |
-| M5 package installation, signed upgrade and independent restore | PENDING |
-| M6 hosted multi-tenant and multi-node operation | BLOCKED_INFRASTRUCTURE for two-node acceptance |
-| M7 security, stress, recovery and benchmark qualification | PENDING |
+| M0 qualified KVM, real guest boot and authenticated transport | PASSED on two dedicated KVM hosts |
+| M1 create, exec, stop, restart, destroy and recovery on a qualified host | PASSED; same-machine recovery after source fencing also passed |
+| M2 persistent restart, backup restore and storage authorization | PASSED locally and from a verified off-host encrypted replica; backup RPO is the latest completed copy |
+| M3 real egress isolation, auth and enforcement verification | PASSED with controlled routed allow/deny and ingress fixtures |
+| M4 usable API, CLI and SDKs | Software workflow PASSED, including CLI streaming and binary file transfer; independent quickstart acceptance remains open |
+| M5 package installation, signed upgrade and independent restore | Installed dev.5.2 package and signed guest passed host qualification; scratch signed activation/rollback and off-host restore passed; independent install/upgrade acceptance remains open |
+| M6 hosted multi-tenant and multi-node operation | PASSED on two nodes, including direct private TLS, tenant isolation, metering, backup transfer and EC2-fenced recovery |
+| M7 security, stress, recovery and benchmark qualification | Dependency scans and tested recovery passed; 250-sample API baseline recorded; independent security review and guest/storage/concurrency performance targets remain open |
 
-Production distribution still needs independent security and licensing
-review and trusted publisher keys. Benchmark targets remain unmeasured.
-[Evidence](TEST_EVIDENCE.md)
+Production distribution still needs independent security and licensing review,
+trusted publisher keys, and independent install/upgrade acceptance. The API
+latency sample is limited to one control-plane endpoint; no VM, storage, guest
+execution, throughput, concurrency, or cross-availability-zone performance
+claim is made.
+[Full evidence](TEST_EVIDENCE.md)

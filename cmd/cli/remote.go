@@ -353,13 +353,19 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			if e != nil {
 				return fail(e)
 			}
-			_, e = io.Copy(f, io.LimitReader(resp.Body, (8<<20)+1))
+			written, e := io.Copy(f, io.LimitReader(resp.Body, (8<<20)+1))
 			ce := f.Close()
 			if e != nil {
+				_ = os.Remove(args[4])
 				return fail(e)
 			}
 			if ce != nil {
+				_ = os.Remove(args[4])
 				return fail(ce)
+			}
+			if written > 8<<20 {
+				_ = os.Remove(args[4])
+				return fail(errors.New("download exceeds 8 MiB"))
 			}
 			return 0
 		case "list":

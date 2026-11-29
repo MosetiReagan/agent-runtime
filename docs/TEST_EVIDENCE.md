@@ -135,3 +135,20 @@ software-suite results.
 
 [Full findings and evidence](audits/KVM_QUALIFICATION_2026-11-29.md) ·
 [Raw reports and redacted logs](evidence/kvm-20261129/README.md)
+
+## Current verification and qualification — 2026-11-29
+
+The latest two-host results supersede the blocked-infrastructure status above:
+dev.5.2 single-node/routed qualification and two-node fenced recovery passed.
+The final recovery retained direct-private-TLS, EC2 stop/describe observations,
+off-host backup digest, restored machine identity, audit/metering reconciliation,
+and cleanup status. The full report is
+[fenced hosted recovery](audits/FENCED_RECOVERY_2026-11-29.md); its sanitized
+measurements are in [evidence](audits/evidence/fenced-recovery-20261129/).
+
+The current source adds CLI streaming and binary file transfer to the simulated
+developer workflow, checks rejection/cleanup for oversized CLI downloads, and
+tests OTLP collector partial-success responses and route redaction. Targeted
+race-enabled Go tests and the simulated workflow passed. The fresh combined
+software verification results are reported after the final commit; a successful
+software run does not constitute independent production release approval.

@@ -3,6 +3,7 @@
 import json
 import os
 from pathlib import Path
+import tempfile
 import subprocess
 import sys
 
@@ -35,6 +36,18 @@ def main():
     machine = client.machines.create("default", resources, idempotency_key="fixture-create")
     assert client.machines.create("default", resources, idempotency_key="fixture-create").id == machine.id
     assert client.machines.get(machine.id).value["state"] == "RUNNING"
+    result = subprocess.run([sys.argv[1], "exec", machine.id, "printf", "verified"],
+                           capture_output=True, text=True, timeout=20)
+    assert result.returncode == 0 and result.stdout == "verified" and not result.stderr, result
+    with tempfile.TemporaryDirectory(prefix="runtime-cli-files-") as temp:
+        source = Path(temp) / "source.bin"
+        destination = Path(temp) / "download.bin"
+        source.write_bytes(b"CLI binary file payload\x00\xff")
+        subprocess.run([sys.argv[1], "files", "upload", machine.id, str(source), "cli-file.bin"],
+                       check=True, capture_output=True, timeout=20)
+        subprocess.run([sys.argv[1], "files", "download", machine.id, "cli-file.bin", str(destination)],
+                       check=True, capture_output=True, timeout=20)
+        assert destination.read_bytes() == source.read_bytes()
     expect_http(404, lambda: second_tenant.machines.get(machine.id))
     expect_http(401, lambda: Client("invalid", endpoint, timeout=3).machines.get(machine.id))
     expect_http(400, lambda: client.machines.list_page(0))
@@ -95,7 +108,7 @@ def main():
     disposable.start()
     expect_http(404, lambda: disposable.download("disk.bin"))
     assert disposable.destroy()["state"] == "DESTROYED"
-    print("SDK and CLI lifecycle, failed-create cleanup, output, files, checkpoint, pagination, disk policy and tenant checks passed")
+    print("SDK and CLI lifecycle, streaming execution, binary file transfer, failed-create cleanup, checkpoint, pagination, disk policy and tenant checks passed")
 
 
 if __name__ == "__main__":

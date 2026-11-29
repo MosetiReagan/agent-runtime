@@ -13,10 +13,13 @@ make build
 ./bin/agent-runtime artifacts verify --manifest /approved/artifacts.json --json
 ```
 
-Build with Go 1.22 or later. Host qualification uses the KVM API to create and
-close an empty VM when permitted. Actual guest boot and isolation still need a
-qualified Linux x86-64 host. Follow the [hardware requirements](docs/deployment/HARDWARE_REQUIREMENTS.md)
-and [self-hosted walkthrough](docs/deployment/SELF_HOSTED.md).
+Build with Go 1.22 or later. The dev.5.2 runtime and signed dev.4 guest passed
+single- and two-node KVM qualification, including routed isolation, encrypted
+off-host backup and same-machine recovery after external EC2 fencing. The full
+fenced recovery evidence and measured scope are in
+[the latest qualification report](docs/audits/FENCED_RECOVERY_2026-11-29.md).
+Independent security/licensing review, trusted production signing keys and full
+performance qualification remain open; see [release readiness](docs/RELEASE_READINESS.md).
 
 - [Runtime CLI](docs/api/RUNTIME_CLI.md), [OpenAPI](docs/api/openapi.json), and [SDKs](sdk)
 - [Installation](docs/deployment/INSTALLATION.md), [upgrades](docs/deployment/UPGRADE.md), and [dedicated KVM testing](docs/audits/NEXT_INFRASTRUCTURE_TEST_PLAN.md)
@@ -26,6 +29,4 @@ and [self-hosted walkthrough](docs/deployment/SELF_HOSTED.md).
 `make verify` runs the software checks, including the private PostgreSQL and
 simulated-backend suites. [Verification guide](docs/VERIFYING.md)
 
-Dev.4 fixes the mounted ext4 resize path that prevented authenticated guest
-readiness in the dev.3 KVM run. A dedicated-host rerun and independent release
-review remain pending. [Dev.3 findings](docs/audits/KVM_QUALIFICATION_2026-11-29.md)
+The earlier dev.3 and dev.4 failures remain recorded as historical evidence.

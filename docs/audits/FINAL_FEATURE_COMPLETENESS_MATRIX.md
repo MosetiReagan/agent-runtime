@@ -1,6 +1,11 @@
 # Final feature completeness matrix
 
-Runtime binary revision `926381b`, with the pinned guest-image qualification follow-up. The capability IDs and denominator are unchanged from the baseline. `VERIFIED_IMPLEMENTED` identifies observed software behavior at the stated test boundary. Real-host checks are in separate rows.
+This capability inventory is a historical source-coverage baseline at revision
+`926381b`. Later single-node and two-node runtime evidence is recorded in the
+[fenced recovery report](FENCED_RECOVERY_2026-11-29.md) and the
+[release acceptance matrix](../MASTER_REQUIREMENTS_MATRIX.md). Older
+`IMPLEMENTED_UNVERIFIED` and `BLOCKED_INFRASTRUCTURE` labels below describe
+the baseline at that point in time; they do not supersede later qualification.
 
 ## A Core runtime
 
@@ -139,7 +144,7 @@ Runtime binary revision `926381b`, with the pinned guest-image qualification fol
 | K1 | Doctor and artifact verification output and exit codes | VERIFIED_IMPLEMENTED | cmd/cli tests cover parsing and diagnostics |
 | K2 | Machine, file, execution, checkpoint and backup commands | VERIFIED_IMPLEMENTED | Compiled CLI exercises machine creation and listing, removal and checkpoint deletion through the API |
 | K3 | Arguments, endpoint config and bearer auth | VERIFIED_IMPLEMENTED | CLI passes environment credentials to the protected Unix test endpoint |
-| K4 | Help, error, JSON and streamed output coverage | IMPLEMENTED_UNVERIFIED | Bounded JSON output passes workflow. Full remote help and CLI streaming have additional component coverage pending. |
+| K4 | Help, error, JSON and streamed output coverage | VERIFIED_IMPLEMENTED | Simulated API workflow exercises CLI streamed execution and binary upload/download as well as bounded JSON output. |
 | K5 | CLI tests against a real API handler | VERIFIED_IMPLEMENTED | The CLI is built and invoked from the simulated developer workflow |
 
 ## L Self-hosted deployment
@@ -162,8 +167,8 @@ Runtime binary revision `926381b`, with the pinned guest-image qualification fol
 | M2 | Quotas, resource accounting, usage and billing boundaries | VERIFIED_IMPLEMENTED | Usage deltas, reservations and signed outbox receiver behavior exercised without provider access |
 | M3 | Signed image distribution and managed backup storage | IMPLEMENTED_UNVERIFIED | publisher, cache and encrypted shared replica |
 | M4 | Administrative APIs, dashboard and monitoring | IMPLEMENTED_UNVERIFIED | control-plane admin routes and counters |
-| M5 | Node failure reconciliation and external fencing | VERIFIED_IMPLEMENTED | Fenced reassignment, replay and reservation transfer exercised in PostgreSQL. Real replica recovery remains an infrastructure gate. |
-| M6 | Multiple real nodes and hosted recovery | BLOCKED_INFRASTRUCTURE | requires qualified compute and external fencing |
+| M5 | Node failure reconciliation and external fencing | VERIFIED_IMPLEMENTED | PostgreSQL recovery tests plus real EC2 source stop observation and same-machine-ID restore on the destination node. |
+| M6 | Multiple real nodes and hosted recovery | VERIFIED_IMPLEMENTED | Two-node KVM placement, direct private TLS, encrypted off-host restore, idempotent recovery, tenant isolation and reservation release passed. |
 
 ## N Observability
 
@@ -171,8 +176,8 @@ Runtime binary revision `926381b`, with the pinned guest-image qualification fol
 |---|---|---|---|
 | N1 | Structured logs, request identifiers and execution history | VERIFIED_IMPLEMENTED | Request identifiers and bounded guest execution output observed in the developer workflow |
 | N2 | Host health, fleet, HTTP errors and Prometheus | VERIFIED_IMPLEMENTED | Prometheus request, errors, fleet and resource counters tested |
-| N3 | OTLP traces and configured audit logs | IMPLEMENTED_UNVERIFIED | observability and audit packages |
-| N4 | Sensitive diagnostics and control-plane observability validation | IMPLEMENTED_UNVERIFIED | Gateway drops unrelated request headers and OTLP uses route labels. Full collector and redaction review are pending. |
+| N3 | OTLP traces and configured audit logs | IMPLEMENTED_UNVERIFIED | OTLP request and partial-success responses are unit tested. Delivery to an independent collector remains unqualified. |
+| N4 | Sensitive diagnostics and control-plane observability validation | IMPLEMENTED_UNVERIFIED | Gateway drops unrelated request headers and OTLP uses route labels. Independent collector, rate and redaction review remain open. |
 
 ## O Release engineering
 

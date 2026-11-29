@@ -1,11 +1,16 @@
 # Final test report
 
-The latest dedicated-host corrective run is the
-[dev.5.2 KVM qualification](KVM_QUALIFICATION_DEV5_2026-11-29.md): full nonrouted
-and routed suites PASSED, with two-node fenced recovery
-BLOCKED_INFRASTRUCTURE. Its final fix commit also passed a fresh clean-checkout
-`make verify`. The earlier software and dev.4 candidate results below are
-retained as historical evidence.
+The latest dedicated-host results are the
+[dev.5.2 KVM qualification](KVM_QUALIFICATION_DEV5_2026-11-29.md),
+[two-node workflow](KVM_TWO_NODE_2026-11-29.md), and
+[fenced recovery](FENCED_RECOVERY_2026-11-29.md). The actual EC2 source-stop
+gate, direct private TLS path, same-machine-ID recovery, and off-host restore
+all passed. The earlier software and dev.4 results below remain historical
+records.
+
+The current source also extends the simulated developer workflow to verify CLI
+streaming and binary file upload/download. The OTLP exporter now reports partial
+collector rejections, with response and route-redaction tests.
 
 The combined verification run on 2026-11-27 used Go 1.27.4, Python 3.12,
 Node.js 24, PostgreSQL 16.15, and RPM 4.18.2. It ran from clean revision

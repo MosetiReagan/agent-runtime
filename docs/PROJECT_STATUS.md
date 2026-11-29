@@ -1,14 +1,19 @@
 # Project status
 
-A real KVM follow-up on 2026-11-29 booted the signed dev.3 guest, but native
-provisioning failed before authenticated readiness because initial guest
-filesystem growth returned `EBUSY`. Qualification remains failed; guest-dependent
-acceptance gates must be rerun after a corrected signed guest build.
-[Real-host findings and retained evidence](audits/KVM_QUALIFICATION_2026-11-29.md)
+The dev.5.2 runtime passed dedicated-host single-node and two-node KVM tests
+with the signed dev.4 guest. Tested behavior includes authenticated guest boot,
+execution, file transfer, live filesystem growth, persistent restart, routed
+allow/deny policy, ingress cleanup, encrypted backup, direct private TLS relay,
+off-host restore, and same-machine-ID recovery after EC2 confirmed the source
+node stopped. Full reports: [dev.5.2 KVM qualification](audits/KVM_QUALIFICATION_DEV5_2026-11-29.md),
+[two-node hosted workflow](audits/KVM_TWO_NODE_2026-11-29.md), and
+[fenced recovery](audits/FENCED_RECOVERY_2026-11-29.md).
 
-The development host's recorded audit could not open KVM for guest provisioning.
-The implementation is experimental and qualified-host acceptance is open.
-[Host audit](architecture/INITIAL_ENVIRONMENT_AUDIT.md)
+The current code and software suite pass. The main remaining release gates are
+independent security and licensing review, trusted production signing keys,
+independent install/upgrade acceptance, and production-shaped performance
+qualification. The KVM hosts were in one availability zone; cross-zone
+disaster recovery is untested. See [release readiness](RELEASE_READINESS.md).
 
 ## Self-hosted runtime
 
@@ -31,8 +36,9 @@ and operation leases. The control plane dispatches lifecycle and disk growth,
 relays scoped guest traffic, publishes signed images and accepts running-time
 reports. Billing deliveries use an idempotent signed outbox. Node recovery uses
 a previously fenced source and an authenticated backup on the destination.
-Software tests exercised fenced reassignment and reservations in PostgreSQL.
-Real node recovery and replica attachment require qualified hosts.
+PostgreSQL and two real KVM nodes exercised placement, fenced reassignment,
+off-host encrypted backup restore, operation replay, usage delivery, and
+reservation release. External source-stop state was verified through EC2.
 
 ## Distribution and evidence
 
@@ -40,6 +46,6 @@ The repository includes Debian and RPM recipes, an SPDX package inventory,
 manifest signing and activation, a Firecracker release lock, coordinated
 database migrations and a reproducibility check. Non-KVM verification passed,
 including the simulated developer workflow, PostgreSQL, both package formats,
-and scratch signed activation and rollback. Hardware acceptance remains
-`BLOCKED_INFRASTRUCTURE` on the development host.
+and scratch signed activation and rollback. Dedicated-host acceptance evidence
+is separate from the software verification results.
 [Final audit](audits/FINAL_IMPLEMENTATION_AUDIT.md) · [Final test report](audits/FINAL_TEST_REPORT.md)

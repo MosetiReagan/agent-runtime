@@ -2,10 +2,13 @@
 
 **Second-host nonrouted and routed KVM qualification: PASSED. Two-node hosted
 workflow: PASSED. Planned off-host encrypted transfer and restore: PASSED.
-External fenced failover: BLOCKED_INFRASTRUCTURE.** The direct private
-control-plane TCP probe timed out; the hosted checks used verified TLS carried
-through authenticated SSH forwarding. This run does not establish production
-release approval or availability-zone disaster recovery.
+External fenced failover: see the completed follow-up report.** At the time
+of this run the source stop API and direct private path were unavailable, so
+the qualification used authenticated SSH forwarding and marked external
+fencing blocked. A later test verified direct private TLS and completed
+same-machine recovery after the source EC2 instance was confirmed stopped.
+This run does not establish production release approval or availability-zone
+disaster recovery. [Final fenced recovery](FENCED_RECOVERY_2026-11-29.md)
 
 ## Artifacts and environment
 
@@ -138,24 +141,20 @@ After verifying the package and staged signed inputs, configuration resumed with
 the retained generated credentials. This was an operator setup error; the
 installation attempt is preserved separately.
 
-## Remaining external fencing gate
+## External fencing gate as observed during this run
 
-EC2 dry runs returned HTTP 403 `UnauthorizedOperation` for both
+At that time EC2 dry runs returned HTTP 403 `UnauthorizedOperation` for both
 `ec2:DescribeInstances` and `ec2:StopInstances` on the dedicated second-node
 instance role. The surviving workspace host had neither an instance role nor
 local AWS profiles. No external stop was attempted. Same-machine-ID hosted
 recovery after a verified infrastructure fence remains
-**BLOCKED_INFRASTRUCTURE**.
-[Fencing preflight](evidence/kvm-two-node-20261129/fencing-preflight.json)
+**BLOCKED_INFRASTRUCTURE** for the original run only.
+[Original fencing preflight](evidence/kvm-two-node-20261129/fencing-preflight.json)
 
-To run that gate, provide approved AWS API access from the surviving node or
-operator fixture: `ec2:StopInstances` scoped to the dedicated source, plus
-`ec2:DescribeInstances` to observe the stopped state. Controlled later startup
-needs separate `ec2:StartInstances` authorization. Start recovery only after the
-completed external fence has been verified, disable the source enrollment,
-restore from the protected off-host archive, and keep the old source offline
-until stale guest ownership is decommissioned. The existing recovery procedure
-requires a new node identity and ownership state before rejoin.
+The follow-up later gained external stop and describe access, fenced the source,
+and restored the same machine on the surviving node. See
+[the final fenced recovery report](FENCED_RECOVERY_2026-11-29.md) and its
+sanitized evidence.
 
 ## Final cleanup and retained state
 

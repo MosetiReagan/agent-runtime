@@ -4,6 +4,12 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
+	"fmt"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
 	"testing"
 
 	"example.org/agent-runtime/internal/qualification"
@@ -17,6 +23,28 @@ func TestUsage(t *testing.T) {
 		if got := run(args, &out, &err, neverCollect); got != 2 {
 			t.Fatalf("%v: %d", args, got)
 		}
+	}
+}
+
+func TestRemoteDownloadRejectsOversizedFileAndRemovesPartialOutput(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet || r.URL.Path != "/v1/machines/machine/files" || r.URL.Query().Get("path") != "large.bin" {
+			t.Fatalf("request = %s %s", r.Method, r.URL.String())
+		}
+		w.Header().Set("Content-Type", "application/octet-stream")
+		_, _ = fmt.Fprint(w, strings.Repeat("x", (8<<20)+1))
+	}))
+	defer server.Close()
+	t.Setenv("AGENT_RUNTIME_URL", server.URL)
+	t.Setenv("AGENT_RUNTIME_API_KEY", strings.Repeat("k", 40))
+	destination := filepath.Join(t.TempDir(), "download.bin")
+	var out, errOut bytes.Buffer
+	code := run([]string{"files", "download", "machine", "large.bin", destination}, &out, &errOut, neverCollect)
+	if code != 1 || !strings.Contains(errOut.String(), "download exceeds 8 MiB") {
+		t.Fatalf("code=%d stdout=%q stderr=%q", code, out.String(), errOut.String())
+	}
+	if _, err := os.Stat(destination); !os.IsNotExist(err) {
+		t.Fatalf("partial file remains after rejection: %v", err)
 	}
 }
 func TestHelp(t *testing.T) {

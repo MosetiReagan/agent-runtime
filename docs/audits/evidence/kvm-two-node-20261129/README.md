@@ -1,7 +1,8 @@
 # Two-node qualification evidence
 
-The [report](../../KVM_TWO_NODE_2026-11-29.md) distinguishes the passing
-hosted and planned-transfer checks from blocked external fenced recovery.
+The [original report](../../KVM_TWO_NODE_2026-11-29.md) records the state of
+the 09:00 UTC run. The later external fence and same-machine recovery passed
+in the [final recovery report](../../FENCED_RECOVERY_2026-11-29.md).
 
 - `node2-nonrouted/` and `node2-routed/` contain complete reports, measurements,
   launch observations, cleanup and journals from the new host.
@@ -19,8 +20,9 @@ hosted and planned-transfer checks from blocked external fenced recovery.
 - `node2-install-attempt.log` retains an operator installer error: it omitted
   creating `/etc/agent-runtime` on a fresh host. Configuration resumed after
   verifying the installed package and retaining the generated credentials.
-- `fencing-preflight.json` records denied EC2 dry runs; no host power-off ran.
-  `transport-scope.json` records the direct-port timeout and TLS-over-SSH scope.
+- `fencing-preflight.json` records denied EC2 dry runs during the initial run.
+  `transport-scope.json` records that run's direct-port timeout and TLS-over-SSH
+  scope. Both are superseded by the final recovery report for current status.
 - `node*-final-cleanup.json`, `node*-posttest-provenance.json` and
   `final-control-cleanup.json` record destroyed guests, stopped services,
   restored original host/API configurations, unchanged signed artifacts and

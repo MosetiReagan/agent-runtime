@@ -393,7 +393,7 @@ func (b *Backend) stopLocked(ctx context.Context, id string) (err error) {
 	if err := b.terminate(ctx, r); err != nil {
 		return err
 	}
-	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(id, r)); err != nil {
+	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(ctx, id, r)); err != nil {
 		return err
 	}
 	b.setGuest(id, nil)

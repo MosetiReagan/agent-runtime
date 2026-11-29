@@ -26,6 +26,6 @@ and [self-hosted walkthrough](docs/deployment/SELF_HOSTED.md).
 `make verify` runs the software checks, including the private PostgreSQL and
 simulated-backend suites. [Verification guide](docs/VERIFYING.md)
 
-Dev.3 is ready for dedicated-host testing. Production release remains blocked
-pending infrastructure qualification and independent release review.
-[Release readiness](docs/RELEASE_READINESS.md)
+Dev.4 fixes the mounted ext4 resize path that prevented authenticated guest
+readiness in the dev.3 KVM run. A dedicated-host rerun and independent release
+review remain pending. [Dev.3 findings](docs/audits/KVM_QUALIFICATION_2026-11-29.md)

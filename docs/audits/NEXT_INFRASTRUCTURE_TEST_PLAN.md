@@ -7,17 +7,17 @@ test endpoints. Run first without routing. [Hardware and Jailer prerequisites](.
 
 ## Transfer the test artifacts
 
-The transfer directory contains the committed test harness, the dev.3 Debian
-package from `926381b`, the signed guest bundle, and their checksums. On the
+The transfer directory contains the committed test harness, the dev.4 Debian
+package from `e6bdcdc`, the signed guest bundle, and their checksums. On the
 development machine, set `target` to the authorized KVM test host.
 
 ```sh
-cd /home/boxd/f/.artifacts/transfer
+cd .artifacts/transfer
 sha256sum --check --strict SHA256SUMS
 target=operator@kvm-test.example.org
-scp agent-runtime.bundle 'agent-runtime_0.1.0~dev.3_amd64.deb' \
-  agent-runtime-qualification-noble-20261124.tar.zst \
-  agent-runtime-qualification-noble-20261124.tar.zst.sha256 \
+scp agent-runtime.bundle 'agent-runtime_0.1.0~dev.4_amd64.deb' \
+  agent-runtime-qualification-noble-20261124-dev.4.tar.zst \
+  agent-runtime-qualification-noble-20261124-dev.4.tar.zst.sha256 \
   SHA256SUMS "$target:/var/tmp/"
 ```
 
@@ -27,8 +27,8 @@ On the KVM test host, verify the files and clone the harness.
 cd /var/tmp
 sha256sum --check --strict SHA256SUMS
 git bundle list-heads agent-runtime.bundle
-git clone --branch main /var/tmp/agent-runtime.bundle "$HOME/agent-runtime"
-cd "$HOME/agent-runtime"
+git clone --branch fix/kvm-qualification-dev4 /var/tmp/agent-runtime.bundle "$HOME/agent-runtime-dev4"
+cd "$HOME/agent-runtime-dev4"
 git rev-parse HEAD
 ```
 
@@ -43,20 +43,20 @@ tenant and export its credential as `AGENT_RUNTIME_TEST_OTHER_KEY`. The suite
 creates and destroys its own disposable guests.
 
 ```sh
-cd "$HOME/agent-runtime"
+cd "$HOME/agent-runtime-dev4"
 export RUNTIME_VERIFY_KVM=1
 export RUNTIME_VERIFY_CLI=/usr/bin/agent-runtime
 export RUNTIME_VERIFY_STORAGE=/var/lib/agent-runtime
 export RUNTIME_VERIFY_SOCKET=/run/agent-runtime/host.sock
 export RUNTIME_VERIFY_JAIL_ROOT=/var/lib/agent-runtime/jails
 export RUNTIME_VERIFY_ARGS='--iterations 2 --parallel 2 --memory 512 --resize-to 3'
-qualification_path=/var/lib/agent-runtime/qualification/noble-20261124:/usr/sbin:/usr/bin:/sbin:/bin
+qualification_path=/var/lib/agent-runtime/qualification/noble-20261124-dev.4:/usr/sbin:/usr/bin:/sbin:/bin
 sudo --preserve-env=RUNTIME_VERIFY_KVM,RUNTIME_VERIFY_CLI,RUNTIME_VERIFY_STORAGE,RUNTIME_VERIFY_SOCKET,RUNTIME_VERIFY_JAIL_ROOT,RUNTIME_VERIFY_ARGS,AGENT_RUNTIME_API_KEY,AGENT_RUNTIME_TEST_OTHER_KEY \
   /usr/bin/env "PATH=$qualification_path" /usr/bin/make verify-infrastructure
 ```
 
-The suite records boot, execution, stop, restart, filesystem restore, disk
-growth, cgroup identity and process recovery. The first run reports the
+The suite records boot, execution, stop, restart, filesystem restore, block
+and ext4 filesystem growth, cgroup identity and process recovery. The first run reports the
 network case as `NOT_RUN` and exits with status 2 if the other cases pass.
 Recovery signals only a test VMM created by that invocation, after verifying
 its process identity against the protected receipt. Set `--backups` in

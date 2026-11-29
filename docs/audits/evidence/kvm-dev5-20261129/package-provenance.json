@@ -1,0 +1,61 @@
+{
+  "fix_commit": "a6da73c3e2003dd292d44f95cb508ab41750d18c",
+  "package_path": "/home/ubuntu/agent-runtime-dev4/.artifacts/packages/agent-runtime_0.1.0~dev.5.2_amd64.deb",
+  "package_sha256": "a13bbbc00622c73e1abe0cc085ed9446120382127b798504026b5fd00a1a80e6",
+  "installed_version": {
+    "argv": [
+      "dpkg-query",
+      "-W",
+      "agent-runtime"
+    ],
+    "exit_code": 0,
+    "stdout": "agent-runtime\t0.1.0~dev.5.2\n",
+    "stderr": ""
+  },
+  "cli_version": {
+    "argv": [
+      "/usr/bin/agent-runtime",
+      "version"
+    ],
+    "exit_code": 0,
+    "stdout": "0.1.0-dev.5.2\n",
+    "stderr": ""
+  },
+  "installed_payload_check": {
+    "argv": [
+      "dpkg",
+      "-V",
+      "agent-runtime"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "host_build_info": {
+    "argv": [
+      "/usr/local/go/bin/go",
+      "version",
+      "-m",
+      "/usr/lib/agent-runtime/host-agent"
+    ],
+    "exit_code": 0,
+    "stdout": "/usr/lib/agent-runtime/host-agent: go1.27.4\n\tpath\texample.org/agent-runtime/cmd/host-agent\n\tmod\texample.org/agent-runtime\t(devel)\t\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-trimpath=true\n\tbuild\tDefaultGODEBUG=containermaxprocs=0,cryptocustomrand=1,decoratemappings=0,gotestjsonbuildtext=1,httpcookiemaxnum=0,httpservecontentkeepheaders=1,httpservecontentmaxranges=1,multipathtcp=0,randseednop=0,rsa1024min=0,tlsmlkem=0,tlssecpmlkem=0,tlssha1=1,tracebacklabels=0,updatemaxprocs=0,urlmaxqueryparams=0,urlstrictcolons=0,winreadlinkvolume=0,winsymlink=0,x509negativeserial=1,x509rsacrt=0,x509sha256skid=0,x509sslcertoverrideplatform=0,x509usepolicies=0\n\tbuild\tCGO_ENABLED=0\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n",
+    "stderr": ""
+  },
+  "installed_binaries": {
+    "/usr/bin/agent-runtime": "406dec63452af0c47ac4dfc701ea0456253b2bc9d7b5494dd30664696f92cbd6",
+    "/usr/lib/agent-runtime/host-agent": "19236f2d2cb17747e967b4ba14290b4cbb130818476f21ed89a922527b644277",
+    "/usr/lib/agent-runtime/runtime": "6bcf96449c79ea689ed3bdcfdb85ea405b0781337d5a9f85a8d6ee705acd36f0"
+  },
+  "packages": {
+    "agent-runtime_0.1.0~dev.5.2_amd64.deb": "a13bbbc00622c73e1abe0cc085ed9446120382127b798504026b5fd00a1a80e6",
+    "agent-runtime_0.1.0~dev.5.cleanup_amd64.deb": "f7bb9f34333ee9630dd58c0fe863d779c339c35fa3679e1b825d08edab28d657",
+    "agent-runtime_0.1.0~dev.5.diagnostics_amd64.deb": "8c6bf3f5a153102d770bfae8b5be97e0cd5e8e8af54feb18136e339f04a441fa",
+    "agent-runtime_0.1.0~dev.5.1_amd64.deb": "b6f93424f02b482c18f7d66e5fcfd1b8526b5bbcac9bad4d232c86d3c6e74805",
+    "agent-runtime_0.1.0~dev.5_amd64.deb": "b2739253873011da0aeeed45eadd216f67948beb2011a11042cbd3c04dcf16a1"
+  },
+  "reused_guest_bundle": {
+    "path": "/home/ubuntu/dev4-retest/downloads/agent-runtime-qualification-noble-20261124-dev.4.tar.zst",
+    "sha256": "11f42e2f947512ea9a26b252036bfaa55d0ef6c115dbedffe369bddfe1deeaf9"
+  }
+}

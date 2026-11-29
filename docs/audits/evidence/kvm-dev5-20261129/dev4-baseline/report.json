@@ -1,0 +1,86 @@
+{
+  "started_at": "2026-11-29T05:24:13.101429+00:00",
+  "group": "infrastructure",
+  "checks": [
+    {
+      "name": "hardware-preflight",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_source.py",
+        "hardware"
+      ],
+      "exit_code": 0,
+      "log": "hardware-preflight.log",
+      "seconds": 0.06
+    },
+    {
+      "name": "firecracker-jailer-guest",
+      "status": "FAILED",
+      "argv": [
+        "python3",
+        "scripts/qualify_runtime.py",
+        "--output",
+        "/home/ubuntu/agent-runtime-dev4/.artifacts/verification/infrastructure-w82lnon9/qualified-runtime.json",
+        "--socket",
+        "/run/agent-runtime/host.sock",
+        "--iterations",
+        "2",
+        "--parallel",
+        "2",
+        "--memory",
+        "512",
+        "--resize-to",
+        "3"
+      ],
+      "exit_code": 1,
+      "log": "firecracker-jailer-guest.log",
+      "seconds": 23.39
+    },
+    {
+      "name": "guest-network-enforcement",
+      "status": "NOT_RUN",
+      "reason": "No approved network fixture was exercised."
+    },
+    {
+      "name": "cgroup-resource-enforcement",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/qualify_host.py",
+        "resources",
+        "--jail-root",
+        "/var/lib/agent-runtime/jails",
+        "--socket",
+        "/run/agent-runtime/host.sock",
+        "--template",
+        "default",
+        "--disk",
+        "2"
+      ],
+      "exit_code": 0,
+      "log": "cgroup-resource-enforcement.log",
+      "seconds": 10.8
+    },
+    {
+      "name": "process-termination-recovery",
+      "status": "FAILED",
+      "argv": [
+        "python3",
+        "scripts/qualify_host.py",
+        "recovery",
+        "--jail-root",
+        "/var/lib/agent-runtime/jails",
+        "--socket",
+        "/run/agent-runtime/host.sock",
+        "--template",
+        "default",
+        "--disk",
+        "2"
+      ],
+      "exit_code": 1,
+      "log": "process-termination-recovery.log",
+      "seconds": 7.33
+    }
+  ]
+}

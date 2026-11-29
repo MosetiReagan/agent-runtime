@@ -1,0 +1,112 @@
+[
+  {
+    "case": "published-ingress",
+    "status": "PASSED",
+    "machine_id": "a435b29fb231274439aef29bcbd26fbd",
+    "independent_clients": {
+      "qa-client-allow": {
+        "argv": [
+          "ip",
+          "netns",
+          "exec",
+          "qa-client-allow",
+          "curl",
+          "--noproxy",
+          "*",
+          "--silent",
+          "--show-error",
+          "--connect-timeout",
+          "3",
+          "--max-time",
+          "5",
+          "http://11.254.231.1:20000/ingress-marker"
+        ],
+        "exit_code": 0,
+        "stdout": "ingress-a435b29fb231274439aef29bcbd26fbd",
+        "stderr": ""
+      },
+      "qa-client-deny": {
+        "argv": [
+          "ip",
+          "netns",
+          "exec",
+          "qa-client-deny",
+          "curl",
+          "--noproxy",
+          "*",
+          "--silent",
+          "--show-error",
+          "--connect-timeout",
+          "3",
+          "--max-time",
+          "5",
+          "http://11.254.231.1:20000/ingress-marker"
+        ],
+        "exit_code": 7,
+        "stdout": "",
+        "stderr": "curl: (7) Failed to connect to 11.254.231.1 port 20000 after 0 ms: Couldn't connect to server\n"
+      }
+    },
+    "lease": {
+      "plan": {
+        "machine_id": "a435b29fb231274439aef29bcbd26fbd",
+        "namespace": "ar-a435b29fb231274439aef29bcbd26fbd",
+        "host_veth": "arh783401f8dde8",
+        "host_mac": "02:9c:61:33:95:fb",
+        "guest_veth": "uplink0",
+        "guest_mac": "06:6a:2c:13:ef:21",
+        "tap": "tap0",
+        "subnet": "172.30.0.4/30",
+        "gateway": "172.30.0.5",
+        "guest_ip": "172.30.0.6",
+        "uplink": "qauplink0",
+        "policy": {
+          "allow_public": false,
+          "allow_cidrs": [
+            "11.254.231.10/32"
+          ],
+          "audit_drops": true,
+          "dns": ""
+        }
+      },
+      "slot": 1,
+      "host_ip": "172.31.0.5",
+      "namespace_ip": "172.31.0.6",
+      "transit_subnet": "172.31.0.4/30",
+      "management_cidrs": [
+        "HOST_IPV4/32"
+      ],
+      "table": "ar_783401f8dde89c613395fb6a2c13ef21",
+      "publish": {
+        "policy": {
+          "address": "11.254.231.1",
+          "first_port": 20000,
+          "last_port": 20010,
+          "source_cidrs": [
+            "11.254.231.20/32"
+          ]
+        },
+        "ports": [
+          {
+            "protocol": "tcp",
+            "host_port": 20000,
+            "guest_port": 8080
+          }
+        ]
+      }
+    },
+    "cleanup": "DESTROYED",
+    "conntrack_after_destroy": {
+      "argv": [
+        "conntrack",
+        "-L",
+        "-f",
+        "ipv4"
+      ],
+      "exit_code": 0,
+      "stdout": "",
+      "stderr": "conntrack v1.4.8 (conntrack-tools): 15 flow entries have been shown.\n"
+    },
+    "remaining_guest_flows": []
+  }
+]

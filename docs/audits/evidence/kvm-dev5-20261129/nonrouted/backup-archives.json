@@ -1,0 +1,72 @@
+[
+  {
+    "path": "/var/lib/agent-runtime/qualification-backups/local/40b07b74700cf3cfe4748b188a5c2c49/1e652e959a85d5c6587908e458649f99.arb",
+    "format": "ARBAK001",
+    "metadata": {
+      "id": "1e652e959a85d5c6587908e458649f99",
+      "machine_id": "40b07b74700cf3cfe4748b188a5c2c49",
+      "size_bytes": 3221225472,
+      "created_at": "2026-11-29T06:09:12.074864057Z",
+      "expires_at": "2026-11-30T06:09:12.074864057Z"
+    },
+    "sha256": "02e9e98eb5464aa168e704679ce3b29e1b3c10cd7fb84a7b6132930064cfb62c",
+    "size": 420531433,
+    "mode": "0o600"
+  },
+  {
+    "path": "/var/lib/agent-runtime/qualification-backups/local/fa4d50e195537f9b23b58e2c8a9e25ad/d8cb451213e5b2432987622736f73fdf.arb",
+    "format": "ARBAK001",
+    "metadata": {
+      "id": "d8cb451213e5b2432987622736f73fdf",
+      "machine_id": "fa4d50e195537f9b23b58e2c8a9e25ad",
+      "size_bytes": 3221225472,
+      "created_at": "2026-11-29T06:09:12.070889803Z",
+      "expires_at": "2026-11-30T06:09:12.070889803Z"
+    },
+    "sha256": "6b585d092c2707548c04efef1c9eed0f4da7fba7c78544e0bfb14348ec3cfecc",
+    "size": 420531433,
+    "mode": "0o600"
+  },
+  {
+    "path": "/var/lib/agent-runtime/qualification-backup-replica/local/40b07b74700cf3cfe4748b188a5c2c49/1e652e959a85d5c6587908e458649f99.arb",
+    "format": "ARBAK001",
+    "metadata": {
+      "id": "1e652e959a85d5c6587908e458649f99",
+      "machine_id": "40b07b74700cf3cfe4748b188a5c2c49",
+      "size_bytes": 3221225472,
+      "created_at": "2026-11-29T06:09:12.074864057Z",
+      "expires_at": "2026-11-30T06:09:12.074864057Z"
+    },
+    "sha256": "02e9e98eb5464aa168e704679ce3b29e1b3c10cd7fb84a7b6132930064cfb62c",
+    "size": 420531433,
+    "mode": "0o600"
+  },
+  {
+    "path": "/var/lib/agent-runtime/qualification-backup-replica/local/fa4d50e195537f9b23b58e2c8a9e25ad/d8cb451213e5b2432987622736f73fdf.arb",
+    "format": "ARBAK001",
+    "metadata": {
+      "id": "d8cb451213e5b2432987622736f73fdf",
+      "machine_id": "fa4d50e195537f9b23b58e2c8a9e25ad",
+      "size_bytes": 3221225472,
+      "created_at": "2026-11-29T06:09:12.070889803Z",
+      "expires_at": "2026-11-30T06:09:12.070889803Z"
+    },
+    "sha256": "6b585d092c2707548c04efef1c9eed0f4da7fba7c78544e0bfb14348ec3cfecc",
+    "size": 420531433,
+    "mode": "0o600"
+  },
+  {
+    "path": "/var/lib/agent-runtime/qualification-backup-replica/local/626f3861e5d5c954373c3a60514ff0fe/a400af2c0a92cf2ee8279833980124e2.arb",
+    "format": "ARBAK001",
+    "metadata": {
+      "id": "a400af2c0a92cf2ee8279833980124e2",
+      "machine_id": "626f3861e5d5c954373c3a60514ff0fe",
+      "size_bytes": 2147483648,
+      "created_at": "2026-11-29T06:11:05.56867905Z",
+      "expires_at": "2026-11-30T06:11:05.56867905Z"
+    },
+    "sha256": "2ad76f10fe5e9d0c4c56477e25e0f7d972e06fd953b73be590b81b7449d01fd1",
+    "size": 414222567,
+    "mode": "0o600"
+  }
+]

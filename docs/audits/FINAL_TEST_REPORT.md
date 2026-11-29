@@ -1,5 +1,12 @@
 # Final test report
 
+The latest dedicated-host corrective run is the
+[dev.5.2 KVM qualification](KVM_QUALIFICATION_DEV5_2026-11-29.md): full nonrouted
+and routed suites PASSED, with two-node fenced recovery
+BLOCKED_INFRASTRUCTURE. Its final fix commit also passed a fresh clean-checkout
+`make verify`. The earlier software and dev.4 candidate results below are
+retained as historical evidence.
+
 The combined verification run on 2026-11-27 used Go 1.27.4, Python 3.12,
 Node.js 24, PostgreSQL 16.15, and RPM 4.18.2. It ran from clean revision
 `926381bc1370c58c4e146ff7c71833f9a4f3451a`. The result was **16 passed,

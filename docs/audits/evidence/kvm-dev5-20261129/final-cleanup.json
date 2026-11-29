@@ -1,0 +1,113 @@
+{
+  "observed_at": "2026-11-29T06:19:33.209238+00:00",
+  "active_allocations": [],
+  "machine_count": 49,
+  "all_machine_states": "DESTROYED",
+  "processes": {
+    "firecracker": {
+      "argv": [
+        "pgrep",
+        "-a",
+        "-x",
+        "firecracker"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": ""
+    },
+    "jailer": {
+      "argv": [
+        "pgrep",
+        "-a",
+        "-x",
+        "jailer"
+      ],
+      "exit_code": 1,
+      "stdout": "",
+      "stderr": ""
+    }
+  },
+  "receipts": [],
+  "jails": [],
+  "sockets": [],
+  "cgroups": [],
+  "network_leases": [],
+  "embedded_network_leases": [],
+  "host_links": {
+    "argv": [
+      "ip",
+      "-j",
+      "link"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"ifname\":\"enp39s0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":9001,\"qdisc\":\"mq\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"06:ff:f8:16:9b:cd\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+    "stderr": ""
+  },
+  "host_routes": {
+    "argv": [
+      "ip",
+      "-j",
+      "-4",
+      "route",
+      "show",
+      "table",
+      "all"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"HOST_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.0.2\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"HOST_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.0/20\",\"dev\":\"enp39s0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"HOST_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"HOST_IPV4\",\"metric\":100,\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"HOST_IPV4\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"HOST_IPV4\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.31.31.255\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"HOST_IPV4\",\"flags\":[]}]\n",
+    "stderr": ""
+  },
+  "namespaces": {
+    "argv": [
+      "ip",
+      "netns",
+      "list"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "nftables": {
+    "argv": [
+      "nft",
+      "-a",
+      "list",
+      "ruleset"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": ""
+  },
+  "conntrack": {
+    "argv": [
+      "conntrack",
+      "-L",
+      "-f",
+      "ipv4"
+    ],
+    "exit_code": 0,
+    "stdout": "",
+    "stderr": "conntrack v1.4.8 (conntrack-tools): 17 flow entries have been shown.\n"
+  },
+  "services": {
+    "argv": [
+      "systemctl",
+      "show",
+      "agent-runtime-host",
+      "agent-runtime-api",
+      "-p",
+      "ActiveState",
+      "-p",
+      "SubState",
+      "-p",
+      "MainPID"
+    ],
+    "exit_code": 0,
+    "stdout": "MainPID=0\nActiveState=inactive\nSubState=dead\n\nMainPID=0\nActiveState=inactive\nSubState=dead\n",
+    "stderr": ""
+  },
+  "api_socket_exists": false,
+  "supervisor_socket_exists": false,
+  "ip_forward": "0",
+  "backup_files": []
+}

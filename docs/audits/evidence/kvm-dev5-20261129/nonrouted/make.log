@@ -1,0 +1,12 @@
+python3 scripts/verify.py infrastructure
+Running hardware-preflight
+PASSED                   hardware-preflight
+Running firecracker-jailer-guest
+PASSED                   firecracker-jailer-guest
+NOT_RUN                  guest-network-enforcement
+Running cgroup-resource-enforcement
+PASSED                   cgroup-resource-enforcement
+Running process-termination-recovery
+PASSED                   process-termination-recovery
+Verification report /home/ubuntu/agent-runtime-dev4/.artifacts/verification/infrastructure-aeik7ce4/report.json
+make: *** [Makefile:22: verify-infrastructure] Error 2

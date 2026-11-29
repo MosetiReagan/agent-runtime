@@ -1,0 +1,238 @@
+{
+  "started_at": "2026-11-29T06:12:40.169407+00:00",
+  "group": "all",
+  "checks": [
+    {
+      "name": "format",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_source.py",
+        "format"
+      ],
+      "exit_code": 0,
+      "log": "format.log",
+      "seconds": 0.12
+    },
+    {
+      "name": "go-vet",
+      "status": "PASSED",
+      "argv": [
+        "go",
+        "vet",
+        "./..."
+      ],
+      "exit_code": 0,
+      "log": "go-vet.log",
+      "seconds": 0.82
+    },
+    {
+      "name": "go-build",
+      "status": "PASSED",
+      "argv": [
+        "go",
+        "build",
+        "./..."
+      ],
+      "exit_code": 0,
+      "log": "go-build.log",
+      "seconds": 1.98
+    },
+    {
+      "name": "go-unit-race",
+      "status": "PASSED",
+      "argv": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "-json",
+        "./..."
+      ],
+      "exit_code": 0,
+      "log": "go-unit-race.log",
+      "seconds": 10.86
+    },
+    {
+      "name": "python-unit",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "python-unit.log",
+      "seconds": 0.26
+    },
+    {
+      "name": "python-wheel",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_source.py",
+        "python-sdk"
+      ],
+      "exit_code": 0,
+      "log": "python-wheel.log",
+      "seconds": 2.92
+    },
+    {
+      "name": "typescript",
+      "status": "PASSED",
+      "argv": [
+        "bash",
+        "-ec",
+        "npm ci --ignore-scripts --no-audit && npm run build"
+      ],
+      "exit_code": 0,
+      "log": "typescript.log",
+      "seconds": 3.25
+    },
+    {
+      "name": "sdk-cli-workflow",
+      "status": "PASSED",
+      "argv": [
+        "go",
+        "test",
+        "-race",
+        "-count=1",
+        "-tags",
+        "integration",
+        "./tests/integration",
+        "-run",
+        "^TestSimulatedDeveloperWorkflow$",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "sdk-cli-workflow.log",
+      "seconds": 3.63
+    },
+    {
+      "name": "postgres-migrations-hosted",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_database.py"
+      ],
+      "exit_code": 0,
+      "log": "postgres-migrations-hosted.log",
+      "seconds": 3.33
+    },
+    {
+      "name": "guest-image-tooling",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests/integration",
+        "-p",
+        "test_guest_image.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "log": "guest-image-tooling.log",
+      "seconds": 1.07
+    },
+    {
+      "name": "go-vulnerabilities",
+      "status": "PASSED",
+      "argv": [
+        "govulncheck",
+        "./..."
+      ],
+      "exit_code": 0,
+      "log": "go-vulnerabilities.log",
+      "seconds": 2.73
+    },
+    {
+      "name": "npm-audit",
+      "status": "PASSED",
+      "argv": [
+        "npm",
+        "audit",
+        "--package-lock-only",
+        "--ignore-scripts",
+        "--json"
+      ],
+      "exit_code": 0,
+      "log": "npm-audit.log",
+      "seconds": 0.67
+    },
+    {
+      "name": "release-archive",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "archive"
+      ],
+      "exit_code": 0,
+      "log": "release-archive.log",
+      "seconds": 12.72
+    },
+    {
+      "name": "release-deb",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "deb"
+      ],
+      "exit_code": 0,
+      "log": "release-deb.log",
+      "seconds": 18.51
+    },
+    {
+      "name": "release-rpm",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "rpm"
+      ],
+      "exit_code": 0,
+      "log": "release-rpm.log",
+      "seconds": 10.2
+    },
+    {
+      "name": "docs-openapi-syntax",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_source.py",
+        "contracts"
+      ],
+      "exit_code": 0,
+      "log": "docs-openapi-syntax.log",
+      "seconds": 0.11
+    },
+    {
+      "name": "firecracker-jailer-guest",
+      "status": "BLOCKED_INFRASTRUCTURE",
+      "reason": "The current identity cannot access /dev/kvm."
+    },
+    {
+      "name": "guest-network-enforcement",
+      "status": "BLOCKED_INFRASTRUCTURE",
+      "reason": "The current identity cannot access /dev/kvm."
+    },
+    {
+      "name": "cgroup-resource-enforcement",
+      "status": "BLOCKED_INFRASTRUCTURE",
+      "reason": "The current identity cannot access /dev/kvm."
+    },
+    {
+      "name": "process-termination-recovery",
+      "status": "BLOCKED_INFRASTRUCTURE",
+      "reason": "The current identity cannot access /dev/kvm."
+    }
+  ]
+}

@@ -1,0 +1,1 @@
+{"machine_id": "7c4d220f0f15126ff8fae8315946a5dc", "check": "recovery", "cgroups": {"cpu.max": "100000 100000", "memory.max": "402653184", "pids.max": "128"}, "seccomp": "filter", "cleanup": "destroyed", "observed_at": 1795933108}

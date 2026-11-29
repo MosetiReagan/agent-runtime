@@ -1,0 +1,5 @@
+--- FAIL: TestCleanupEvictsPublishedAndGuestConnections (0.00s)
+    cleanup_test.go:35: owned connections remain or another guest was affected: directions=[--orig-src] flows=[{11.254.231.20 172.30.0.6} {11.254.231.20 172.30.0.10}]
+FAIL
+FAIL	example.org/agent-runtime/internal/networking	0.003s
+FAIL

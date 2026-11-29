@@ -1,0 +1,119 @@
+{
+  "observed_at": "2026-11-29T04:38:10.901573+00:00",
+  "machines": {
+    "machines": [
+      {
+        "id": "00f5957b95b6d1f34fcc701ad5acca5d",
+        "tenant": "qualification",
+        "template": "default",
+        "resources": {
+          "cpu": 1,
+          "memory_mb": 512,
+          "disk_gb": 2
+        },
+        "persistence": true,
+        "state": "FAILED",
+        "generation": 3,
+        "created_at": "2026-11-29T04:31:09.531684207Z",
+        "updated_at": "2026-11-29T04:32:16.808894898Z",
+        "last_error": "machine operation failed"
+      },
+      {
+        "id": "46c02843d7204bcc66630d6184967578",
+        "tenant": "qualification",
+        "template": "default",
+        "resources": {
+          "cpu": 1,
+          "memory_mb": 256,
+          "disk_gb": 2
+        },
+        "persistence": true,
+        "state": "FAILED",
+        "generation": 3,
+        "created_at": "2026-11-29T04:32:16.924970693Z",
+        "updated_at": "2026-11-29T04:33:19.310856437Z",
+        "last_error": "machine operation failed"
+      },
+      {
+        "id": "4bf114f2b082f07fc890775dce5fc288",
+        "tenant": "qualification",
+        "template": "default",
+        "resources": {
+          "cpu": 1,
+          "memory_mb": 256,
+          "disk_gb": 2
+        },
+        "persistence": true,
+        "state": "FAILED",
+        "generation": 3,
+        "created_at": "2026-11-29T04:33:19.573176034Z",
+        "updated_at": "2026-11-29T04:34:22.088012236Z",
+        "last_error": "machine operation failed"
+      },
+      {
+        "id": "9cf0590f97e5e1909ec389e98970375c",
+        "tenant": "qualification",
+        "template": "default",
+        "resources": {
+          "cpu": 1,
+          "memory_mb": 512,
+          "disk_gb": 2
+        },
+        "persistence": true,
+        "state": "FAILED",
+        "generation": 3,
+        "created_at": "2026-11-29T04:31:09.525760268Z",
+        "updated_at": "2026-11-29T04:32:16.291448345Z",
+        "last_error": "machine operation failed"
+      }
+    ],
+    "next_cursor": ""
+  },
+  "jails": [
+    "/var/lib/agent-runtime/jails/firecracker/00f5957b95b6d1f34fcc701ad5acca5d",
+    "/var/lib/agent-runtime/jails/firecracker/4bf114f2b082f07fc890775dce5fc288",
+    "/var/lib/agent-runtime/jails/firecracker/46c02843d7204bcc66630d6184967578",
+    "/var/lib/agent-runtime/jails/firecracker/9cf0590f97e5e1909ec389e98970375c"
+  ],
+  "cgroups": [
+    "supervisor"
+  ],
+  "receipts": [
+    {
+      "id": "9cf0590f97e5e1909ec389e98970375c",
+      "uid": 221978,
+      "gid": 221978,
+      "pid": null,
+      "ready": null,
+      "start": null,
+      "cgroup_parent": null
+    },
+    {
+      "id": "46c02843d7204bcc66630d6184967578",
+      "uid": 230536,
+      "gid": 230536,
+      "pid": null,
+      "ready": null,
+      "start": null,
+      "cgroup_parent": null
+    },
+    {
+      "id": "00f5957b95b6d1f34fcc701ad5acca5d",
+      "uid": 250370,
+      "gid": 250370,
+      "pid": null,
+      "ready": null,
+      "start": null,
+      "cgroup_parent": null
+    },
+    {
+      "id": "4bf114f2b082f07fc890775dce5fc288",
+      "uid": 225371,
+      "gid": 225371,
+      "pid": null,
+      "ready": null,
+      "start": null,
+      "cgroup_parent": null
+    }
+  ]
+}

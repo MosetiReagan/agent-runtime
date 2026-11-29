@@ -1,0 +1,47 @@
+{
+  "observed_environment": {
+    "kernel": "7.0.0-1018-aws",
+    "architecture": "x86_64",
+    "runtime_api_version": {
+      "version": "0.1.0-dev.3"
+    }
+  },
+  "configuration": {
+    "template": "default",
+    "cpu": 1,
+    "memory_mb": 512,
+    "disk_gb": 2,
+    "iterations": 2,
+    "parallel": 2,
+    "resize_to": 3
+  },
+  "unrequested_gates": [],
+  "passed_iterations": 0,
+  "measurements": [
+    {
+      "gate": "create",
+      "status": "FAILED",
+      "elapsed_ms": 65881.246,
+      "detail": "RuntimeErrorResponse"
+    },
+    {
+      "gate": "create",
+      "status": "FAILED",
+      "elapsed_ms": 65938.995,
+      "detail": "RuntimeErrorResponse"
+    },
+    {
+      "gate": "runtime_api_version",
+      "status": "PASSED",
+      "elapsed_ms": 0.701,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "runtime_api_version": {
+      "count": 1,
+      "p50_ms": 0.701,
+      "p95_ms": 0.701
+    }
+  }
+}

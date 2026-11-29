@@ -1,0 +1,32 @@
+[
+  {
+    "name": "agent-runtime-qualification-noble-20261124.tar.zst",
+    "bytes": 152574597,
+    "sha256": "e2468621a02af2f49979628ff907b2e02097b8dd435f8a3dfbf6eab978edf3f8",
+    "seconds": 5.751
+  },
+  {
+    "name": "agent-runtime-qualification-noble-20261124.tar.zst.sha256",
+    "bytes": 117,
+    "sha256": "154895cad0c9b3115abe6c4ccdb70480ff8eb72a8ae8bcd714ebff8bf9fd1242",
+    "seconds": 0.581
+  },
+  {
+    "name": "agent-runtime.bundle",
+    "bytes": 414558,
+    "sha256": "5b7ee501f61deec7c4d6c9dc9f51585670e942de2703b65099c56ed8cc0f17eb",
+    "seconds": 0.685
+  },
+  {
+    "name": "agent-runtime_0.1.0.dev.3_amd64.deb",
+    "bytes": 8980302,
+    "sha256": "ade0b7bf323698c88fc918a0934131d0a024a21cb4420f0eacb91f115dcbf3cd",
+    "seconds": 0.98
+  },
+  {
+    "name": "SHA256SUMS",
+    "bytes": 430,
+    "sha256": "632a34f778f6461ec9ee59abf163cde8271edd54d0b6f22a3d5b5950a1aefbe6",
+    "seconds": 0.732
+  }
+]

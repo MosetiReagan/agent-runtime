@@ -1,5 +1,11 @@
 # Project status
 
+A real KVM follow-up on 2026-11-29 booted the signed dev.3 guest, but native
+provisioning failed before authenticated readiness because initial guest
+filesystem growth returned `EBUSY`. Qualification remains failed; guest-dependent
+acceptance gates must be rerun after a corrected signed guest build.
+[Real-host findings and retained evidence](audits/KVM_QUALIFICATION_2026-11-29.md)
+
 The development host's recorded audit could not open KVM for guest provisioning.
 The implementation is experimental and qualified-host acceptance is open.
 [Host audit](architecture/INITIAL_ENVIRONMENT_AUDIT.md)

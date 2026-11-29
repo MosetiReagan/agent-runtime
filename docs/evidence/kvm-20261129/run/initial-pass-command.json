@@ -1,0 +1,7 @@
+{
+  "started_at": "2026-11-29T04:31:09.318279+00:00",
+  "exit_code": 2,
+  "seconds": 192.872,
+  "report_path": "/home/ubuntu/agent-runtime/.artifacts/verification/infrastructure-0jcpbccp/report.json",
+  "network_requested": false
+}

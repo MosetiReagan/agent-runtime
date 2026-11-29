@@ -2,6 +2,12 @@
 
 **Release is blocked.** The runtime remains experimental.
 
+The 2026-11-29 real KVM run failed native provisioning: the pinned guest's
+filesystem resize tool received `EBUSY` under the pinned kernel's mounted-device
+write policy, and the guest agent exited before authenticated readiness. KVM
+access and actual Linux boot were observed; the remaining guest acceptance
+checks have not passed. [Real-host qualification report](audits/KVM_QUALIFICATION_2026-11-29.md)
+
 Dev.3 passed local software verification and scratch signed activation. A
 reproducible test guest and signed test manifest are staged for qualification.
 Production approval awaits qualified-host and independent release review.

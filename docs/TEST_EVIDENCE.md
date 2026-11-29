@@ -108,3 +108,30 @@ changes. The dev.3 verification then passed all 16 software gates, including
 the simulated SDK and CLI workflow, PostgreSQL, and the archive, Debian and
 RPM checks. The four host acceptance gates reported `BLOCKED_INFRASTRUCTURE`.
 [Baseline](audits/INITIAL_IMPLEMENTATION_AUDIT.md) · [Final commands, results, and checksums](audits/FINAL_TEST_REPORT.md)
+
+## Real KVM follow-up — 2026-11-29
+
+The signed dev.3 qualification assets were exercised with root KVM access at
+harness `7e1f96c`, using the release package declared from `926381b`. Host
+preflight, actual Linux boot, VMM identities, seccomp and cgroup assignment were
+observed. Both native lifecycle passes failed before authenticated readiness:
+`resize2fs 1.47.0` received `EBUSY` on the mounted root device under the pinned
+kernel's mounted-device write policy. The guest agent exited before vsock startup.
+
+| Command | Observed result | Elapsed |
+|---|---|---|
+| Nonrouted `make verify-infrastructure` | FAILED; 0/2 lifecycle iterations | 192.872 s |
+| Routed `make verify-infrastructure` with `--backups` | FAILED; 0/2 lifecycle iterations | 191.397 s |
+| Separate persistent-guest setup after clearing failed allocations | FAILED; HTTP 409 PROVISIONING_FAILED | 62.402 s |
+
+The independent diagnostic grew the Firecracker block device from 2 to 3 GiB,
+but `df -B1 /` remained 774,307,840 bytes. Network listeners passed independent
+client preflight; guest traffic decisions, persistence, checkpoints, supervisor
+restart and backup restore were not reached. Multi-node recovery remains
+`BLOCKED_INFRASTRUCTURE` without a second qualified node. Failed-create test
+allocations were explicitly destroyed; all test VMMs and network resources were
+removed and test services stopped. These failures do not change the earlier
+software-suite results.
+
+[Full findings and evidence](audits/KVM_QUALIFICATION_2026-11-29.md) ·
+[Raw reports and redacted logs](evidence/kvm-20261129/README.md)

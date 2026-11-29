@@ -1,0 +1,83 @@
+{
+  "id": "diag-f0b93ecae99a4722909d3d7cd5aed510",
+  "purpose": "Measure df before/after real Firecracker block expansion, and mounted block open compatibility; diagnostic shell init only",
+  "command": [
+    "/var/lib/agent-runtime/qualification/noble-20261124/jailer",
+    "--id",
+    "diag-f0b93ecae99a4722909d3d7cd5aed510",
+    "--exec-file",
+    "/var/lib/agent-runtime/qualification/noble-20261124/firecracker",
+    "--uid",
+    "399999",
+    "--gid",
+    "399999",
+    "--chroot-base-dir",
+    "/var/lib/agent-runtime/diag",
+    "--cgroup-version",
+    "2",
+    "--parent-cgroup",
+    "system.slice/agent-runtime-host.service",
+    "--cgroup",
+    "cpu.max=100000 100000",
+    "--cgroup",
+    "memory.max=671088640",
+    "--cgroup",
+    "pids.max=128",
+    "--resource-limit",
+    "no-file=256",
+    "--resource-limit",
+    "fsize=1099511627776",
+    "--",
+    "--api-sock",
+    "/api.sock"
+  ],
+  "started_at": 1795927269.8760908,
+  "pid": 17993,
+  "vmm_configuration": [
+    {
+      "path": "/machine-config",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "path": "/boot-source",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "path": "/drives/rootfs",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "path": "/drives/bootstrap",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "path": "/vsock",
+      "status": 204,
+      "body": ""
+    },
+    {
+      "path": "/actions",
+      "status": 204,
+      "body": ""
+    }
+  ],
+  "drive_refresh": {
+    "status": 204,
+    "body": ""
+  },
+  "initial_block_bytes": 2147483648,
+  "expanded_block_bytes": 3221225472,
+  "vmm_alive_after_commands": true,
+  "exit_code": -15,
+  "seconds": 9.135,
+  "cgroup_procs_after": "",
+  "cleanup": {
+    "process_exited": true,
+    "jail_removed": true,
+    "cgroup_removed": true
+  }
+}

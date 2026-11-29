@@ -1,0 +1,594 @@
+[
+  {
+    "name": "network-before",
+    "command": [
+      "ip",
+      "-j",
+      "-4",
+      "route",
+      "show",
+      "table",
+      "all"
+    ],
+    "exit_code": 0,
+    "seconds": 0.001,
+    "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"172.31.31.213\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.0.2\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"172.31.31.213\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.0/20\",\"dev\":\"enp39s0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.31.213\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"172.31.31.213\",\"metric\":100,\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"172.31.31.213\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"172.31.31.213\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.31.31.255\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.31.213\",\"flags\":[]}]\n",
+    "stderr": ""
+  },
+  {
+    "name": "bridge-setup",
+    "command": [
+      "ip",
+      "link",
+      "add",
+      "qauplink0",
+      "type",
+      "bridge"
+    ],
+    "exit_code": 0,
+    "seconds": 0.017,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "bridge-setup",
+    "command": [
+      "ip",
+      "addr",
+      "add",
+      "11.254.231.1/24",
+      "dev",
+      "qauplink0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "bridge-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qauplink0",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "netns",
+      "add",
+      "qa-endpoints"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "link",
+      "add",
+      "qa-srv",
+      "type",
+      "veth",
+      "peer",
+      "name",
+      "eth0",
+      "netns",
+      "qa-endpoints"
+    ],
+    "exit_code": 0,
+    "seconds": 0.012,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-srv",
+      "master",
+      "qauplink0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-srv",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-endpoints",
+      "addr",
+      "add",
+      "11.254.231.10/24",
+      "dev",
+      "eth0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.004,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-endpoints",
+      "link",
+      "set",
+      "eth0",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-endpoints-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-endpoints",
+      "link",
+      "set",
+      "lo",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "netns",
+      "add",
+      "qa-client-allow"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "link",
+      "add",
+      "qa-allow",
+      "type",
+      "veth",
+      "peer",
+      "name",
+      "eth0",
+      "netns",
+      "qa-client-allow"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-allow",
+      "master",
+      "qauplink0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.001,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-allow",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-allow",
+      "addr",
+      "add",
+      "11.254.231.20/24",
+      "dev",
+      "eth0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.004,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-allow",
+      "link",
+      "set",
+      "eth0",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-allow-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-allow",
+      "link",
+      "set",
+      "lo",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "netns",
+      "add",
+      "qa-client-deny"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "link",
+      "add",
+      "qa-deny",
+      "type",
+      "veth",
+      "peer",
+      "name",
+      "eth0",
+      "netns",
+      "qa-client-deny"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-deny",
+      "master",
+      "qauplink0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "link",
+      "set",
+      "qa-deny",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-deny",
+      "addr",
+      "add",
+      "11.254.231.21/24",
+      "dev",
+      "eth0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-deny",
+      "link",
+      "set",
+      "eth0",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "qa-client-deny-setup",
+    "command": [
+      "ip",
+      "-n",
+      "qa-client-deny",
+      "link",
+      "set",
+      "lo",
+      "up"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "deny-endpoint-address",
+    "command": [
+      "ip",
+      "-n",
+      "qa-endpoints",
+      "addr",
+      "add",
+      "11.254.231.11/24",
+      "dev",
+      "eth0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "start-endpoint-listeners",
+    "command": [
+      "systemd-run",
+      "--unit=agent-runtime-qualification-http",
+      "--collect",
+      "--property=RuntimeMaxSec=1800",
+      "/usr/sbin/ip",
+      "netns",
+      "exec",
+      "qa-endpoints",
+      "/usr/bin/python3",
+      "-m",
+      "http.server",
+      "8080",
+      "--bind",
+      "0.0.0.0",
+      "--directory",
+      "/var/lib/agent-runtime/qualification-network-www"
+    ],
+    "exit_code": 0,
+    "seconds": 0.02,
+    "stdout": "",
+    "stderr": "Running as unit: agent-runtime-qualification-http.service; invocation ID: b0d5de6c390f4fb8a7a058db00eca558\n"
+  },
+  {
+    "name": "independent-listener-qa-client-allow-11.254.231.10",
+    "command": [
+      "ip",
+      "netns",
+      "exec",
+      "qa-client-allow",
+      "curl",
+      "--noproxy",
+      "*",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--connect-timeout",
+      "2",
+      "--max-time",
+      "3",
+      "-w",
+      "HTTP_STATUS=%{http_code}\n",
+      "http://11.254.231.10:8080/marker.txt"
+    ],
+    "exit_code": 0,
+    "seconds": 0.013,
+    "stdout": "agent-runtime-qualification-endpoint\nHTTP_STATUS=200\n",
+    "stderr": ""
+  },
+  {
+    "name": "independent-listener-qa-client-allow-11.254.231.11",
+    "command": [
+      "ip",
+      "netns",
+      "exec",
+      "qa-client-allow",
+      "curl",
+      "--noproxy",
+      "*",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--connect-timeout",
+      "2",
+      "--max-time",
+      "3",
+      "-w",
+      "HTTP_STATUS=%{http_code}\n",
+      "http://11.254.231.11:8080/marker.txt"
+    ],
+    "exit_code": 0,
+    "seconds": 0.007,
+    "stdout": "agent-runtime-qualification-endpoint\nHTTP_STATUS=200\n",
+    "stderr": ""
+  },
+  {
+    "name": "independent-listener-qa-client-deny-11.254.231.10",
+    "command": [
+      "ip",
+      "netns",
+      "exec",
+      "qa-client-deny",
+      "curl",
+      "--noproxy",
+      "*",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--connect-timeout",
+      "2",
+      "--max-time",
+      "3",
+      "-w",
+      "HTTP_STATUS=%{http_code}\n",
+      "http://11.254.231.10:8080/marker.txt"
+    ],
+    "exit_code": 0,
+    "seconds": 0.006,
+    "stdout": "agent-runtime-qualification-endpoint\nHTTP_STATUS=200\n",
+    "stderr": ""
+  },
+  {
+    "name": "independent-listener-qa-client-deny-11.254.231.11",
+    "command": [
+      "ip",
+      "netns",
+      "exec",
+      "qa-client-deny",
+      "curl",
+      "--noproxy",
+      "*",
+      "--fail",
+      "--silent",
+      "--show-error",
+      "--connect-timeout",
+      "2",
+      "--max-time",
+      "3",
+      "-w",
+      "HTTP_STATUS=%{http_code}\n",
+      "http://11.254.231.11:8080/marker.txt"
+    ],
+    "exit_code": 0,
+    "seconds": 0.006,
+    "stdout": "agent-runtime-qualification-endpoint\nHTTP_STATUS=200\n",
+    "stderr": ""
+  },
+  {
+    "name": "enable-host-forwarding",
+    "command": [
+      "sysctl",
+      "-q",
+      "-w",
+      "net.ipv4.ip_forward=1"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "host-addresses",
+    "command": [
+      "ip",
+      "-j",
+      "-4",
+      "address",
+      "show"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"group\":\"default\",\"txqlen\":1000,\"addr_info\":[{\"family\":\"inet\",\"local\":\"127.0.0.1\",\"prefixlen\":8,\"scope\":\"host\",\"label\":\"lo\",\"valid_life_time\":4294967295,\"preferred_life_time\":4294967295}]},{\"ifindex\":2,\"ifname\":\"enp39s0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":9001,\"qdisc\":\"mq\",\"operstate\":\"UP\",\"group\":\"default\",\"txqlen\":1000,\"addr_info\":[{\"family\":\"inet\",\"local\":\"172.31.31.213\",\"prefixlen\":20,\"metric\":100,\"broadcast\":\"172.31.31.255\",\"scope\":\"global\",\"dynamic\":true,\"label\":\"enp39s0\",\"valid_life_time\":2063,\"preferred_life_time\":2063}]},{\"ifindex\":3,\"ifname\":\"qauplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"group\":\"default\",\"txqlen\":1000,\"addr_info\":[{\"family\":\"inet\",\"local\":\"11.254.231.1\",\"prefixlen\":24,\"scope\":\"global\",\"label\":\"qauplink0\",\"valid_life_time\":4294967295,\"preferred_life_time\":4294967295}]}]\n",
+    "stderr": ""
+  },
+  {
+    "name": "restart-test-services",
+    "command": [
+      "systemctl",
+      "restart",
+      "agent-runtime-host.service",
+      "agent-runtime-api.service"
+    ],
+    "exit_code": 0,
+    "seconds": 0.021,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "name": "service-state-network",
+    "command": [
+      "systemctl",
+      "is-active",
+      "agent-runtime-host.service",
+      "agent-runtime-api.service"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "active\nactive\n",
+    "stderr": ""
+  }
+]

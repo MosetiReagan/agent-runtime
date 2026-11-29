@@ -1,0 +1,9 @@
+{
+  "exit_code": 0,
+  "seconds": 0.039,
+  "stdout": "",
+  "stderr": "",
+  "final_state": "MainPID=0\nId=agent-runtime-api.service\nActiveState=inactive\nSubState=dead\n\nMainPID=0\nId=agent-runtime-host.service\nActiveState=inactive\nSubState=dead\n",
+  "api_socket_exists": false,
+  "supervisor_socket_exists": false
+}

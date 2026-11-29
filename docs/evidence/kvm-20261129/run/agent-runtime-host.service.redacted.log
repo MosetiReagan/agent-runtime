@@ -1,0 +1,90 @@
+2026-11-29T04:30:41+00:00 ip-172-31-31-213 systemd[1]: Started agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:30:42+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:30:42 INFO local runtime listening socket=/run/agent-runtime-supervisor/host.sock
+2026-11-29T04:30:42+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:30:42 INFO api request request_id=d2b895986c0cb30a47c2b8888b9c40ef tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=105b062e27892539e18b30847e6070e3 tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=b5ffa3deca497f1709abc93c2ff7387b tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 WARN runtime backend operation failed machine=9cf0590f97e5e1909ec389e98970375c state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 WARN runtime backend operation failed machine=00f5957b95b6d1f34fcc701ad5acca5d state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 INFO api request request_id=b5adcf90fb83c22d29056faa1c663a30 tenant=qualification method=GET path=/v1/version
+2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 INFO api request request_id=ca755b3e5abeeb0f1cd5b7fb1d8ca2bb tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:33:19+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:33:19 WARN runtime backend operation failed machine=46c02843d7204bcc66630d6184967578 state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:33:19+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:33:19 INFO api request request_id=0f8597ccd7c8609bdc32f5896695393a tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:34:22+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:34:22 WARN runtime backend operation failed machine=4bf114f2b082f07fc890775dce5fc288 state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=419cd9eda00f1e2dabf4c3df2d4df77c tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=14cfc1b58a5255e2e65f92e6b6834825 tenant=qualification method=GET path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=e4f0f4ecf99b821799b8ef173a1da82f tenant=qualification-other method=GET path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=6d7cb22348b2d2ca341d306d0a624f43 tenant=qualification method=DELETE path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=261ab0aae3e094fd7779506948220891 tenant=qualification method=GET path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=9c965e2bc06b51eca45514df1a8e4895 tenant=qualification method=GET path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=6e9e7eaeba42e0459b30e092b448684c tenant=qualification-other method=GET path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:38:10+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:10 INFO api request request_id=b2b9f9b3f19ce20b31c0de724d267b00 tenant=qualification method=DELETE path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=e4a407d67ee541e2054344a51cabdd14 tenant=qualification method=GET path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=854fe9324c589c148dd823c6f47c1bf5 tenant=qualification method=GET path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=d979624be257499075311eceec52500d tenant=qualification-other method=GET path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=411acae16e485a0c8f3797dedc1fd9aa tenant=qualification method=DELETE path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=4627285401390201ec9d2a0e20e88601 tenant=qualification method=GET path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=63ed59f4fdc9e1470e62875c5d668c81 tenant=qualification method=GET path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=de594bdccf25a93debf8053f7f593abf tenant=qualification-other method=GET path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=c9c729799852ccb7c2e227f17eaed4a9 tenant=qualification method=DELETE path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:38:11+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:38:11 INFO api request request_id=9694de7682d31342f400c7cf1e483490 tenant=qualification method=GET path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:40:01+00:00 ip-172-31-31-213 systemd[1]: Stopping agent-runtime-host.service - Experimental agent computer runtime host...
+2026-11-29T04:40:01+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Deactivated successfully.
+2026-11-29T04:40:01+00:00 ip-172-31-31-213 systemd[1]: Stopped agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:40:01+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Consumed 36.704s CPU time, 2.3M memory peak, 0B memory swap peak.
+2026-11-29T04:40:01+00:00 ip-172-31-31-213 systemd[1]: Started agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:40:02+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:40:02 INFO local runtime listening socket=/run/agent-runtime-supervisor/host.sock
+2026-11-29T04:40:34+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:40:34 INFO api request request_id=5904c46328617e4b0b4538772c379c81 tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:40:34+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:40:34 INFO api request request_id=c69fc4b138cbca6826acfdb8cb696f9d tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:41:40+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:41:40 WARN runtime backend operation failed machine=64c453eac92c63465e649e6320396fe0 state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:41:40+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:41:40 WARN runtime backend operation failed machine=4f849767a528713be8db578a40ca426c state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:41:40+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:41:40 INFO api request request_id=fbdee0343ec76077b9a0eafc96f0d97c tenant=qualification method=GET path=/v1/version
+2026-11-29T04:41:40+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:41:40 INFO api request request_id=9ac91b4f28d76c578606b3a45dae7dc2 tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:42:43+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:42:43 WARN runtime backend operation failed machine=f354a0844d8747e0834f5820ca666e0f state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:42:43+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:42:43 INFO api request request_id=184003500965ed457a19fa9f391c1e46 tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:43:01+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:43:01 INFO api request request_id=c582f2d44a52b8bc3811ea63202f29be tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:43:45+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:43:45 WARN runtime backend operation failed machine=a61f9b5aad2d6e1bb7aaa92561366a0e state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=607bf9ebc974befb89465dcd1ed58a3e tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=8f23e7b39cd80bb877a63a993f55e51f tenant=qualification method=GET path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=f86c16b43d6c7933748bbf19d2e1c37c tenant=qualification method=DELETE path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=2360d69ba4fba64066676cbc64c4bce4 tenant=qualification method=GET path=/v1/machines/00f5957b95b6d1f34fcc701ad5acca5d
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=889c7f4f5e12682dee94a35db1b6d173 tenant=qualification method=GET path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=961dd61224256e34ed432f175a784fff tenant=qualification method=DELETE path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=27c1c7c933b0fa2bf7183bb5422dce17 tenant=qualification method=GET path=/v1/machines/46c02843d7204bcc66630d6184967578
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=8ff237e16c06737ca87b8438ed618e76 tenant=qualification method=GET path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=92314b2a34841b6ffca0dd0004c8064e tenant=qualification method=DELETE path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=1077479e6fb2ec1b38ee7dd508282938 tenant=qualification method=GET path=/v1/machines/4bf114f2b082f07fc890775dce5fc288
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=3ba6246c5adc3ae9ef41735f3f680b54 tenant=qualification method=GET path=/v1/machines/4f849767a528713be8db578a40ca426c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=25b62b14f69d167c9f82d1abab9c893c tenant=qualification method=DELETE path=/v1/machines/4f849767a528713be8db578a40ca426c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=aada24939c74b6475daa1900e29487fc tenant=qualification method=GET path=/v1/machines/4f849767a528713be8db578a40ca426c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=e302d11d5c69a02178a8f2e46e6b5003 tenant=qualification method=GET path=/v1/machines/64c453eac92c63465e649e6320396fe0
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=3f772d4bbfad7252dab8397f5d47d61e tenant=qualification method=DELETE path=/v1/machines/64c453eac92c63465e649e6320396fe0
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=dcc9522369f79d4a9dab23e95e9166ed tenant=qualification method=GET path=/v1/machines/64c453eac92c63465e649e6320396fe0
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=1152fc614f853b3ad8918ce77f551b16 tenant=qualification method=GET path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=33afc9f72abc5a2b1ec3d4917b5dfaa8 tenant=qualification method=DELETE path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=c25ec3b7b516cc56f34146ea6e6152ec tenant=qualification method=GET path=/v1/machines/9cf0590f97e5e1909ec389e98970375c
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=b76124bfeb3dea6fc44765b0ad65cc41 tenant=qualification method=GET path=/v1/machines/a61f9b5aad2d6e1bb7aaa92561366a0e
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=453505031e9cbe4baa91558b87c7ed39 tenant=qualification method=DELETE path=/v1/machines/a61f9b5aad2d6e1bb7aaa92561366a0e
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=9ce30af1ca217eeb9d37f879ff918e7f tenant=qualification method=GET path=/v1/machines/a61f9b5aad2d6e1bb7aaa92561366a0e
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=e1078347911bad61e531100b79fa54db tenant=qualification method=GET path=/v1/machines/f354a0844d8747e0834f5820ca666e0f
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=860ffe94cf0ac08a827822665daf1b70 tenant=qualification method=DELETE path=/v1/machines/f354a0844d8747e0834f5820ca666e0f
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=a980f24cf75ca62dee8576a4909713f3 tenant=qualification method=GET path=/v1/machines/f354a0844d8747e0834f5820ca666e0f
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 host-agent[17737]: 2026/11/29 04:44:26 INFO api request request_id=32fcd040fa9c5b75df3083ec84a5f7ea tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 systemd[1]: Stopping agent-runtime-host.service - Experimental agent computer runtime host...
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Deactivated successfully.
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 systemd[1]: Stopped agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Consumed 27.072s CPU time.
+2026-11-29T04:44:26+00:00 ip-172-31-31-213 systemd[1]: Started agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:44:27+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:44:27 INFO local runtime listening socket=/run/agent-runtime-supervisor/host.sock
+2026-11-29T04:44:57+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:44:57 INFO api request request_id=a59c2ce0cb8680e1b15a07d0819aafd5 tenant=qualification method=GET path=/v1/version
+2026-11-29T04:44:57+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:44:57 INFO api request request_id=d7a9f33498d296b0050777dbd90c44da tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:44:57+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:44:57 INFO api request request_id=3682f69e22c74f25003fb7465bdebbaf tenant=qualification method=POST path=/v1/machines
+2026-11-29T04:45:59+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:45:59 WARN runtime backend operation failed machine=367fca1d6a3fb40239c8dbff92b78174 state=STARTING error="authenticated guest readiness failed"
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:47:01 INFO api request request_id=f383153dd163313589d09979677c7095 tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:47:01 INFO api request request_id=58ed8ac584fcd7efb768b5aef6fac459 tenant=qualification method=GET path=/v1/machines/367fca1d6a3fb40239c8dbff92b78174
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:47:01 INFO api request request_id=13cd66bdeaca2b5883e998a53efce036 tenant=qualification method=DELETE path=/v1/machines/367fca1d6a3fb40239c8dbff92b78174
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:47:01 INFO api request request_id=328225e8834de981e7ae3d2b73a55000 tenant=qualification method=GET path=/v1/machines/367fca1d6a3fb40239c8dbff92b78174
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 host-agent[18218]: 2026/11/29 04:47:01 INFO api request request_id=049ad9a7f9a28fe42e510bc6731a3f32 tenant=qualification method=GET path=/v1/machines
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 systemd[1]: Stopping agent-runtime-host.service - Experimental agent computer runtime host...
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Deactivated successfully.
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 systemd[1]: Stopped agent-runtime-host.service - Experimental agent computer runtime host.
+2026-11-29T04:47:01+00:00 ip-172-31-31-213 systemd[1]: agent-runtime-host.service: Consumed 6.446s CPU time.

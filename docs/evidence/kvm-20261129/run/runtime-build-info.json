@@ -1,0 +1,12 @@
+{
+  "command": [
+    "/home/ubuntu/.local/share/agent-runtime-tools/go/bin/go",
+    "version",
+    "-m",
+    "/usr/bin/agent-runtime"
+  ],
+  "exit_code": 0,
+  "seconds": 0.004,
+  "stdout": "/usr/bin/agent-runtime: go1.27.4\n\tpath\texample.org/agent-runtime/cmd/cli\n\tmod\texample.org/agent-runtime\t(devel)\t\n\tbuild\t-buildmode=exe\n\tbuild\t-compiler=gc\n\tbuild\t-trimpath=true\n\tbuild\tDefaultGODEBUG=containermaxprocs=0,cryptocustomrand=1,decoratemappings=0,gotestjsonbuildtext=1,httpcookiemaxnum=0,httpservecontentkeepheaders=1,httpservecontentmaxranges=1,multipathtcp=0,randseednop=0,rsa1024min=0,tlsmlkem=0,tlssecpmlkem=0,tlssha1=1,tracebacklabels=0,updatemaxprocs=0,urlmaxqueryparams=0,urlstrictcolons=0,winreadlinkvolume=0,winsymlink=0,x509negativeserial=1,x509rsacrt=0,x509sha256skid=0,x509sslcertoverrideplatform=0,x509usepolicies=0\n\tbuild\tCGO_ENABLED=0\n\tbuild\tGOARCH=amd64\n\tbuild\tGOOS=linux\n\tbuild\tGOAMD64=v1\n",
+  "stderr": ""
+}

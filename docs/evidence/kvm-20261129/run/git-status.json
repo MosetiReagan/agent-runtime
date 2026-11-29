@@ -1,0 +1,11 @@
+{
+  "command": [
+    "git",
+    "status",
+    "--short",
+    "--branch"
+  ],
+  "exit_code": 0,
+  "stdout": "## main...origin/main\n",
+  "stderr": ""
+}

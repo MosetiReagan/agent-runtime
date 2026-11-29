@@ -1,0 +1,21 @@
+[
+  {
+    "machine_id": "a61f9b5aad2d6e1bb7aaa92561366a0e",
+    "pid": 18141,
+    "jail_root_inode": {
+      "process": 802289,
+      "expected": 802289,
+      "process_device": 66305,
+      "expected_device": 66305,
+      "matches": true
+    },
+    "host_root_inode": 2,
+    "mount_namespace": "mnt:[4026532851]",
+    "jailed_mount": {
+      "exit_code": 127,
+      "stdout": "",
+      "stderr": "nsenter: failed to execute findmnt: No such file or directory\n"
+    },
+    "vsock_handshake_response": ""
+  }
+]

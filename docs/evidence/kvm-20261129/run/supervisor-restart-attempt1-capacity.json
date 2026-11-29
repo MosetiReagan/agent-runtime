@@ -1,0 +1,29 @@
+{
+  "started_at": "2026-11-29T04:43:01.083294+00:00",
+  "purpose": "Separate persistent guest for supervisor restart marker test",
+  "steps": [
+    {
+      "test": "create-persistent-guest",
+      "status": "FAILED",
+      "type": "RuntimeErrorResponse",
+      "error": "runtime HTTP 409: {\"code\":\"CAPACITY_EXCEEDED\",\"message\":\"capacity exceeded\",\"request_id\":\"c582f2d44a52b8bc3811ea63202f29be\"}\n"
+    },
+    {
+      "test": "upload-marker",
+      "status": "NOT_RUN",
+      "reason": "Initial setup attempt hit CAPACITY_EXCEEDED before guest creation."
+    },
+    {
+      "test": "supervisor-restart-marker",
+      "status": "NOT_RUN",
+      "reason": "Initial setup attempt hit CAPACITY_EXCEEDED before guest creation."
+    },
+    {
+      "test": "vmm-survival-classification",
+      "status": "NOT_RUN",
+      "reason": "Initial setup attempt hit CAPACITY_EXCEEDED before guest creation."
+    }
+  ],
+  "seconds": 0.005,
+  "note": "Initial setup attempt encountered capacity held by failed-create test machines; those machines have now been explicitly destroyed before retry."
+}

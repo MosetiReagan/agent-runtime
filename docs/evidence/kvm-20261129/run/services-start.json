@@ -1,0 +1,12 @@
+{
+  "command": [
+    "systemctl",
+    "start",
+    "agent-runtime-host.service",
+    "agent-runtime-api.service"
+  ],
+  "exit_code": 0,
+  "seconds": 0.034,
+  "stdout": "",
+  "stderr": ""
+}

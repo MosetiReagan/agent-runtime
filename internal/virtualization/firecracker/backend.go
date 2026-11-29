@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -371,7 +372,12 @@ func (b *Backend) Stop(ctx context.Context, id string) error {
 	return b.stopLocked(ctx, id)
 }
 
-func (b *Backend) stopLocked(ctx context.Context, id string) error {
+func (b *Backend) stopLocked(ctx context.Context, id string) (err error) {
+	defer func() {
+		if err != nil {
+			slog.Warn("VMM cleanup failed", "machine", id, "error", err)
+		}
+	}()
 	r, err := b.readReceipt(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return b.checkLegacyJail(id)

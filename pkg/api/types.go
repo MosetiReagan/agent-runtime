@@ -2,7 +2,7 @@ package api
 
 import "time"
 
-var Version = "0.1.0-dev"
+var Version = "0.1.0-dev.6"
 
 type State string
 
@@ -49,6 +49,9 @@ type Machine struct {
 	RunStartedAt        *time.Time      `json:"run_started_at,omitempty"`
 	RuntimeMilliseconds int64           `json:"runtime_milliseconds,omitempty"`
 	DiskResizePending   bool            `json:"disk_resize_pending,omitempty"`
+	DiskConfirmedGB     int             `json:"disk_confirmed_gb,omitempty"`
+	DiskResizeState     string          `json:"disk_resize_state,omitempty"`
+	Disk                *DiskAllocation `json:"disk,omitempty"`
 	Ports               []PublishedPort `json:"ports,omitempty"`
 }
 
@@ -66,7 +69,31 @@ func (m Machine) RuntimeAt(now time.Time) int64 {
 func (m Machine) Public() Machine {
 	m.IdempotencyKey, m.RequestDigest = "", ""
 	m.ActiveOperation = nil
+	confirmed := m.DiskConfirmedGB
+	if confirmed == 0 && !m.DiskResizePending && m.State != Destroyed {
+		confirmed = m.Resources.DiskGB
+	}
+	m.Disk = &DiskAllocation{RequestedGB: m.Resources.DiskGB, ReservedGB: m.Resources.DiskGB, ResizeState: "IDLE"}
+	if confirmed > 0 {
+		m.Disk.ConfirmedGB = &confirmed
+	}
+	if m.DiskResizePending {
+		m.Disk.ResizeState = m.DiskResizeState
+		if m.Disk.ResizeState == "" {
+			m.Disk.ResizeState = "PENDING"
+		}
+	}
+	if m.State == Destroyed {
+		m.Disk.ReservedGB, m.Disk.ConfirmedGB = 0, nil
+	}
 	return m
+}
+
+type DiskAllocation struct {
+	RequestedGB int    `json:"requested_gb"`
+	ConfirmedGB *int   `json:"confirmed_gb"`
+	ReservedGB  int    `json:"reserved_gb"`
+	ResizeState string `json:"resize_state"`
 }
 
 type Operation struct {

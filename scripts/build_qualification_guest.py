@@ -127,10 +127,11 @@ def kernel_inputs(lock, cache, work, bundle):
         raise ValueError("Amazon Linux signing key does not match the lock")
     database = work / "rpmdb"
     run("rpmkeys", "--dbpath", database, "--import", key)
-    key_id = lock["signer"][-8:]
     for package in (release, kernel, source):
         log = capture("rpmkeys", "--dbpath", database, "--checksig", "--verbose", package, text=True)
-        if not re.search(rf"signature, key ID {key_id}: OK", log, re.IGNORECASE):
+        # This isolated RPM database contains only the key whose full
+        # fingerprint was verified above; short IDs are not a trust selector.
+        if not re.search(r"signature.*: OK", log, re.IGNORECASE) or re.search(r"NOKEY|NOT OK|BAD", log):
             raise ValueError(f"Expected Amazon Linux signature on {package.name}")
     declaration = capture("rpm", "--dbpath", database, "-qp", "--qf", "%{LICENSE}\n%{SOURCERPM}\n",
                           kernel, text=True).splitlines()
@@ -360,9 +361,12 @@ def main():
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--ubuntu-keyring", type=Path, default=Path("/usr/share/keyrings/ubuntu-cloudimage-keyring.gpg"))
     parser.add_argument("--signing-key", type=Path)
+    parser.add_argument("--acknowledge-provenance", action="store_true")
     args = parser.parse_args()
     if not os.environ.get("FAKEROOTKEY"):
         parser.error("run under fakeroot to preserve guest ownership")
+    if not args.acknowledge_provenance:
+        parser.error("review the pinned provenance and pass --acknowledge-provenance; a generated key is not publisher trust")
     key = Path(os.path.abspath(args.signing_key)) if args.signing_key is not None else None
     if key is not None and not key.is_file():
         parser.error("signing key must be an existing file")
@@ -412,6 +416,8 @@ def main():
             "amazon_signer": lock["kernel"]["signer"], "kernel_license": kernel_license[0],
             "kernel_source_rpm": kernel_license[1], "ubuntu_extended_attributes": len(attributes),
             "boot_verification": "BLOCKED_INFRASTRUCTURE",
+            "publisher_key_scope": "operator-supplied" if args.signing_key else "throwaway-test-only",
+            "guest_execution_profile": "privileged",
         })
         write(bundle / "inputs.lock.json", (PROFILE / "inputs.lock.json").read_bytes())
         write(bundle / "firecracker.lock.json", RELEASE_LOCK.read_bytes())

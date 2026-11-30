@@ -17,7 +17,7 @@ for checkout_umask in 022 077; do
     git clone --quiet --shared "$root" "$checkout"
     cd "$checkout"
     git checkout --quiet --detach "$revision"
-    env -u RUNSTEAD_SIGNING_KEY -u AGENT_RUNTIME_SIGNING_KEY bash scripts/release.sh "$version"
+    env -u RUNSTEAD_SIGNING_KEY -u AGENT_RUNTIME_SIGNING_KEY RUNSTEAD_ALLOW_UNSIGNED=1 bash scripts/release.sh "$version"
   )
 done
 first="$checking/022/.artifacts/$bundle"

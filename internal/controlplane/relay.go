@@ -22,9 +22,9 @@ func (p Postgres) relayTarget(ctx context.Context, tenant, machine, source strin
 	raw, err := p.Query(ctx, `SELECT jsonb_build_object('id', n.id, 'endpoint', n.endpoint,
  'online', n.enabled AND n.last_heartbeat > clock_timestamp() - interval '30 seconds')
  FROM machines m JOIN nodes n ON n.id=m.node_id
- WHERE m.id=:'machine' AND m.organization_id=:'tenant' AND m.state <> 'DESTROYED'
- AND (:'source'='' OR EXISTS (
-   SELECT 1 FROM machines original WHERE original.id=:'source'
+ WHERE m.id=@machine AND m.organization_id=@tenant AND m.state <> 'DESTROYED'
+ AND (@source='' OR EXISTS (
+   SELECT 1 FROM machines original WHERE original.id=@source
    AND original.organization_id=m.organization_id
  ));`, map[string]string{"tenant": tenant, "machine": machine, "source": source})
 	if err != nil {
@@ -49,7 +49,7 @@ func NewRelay(key ed25519.PrivateKey) *Relay {
 
 func (r *Relay) Close() { r.transport.CloseIdleConnections() }
 
-func (s Server) relayGuest(w http.ResponseWriter, request *http.Request, tenant, machine string) {
+func (s *Server) relayGuest(w http.ResponseWriter, request *http.Request, tenant, machine string) {
 	if s.Relay == nil {
 		fail(w, http.StatusServiceUnavailable, "GUEST_RELAY_UNAVAILABLE")
 		return

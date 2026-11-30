@@ -1,5 +1,9 @@
 # Release readiness
 
+Current source increment: **0.1.0-dev.6**. Its new code and hardening candidates
+require fresh profile evidence before a release verdict. Software verification
+cannot inherit the hardware results below.
+
 The project is now named **Runstead**. The host qualification reports below
 retain their original artifact names and checksums; the rename does not extend
 their measured scope to new binaries. [Naming and migration](RENAMING.md)
@@ -36,3 +40,12 @@ latency sample is limited to one control-plane endpoint; no VM, storage, guest
 execution, throughput, concurrency, or cross-availability-zone performance
 claim is made.
 [Full evidence](TEST_EVIDENCE.md)
+
+
+The development roadmap adds explicit profile gates, bounded PostgreSQL pools,
+admission isolation, resize reconciliation, database restore drills and client
+contracts. See [implementation record](audits/ENGINEERING_IMPLEMENTATION.md),
+[release policy](RELEASE_POLICY.md), and [independent operator acceptance](INDEPENDENT_ACCEPTANCE.md).
+Private vulnerability reporting is configured; independent security and licensing
+review, production signing ownership and real-profile performance reproduction
+remain external acceptance gates.

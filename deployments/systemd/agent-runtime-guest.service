@@ -1,5 +1,7 @@
 [Unit]
-Description=Runstead guest RPC service (inside microVM only)
+Description=Runstead privileged-computer guest RPC service (inside microVM only)
+# In-guest root execution is intentional for this profile. See profiles/ for
+# the restricted workload candidate and its qualification requirements.
 After=local-fs.target
 
 [Service]

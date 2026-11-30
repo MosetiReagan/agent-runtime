@@ -130,7 +130,7 @@ func (w *hostedWorker) report(ctx context.Context) error {
 	if _, err := w.post(ctx, "/heartbeat", nil, nil); err != nil {
 		return err
 	}
-	machines, err := w.engine.Store.List("")
+	machines, err := w.engine.Store.List(ctx, "")
 	if err != nil {
 		return err
 	}
@@ -144,6 +144,7 @@ func (w *hostedWorker) report(ctx context.Context) error {
 			batch = append(batch, controlplane.Observation{
 				MachineID: m.ID, Generation: m.Generation, State: m.State,
 				RuntimeMilliseconds: m.RuntimeAt(time.Now().UTC()),
+				DiskConfirmedGB:     confirmedDisk(m), DiskResizePending: m.DiskResizePending,
 			})
 		}
 		if len(batch) == cap(batch) {
@@ -245,6 +246,7 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 		return result, errors.New("unsupported hosted action")
 	}
 	result.Generation = current.Generation
+	result.DiskConfirmedGB, result.DiskResizePending = confirmedDisk(current), current.DiskResizePending
 	if err == nil {
 		switch {
 		case (job.Action == "create" || job.Action == "start" || job.Action == "restart" || job.Action == "recover") && current.State == api.Running,
@@ -257,4 +259,11 @@ func (w *hostedWorker) execute(ctx context.Context, job controlplane.Job) (contr
 		}
 	}
 	return result, err
+}
+
+func confirmedDisk(m api.Machine) int {
+	if m.DiskConfirmedGB == 0 && !m.DiskResizePending && m.State != api.Destroyed {
+		return m.Resources.DiskGB
+	}
+	return m.DiskConfirmedGB
 }

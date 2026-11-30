@@ -55,7 +55,7 @@ func TestReconcileRetriesPersistedCleanup(t *testing.T) {
 	}
 	defer store.Close()
 	now := time.Now()
-	if err := store.Save(api.Machine{ID: "machine", Tenant: "owner", State: api.Running, CreatedAt: now, UpdatedAt: now}); err != nil {
+	if err := store.Save(context.Background(), api.Machine{ID: "machine", Tenant: "owner", State: api.Running, CreatedAt: now, UpdatedAt: now}); err != nil {
 		t.Fatal(err)
 	}
 	backend := &countedBackend{stopErr: errors.New("fixture failure")}
@@ -66,7 +66,7 @@ func TestReconcileRetriesPersistedCleanup(t *testing.T) {
 	}
 	backend.stopErr = nil
 	engine.Reconcile(context.Background())
-	result, err = store.Get("machine", "owner")
+	result, err = store.Get(context.Background(), "machine", "owner")
 	if err != nil || result.State != api.Stopped || result.ActiveOperation != nil || backend.stops != 2 {
 		t.Fatalf("reconciliation = %s, %v, %v, stops=%d", result.State, err, result.ActiveOperation, backend.stops)
 	}
@@ -86,7 +86,7 @@ func TestRestartUsesPersistedPhaseAndIdempotencyKey(t *testing.T) {
 	backend := &countedBackend{}
 	e := &Engine{Store: store, Backend: backend}
 	now := time.Now().Add(-time.Second)
-	if err := store.Save(api.Machine{
+	if err := store.Save(context.Background(), api.Machine{
 		ID: "machine-1", Tenant: "owner-1", State: api.Running, Generation: 1,
 		CreatedAt: now, UpdatedAt: now, RunStartedAt: &now,
 	}); err != nil {
@@ -101,7 +101,7 @@ func TestRestartUsesPersistedPhaseAndIdempotencyKey(t *testing.T) {
 	if backend.starts != 1 || backend.stops != 1 {
 		t.Fatalf("started %d, stopped %d", backend.starts, backend.stops)
 	}
-	operations, err := store.Operations("machine-1", 5)
+	operations, err := store.Operations(context.Background(), "machine-1", 5)
 	if err != nil || len(operations) != 1 || operations[0].Status != "SUCCEEDED" || operations[0].KeyHash != "" {
 		t.Fatalf("operation history = %#v, %v", operations, err)
 	}

@@ -1,0 +1,12 @@
+{
+  "streams": [
+    {"name":"unicode-output", "data":"{\"type\":\"output\",\"stdout\":\"hello 🌍\",\"stderr\":\"\"}\n{\"type\":\"exit\",\"state\":\"COMPLETED\",\"exit_code\":0,\"truncated\":false}\n", "valid":true, "stdout":"hello 🌍"},
+    {"name":"missing-exit", "data":"{\"type\":\"output\",\"stdout\":\"partial\",\"stderr\":\"\"}\n", "valid":false},
+    {"name":"unknown-type", "data":"{\"type\":\"surprise\"}\n", "valid":false},
+    {"name":"malformed-json", "data":"{broken}\n", "valid":false},
+    {"name":"invalid-output", "data":"{\"type\":\"output\",\"stdout\":123}\n", "valid":false},
+    {"name":"invalid-exit", "data":"{\"type\":\"exit\"}\n", "valid":false},
+    {"name":"incomplete-frame", "data":"{\"type\":\"exit\",\"state\":\"COMPLETED\",\"exit_code\":0,\"truncated\":false}", "valid":false}
+  ],
+  "error":{"code":"TENANT_QUOTA","message":"tenant quota","request_id":"fixture-request","machine_id":"fixture-machine"}
+}

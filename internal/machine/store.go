@@ -2,6 +2,7 @@
 package machine
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"github.com/MosetiReagan/runstead/internal/security"
@@ -15,13 +16,13 @@ import (
 var ErrNotFound = errors.New("machine not found")
 
 type Repository interface {
-	Get(id, tenant string) (api.Machine, error)
-	List(tenant string) ([]api.Machine, error)
-	ListPage(tenant, after string, count int) ([]api.Machine, error)
-	Save(api.Machine) error
-	Operation(id, keyHash string) (api.Operation, error)
-	SaveOperation(id string, operation api.Operation) error
-	Operations(id string, limit int) ([]api.Operation, error)
+	Get(ctx context.Context, id, tenant string) (api.Machine, error)
+	List(ctx context.Context, tenant string) ([]api.Machine, error)
+	ListPage(ctx context.Context, tenant, after string, count int) ([]api.Machine, error)
+	Save(ctx context.Context, m api.Machine) error
+	Operation(ctx context.Context, id, keyHash string) (api.Operation, error)
+	SaveOperation(ctx context.Context, id string, operation api.Operation) error
+	Operations(ctx context.Context, id string, limit int) ([]api.Operation, error)
 	Close() error
 }
 
@@ -49,7 +50,7 @@ func Open(root string) (*Store, error) {
 	return &Store{root: root, lock: f}, nil
 }
 func (s *Store) Close() error { return s.lock.Close() }
-func (s *Store) Save(m api.Machine) error {
+func (s *Store) Save(ctx context.Context, m api.Machine) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !security.ID(m.ID) || !security.ID(m.Tenant) {
@@ -86,7 +87,7 @@ func (s *Store) Save(m api.Machine) error {
 	defer d.Close()
 	return d.Sync()
 }
-func (s *Store) Get(id, tenant string) (api.Machine, error) {
+func (s *Store) Get(ctx context.Context, id, tenant string) (api.Machine, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if !security.ID(id) {
@@ -108,11 +109,11 @@ func (s *Store) Get(id, tenant string) (api.Machine, error) {
 	}
 	return m, nil
 }
-func (s *Store) List(tenant string) ([]api.Machine, error) {
-	return s.ListPage(tenant, "", 0)
+func (s *Store) List(ctx context.Context, tenant string) ([]api.Machine, error) {
+	return s.ListPage(ctx, tenant, "", 0)
 }
 
-func (s *Store) ListPage(tenant, after string, count int) ([]api.Machine, error) {
+func (s *Store) ListPage(ctx context.Context, tenant, after string, count int) ([]api.Machine, error) {
 	entries, e := os.ReadDir(s.root)
 	if e != nil {
 		return nil, e
@@ -126,7 +127,7 @@ func (s *Store) ListPage(tenant, after string, count int) ([]api.Machine, error)
 		if id <= after {
 			continue
 		}
-		m, e := s.Get(id, tenant)
+		m, e := s.Get(ctx, id, tenant)
 		if errors.Is(e, ErrNotFound) {
 			continue
 		}

@@ -180,7 +180,8 @@ def exercise(client, other, args, evidence, number):
             except Exception:
                 pass
         return False
-    except (ValueError, OSError, RuntimeError, TimeoutError):
+    except Exception as error:
+        evidence.record("iteration_failure", time.perf_counter_ns(), "FAILED", type(error).__name__)
         return False
     finally:
         if machine is not None:
@@ -233,6 +234,7 @@ def main():
     other_key = os.getenv("RUNSTEAD_TEST_OTHER_KEY") or os.getenv("AGENT_RUNTIME_TEST_OTHER_KEY")
     other = Client(other_key, url) if other_key else None
     evidence = Evidence()
+    initial_identity = client.request("GET", "/version")
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
         passed = list(pool.map(lambda number: exercise(client, other, args, evidence, number), range(args.iterations)))
     observed_version = None
@@ -241,6 +243,8 @@ def main():
     except Exception:
         pass
     result = {
+        "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "runtime_identity": observed_version,
         "observed_environment": {"kernel": platform.release(), "architecture": platform.machine(),
                                  "runtime_api_version": observed_version},
         "configuration": {"template": args.template, "cpu": args.cpu, "memory_mb": args.memory, "disk_gb": args.disk,
@@ -252,6 +256,8 @@ def main():
         ] if not enabled],
         "passed_iterations": sum(passed), "measurements": evidence.rows, "summary": evidence.summary(),
     }
+    if initial_identity != observed_version:
+        evidence.record("runtime_identity_stable", time.perf_counter_ns(), "FAILED", "runtime changed during qualification")
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(result, output, indent=2)
         output.write("\n")

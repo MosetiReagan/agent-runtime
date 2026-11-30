@@ -1,6 +1,7 @@
 package controlplane
 
 import (
+	"context"
 	"crypto/sha256"
 	"crypto/subtle"
 	"encoding/hex"
@@ -9,6 +10,7 @@ import (
 	"math"
 	"net/http"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/MosetiReagan/runstead/internal/observability"
@@ -16,17 +18,26 @@ import (
 	"github.com/MosetiReagan/runstead/internal/security"
 	"github.com/MosetiReagan/runstead/pkg/api"
 	"github.com/MosetiReagan/runstead/pkg/protocol"
+	"github.com/jackc/pgx/v5/pgconn"
 )
 
 type Server struct {
-	DB          Postgres
-	AdminDigest string
-	Relay       *Relay
-	Images      *Images
-	Metrics     *observability.Metrics
+	DB            Postgres
+	AdminDigest   string
+	Relay         *Relay
+	Images        *Images
+	Metrics       *observability.Metrics
+	Admission     *Admission
+	initialize    sync.Once
+	nodeAdmission nodeAdmission
 }
 
-func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	s.initialize.Do(func() {
+		if s.Admission == nil {
+			s.Admission, _ = NewAdmission(nil)
+		}
+	})
 	request, _ := security.RandomID()
 	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -51,6 +62,28 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	sum := sha256.Sum256([]byte(token))
 	digest := hex.EncodeToString(sum[:])
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
+	class := tenantTraffic
+	if strings.HasPrefix(r.URL.Path, "/internal/") {
+		if len(parts) < 4 || parts[1] != "v1" || parts[2] != "nodes" || !s.nodeAdmission.eligible(parts[3], digest) {
+			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")
+			return
+		}
+		class = nodeTraffic
+	} else if strings.HasPrefix(r.URL.Path, "/admin/") || r.URL.Path == "/metrics" || r.URL.Path == "/v1/readiness" {
+		if len(s.AdminDigest) != 64 || subtle.ConstantTimeCompare([]byte(s.AdminDigest), []byte(digest)) != 1 {
+			fail(w, http.StatusForbidden, "FORBIDDEN")
+			return
+		}
+		class = adminTraffic
+	}
+	release, status := s.Admission.enter(r, class)
+	if status != 0 {
+		w.Header().Set("Retry-After", "1")
+		fail(w, status, "ADMISSION_LIMITED")
+		return
+	}
+	defer release()
+	r = r.WithContext(context.WithValue(r.Context(), databaseClassKey{}, class))
 	if parts[0] == "admin" || r.URL.Path == "/metrics" || r.URL.Path == "/v1/readiness" {
 
 		if len(s.AdminDigest) != 64 || subtle.ConstantTimeCompare([]byte(s.AdminDigest), []byte(digest)) != 1 {
@@ -60,6 +93,8 @@ func (s Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		switch {
 		case r.URL.Path == "/metrics" && r.Method == http.MethodGet && s.Metrics != nil:
 			s.Metrics.ServeHTTP(w, r)
+			s.Admission.writeMetrics(w)
+			s.DB.writeMetrics(w)
 		case r.URL.Path == "/v1/readiness" && r.Method == http.MethodGet:
 			if !s.DB.Ready(r.Context()) {
 				fail(w, http.StatusServiceUnavailable, "SCHEMA_UNAVAILABLE")
@@ -97,7 +132,7 @@ func fail(w http.ResponseWriter, status int, code string) {
 
 func output(w http.ResponseWriter, result json.RawMessage, err error, status int) {
 	if err != nil {
-		fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		databaseFailure(w, err)
 	} else if string(result) == "null" {
 		fail(w, http.StatusNotFound, "NOT_FOUND")
 	} else {
@@ -105,12 +140,34 @@ func output(w http.ResponseWriter, result json.RawMessage, err error, status int
 	}
 }
 
+func databaseFailure(w http.ResponseWriter, err error) {
+	var databaseError *pgconn.PgError
+	if errors.As(err, &databaseError) {
+		switch databaseError.Code {
+		case "23505", "23503", "40001", "40P01":
+			fail(w, http.StatusConflict, "DATABASE_CONFLICT")
+			return
+		case "23514", "23502", "22001", "22003", "22007", "22P02":
+			fail(w, http.StatusBadRequest, "INVALID_DATABASE_INPUT")
+			return
+		case "57014":
+			fail(w, http.StatusGatewayTimeout, "DATABASE_TIMEOUT")
+			return
+		}
+	}
+	if errors.Is(err, context.DeadlineExceeded) || errors.Is(err, context.Canceled) {
+		fail(w, http.StatusGatewayTimeout, "DATABASE_TIMEOUT")
+		return
+	}
+	fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+}
+
 func validDigest(value string) bool {
 	digest, err := hex.DecodeString(value)
 	return err == nil && len(digest) == sha256.Size
 }
 
-func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
+func (s *Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	ctx := r.Context()
 	switch {
 	case len(parts) == 3 && parts[0] == "machines" && security.ID(parts[1]) && parts[2] == "recover" && r.Method == http.MethodPost:
@@ -128,6 +185,31 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodGet:
 		list, err := s.DB.Nodes(ctx)
 		output(w, list, err, http.StatusOK)
+	case len(parts) == 3 && parts[0] == "nodes" && security.ID(parts[1]) && parts[2] == "credentials" && r.Method == http.MethodPost:
+		var req struct {
+			Previous string `json:"previous_sha256"`
+			SHA256   string `json:"sha256"`
+		}
+		if protocol.Decode(w, r, &req) != nil || !validDigest(req.Previous) || !validDigest(req.SHA256) || strings.EqualFold(req.Previous, req.SHA256) {
+			fail(w, http.StatusBadRequest, "INVALID_NODE_CREDENTIAL")
+			return
+		}
+		result, err := s.DB.Query(ctx, `WITH rotated AS (
+ UPDATE nodes n SET token_sha256=@digest,token_reference='sha256'
+ WHERE n.id=@id AND n.token_sha256=@previous
+ AND NOT EXISTS(SELECT 1 FROM hosted_recoveries h WHERE h.source_node=n.id)
+ RETURNING id,enabled,endpoint,total_cpu,total_memory_mb,total_disk_gb
+ ) SELECT to_jsonb(rotated) FROM rotated;`, map[string]string{"id": parts[1], "previous": strings.ToLower(req.Previous), "digest": strings.ToLower(req.SHA256)})
+		if err == nil && string(result) == "null" {
+			fail(w, http.StatusConflict, "NODE_CREDENTIAL_CONFLICT")
+			return
+		}
+		if err == nil {
+			var node struct{ Enabled bool }
+			_ = json.Unmarshal(result, &node)
+			s.nodeAdmission.update(parts[1], strings.ToLower(req.SHA256), node.Enabled)
+		}
+		output(w, result, err, http.StatusOK)
 	case len(parts) == 1 && parts[0] == "nodes" && r.Method == http.MethodPost:
 		var req enrollment
 		if protocol.Decode(w, r, &req) != nil || !security.ID(req.ID) || !validDigest(req.SHA256) || req.CPU < 1 ||
@@ -149,9 +231,15 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 			fail(w, http.StatusConflict, "NODE_ENROLLMENT_CONFLICT")
 			return
 		}
+		if err == nil {
+			s.nodeAdmission.update(req.ID, req.SHA256, true)
+		}
 		output(w, result, err, http.StatusCreated)
 	case len(parts) == 2 && parts[0] == "nodes" && security.ID(parts[1]) && r.Method == http.MethodDelete:
 		result, err := s.DB.DisableNode(ctx, parts[1])
+		if err == nil {
+			s.nodeAdmission.update(parts[1], "", false)
+		}
 		output(w, result, err, http.StatusOK)
 	case len(parts) == 1 && parts[0] == "organizations" && r.Method == http.MethodPost:
 		var req organization
@@ -188,7 +276,7 @@ func (s Server) admin(w http.ResponseWriter, r *http.Request, parts []string) {
 	}
 }
 
-func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
+func (s *Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
 	ctx := r.Context()
 	tenant := actor.Tenant
 	if allowed := api.RejectMethod(r.Method, r.URL.Path); allowed != "" {
@@ -198,7 +286,7 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
 	}
 	switch {
 	case r.URL.Path == "/v1/version" && r.Method == http.MethodGet:
-		protocol.JSON(w, http.StatusOK, map[string]string{"version": api.Version})
+		protocol.JSON(w, http.StatusOK, api.BuildIdentity())
 		return
 	case r.URL.Path == "/v1/nodes" && r.Method == http.MethodGet:
 		data, err := s.DB.TenantNodes(ctx, tenant)
@@ -281,7 +369,7 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
      CASE j.state WHEN 'LEASED' THEN 'RUNNING' WHEN 'DONE' THEN 'SUCCEEDED' ELSE j.state END AS status
    FROM hosted_jobs j WHERE j.machine_id=m.id ORDER BY j.created_at DESC,j.id DESC LIMIT 100
  ) history
- ),'[]'::jsonb)) FROM machines m WHERE m.id=:'id' AND m.organization_id=:'tenant';`,
+ ),'[]'::jsonb)) FROM machines m WHERE m.id=@id AND m.organization_id=@tenant;`,
 			map[string]string{"id": id, "tenant": tenant})
 		output(w, value, err, http.StatusOK)
 		return
@@ -314,7 +402,7 @@ func (s Server) tenant(w http.ResponseWriter, r *http.Request, parts []string, a
 
 func writePlacement(w http.ResponseWriter, result placement, err error) {
 	if err != nil {
-		fail(w, http.StatusServiceUnavailable, "DATABASE_OPERATION_FAILED")
+		databaseFailure(w, err)
 		return
 	}
 	switch result.Result {
@@ -335,7 +423,7 @@ func writePlacement(w http.ResponseWriter, result placement, err error) {
 	}
 }
 
-func (s Server) node(w http.ResponseWriter, r *http.Request, parts []string, digest string) {
+func (s *Server) node(w http.ResponseWriter, r *http.Request, parts []string, digest string) {
 	if r.Method == http.MethodGet && (len(parts) == 5 || (len(parts) == 6 && parts[5] == "data")) &&
 		parts[0] == "v1" && parts[1] == "nodes" && security.ID(parts[2]) && parts[3] == "images" && security.ID(parts[4]) {
 		s.nodeImage(w, r, parts[2], digest, parts[4], len(parts) == 6)
@@ -389,7 +477,7 @@ func (s Server) node(w http.ResponseWriter, r *http.Request, parts []string, dig
 		}
 	case len(parts) == 6 && parts[3] == "jobs" && security.ID(parts[4]) && parts[5] == "complete":
 		var result JobResult
-		if protocol.Decode(w, r, &result) != nil || !security.ID(result.Lease) || result.Generation > math.MaxInt64 ||
+		if protocol.Decode(w, r, &result) != nil || !security.ID(result.Lease) || result.Generation > math.MaxInt64 || result.DiskConfirmedGB < 0 || result.DiskConfirmedGB > 1024 ||
 			(result.State != api.Running && result.State != api.Stopped && result.State != api.Destroyed && result.State != api.Failed) {
 			fail(w, http.StatusBadRequest, "INVALID_NODE_RESULT")
 			return

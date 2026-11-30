@@ -48,11 +48,11 @@ func (e *Engine) ActionKey(ctx context.Context, id, tenant, action, key string) 
 		return api.Machine{}, err
 	}
 	defer unlock()
-	m, err := e.Store.Get(id, tenant)
+	m, err := e.Store.Get(ctx, id, tenant)
 	if err != nil {
 		return m, err
 	}
-	previous, err := e.Store.Operation(id, keyHash)
+	previous, err := e.Store.Operation(ctx, id, keyHash)
 	if err == nil {
 		if previous.Action != action {
 			return m, ErrOperationConflict
@@ -68,7 +68,7 @@ func (e *Engine) ActionKey(ctx context.Context, id, tenant, action, key string) 
 	if m.ActiveOperation != nil && m.ActiveOperation.KeyHash != keyHash {
 		// An operation may have been published before the active pointer was
 		// cleared. Resolve that state without applying the operation again.
-		if _, err := e.Store.Operation(id, m.ActiveOperation.KeyHash); err == nil {
+		if _, err := e.Store.Operation(ctx, id, m.ActiveOperation.KeyHash); err == nil {
 			m.ActiveOperation = nil
 		} else if errors.Is(err, machine.ErrOperationNotFound) {
 			return m, ErrOperationConflict
@@ -86,7 +86,7 @@ func (e *Engine) ActionKey(ctx context.Context, id, tenant, action, key string) 
 		}
 		now := time.Now().UTC()
 		m.ActiveOperation = &api.Operation{ID: opID, KeyHash: keyHash, Action: action, Status: "RUNNING", CreatedAt: now, UpdatedAt: now}
-		if err := e.save(&m); err != nil {
+		if err := e.save(ctx, &m); err != nil {
 			return m, err
 		}
 	}
@@ -96,10 +96,10 @@ func (e *Engine) ActionKey(ctx context.Context, id, tenant, action, key string) 
 
 func (e *Engine) resumeOperation(ctx context.Context, m *api.Machine) error {
 	op := *m.ActiveOperation
-	existing, err := e.Store.Operation(m.ID, op.KeyHash)
+	existing, err := e.Store.Operation(ctx, m.ID, op.KeyHash)
 	if err == nil {
 		m.ActiveOperation = nil
-		if err := e.save(m); err != nil {
+		if err := e.save(ctx, m); err != nil {
 			return err
 		}
 		if existing.Status == "FAILED" {
@@ -115,21 +115,21 @@ func (e *Engine) resumeOperation(ctx context.Context, m *api.Machine) error {
 	if action == "recover" {
 		if op.Phase != "starting" {
 			if m.State == api.Creating {
-				if err := e.transition(m, api.Stopped); err != nil {
+				if err := e.transition(ctx, m, api.Stopped); err != nil {
 					return err
 				}
 			}
 			if m.State != api.Stopped || e.DiskRecovery == nil {
-				return e.operationError(m, op, errLifecycle)
+				return e.operationError(ctx, m, op, errLifecycle)
 			}
 			if err := e.DiskRecovery(ctx, *m, op.BackupID); err != nil {
 				slog.Warn("restore hosted guest", "machine", m.ID, "error", err)
-				return errors.Join(err, e.completeOperation(m, op, "FAILED"))
+				return errors.Join(err, e.completeOperation(ctx, m, op, "FAILED"))
 			}
 			op.Phase = "starting"
 			op.UpdatedAt = time.Now().UTC()
 			m.ActiveOperation = &op
-			if err := e.save(m); err != nil {
+			if err := e.save(ctx, m); err != nil {
 				return err
 			}
 		}
@@ -138,37 +138,37 @@ func (e *Engine) resumeOperation(ctx context.Context, m *api.Machine) error {
 	if action == "restart" {
 		if op.Phase != "starting" {
 			if err := e.perform(ctx, m, "stop"); err != nil {
-				return e.operationError(m, op, err)
+				return e.operationError(ctx, m, op, err)
 			}
 			op.Phase = "starting"
 			op.UpdatedAt = time.Now().UTC()
 			m.ActiveOperation = &op
-			if err := e.save(m); err != nil {
+			if err := e.save(ctx, m); err != nil {
 				return err
 			}
 		}
 		action = "start"
 	}
 	if err := e.perform(ctx, m, action); err != nil {
-		return e.operationError(m, op, err)
+		return e.operationError(ctx, m, op, err)
 	}
-	return e.completeOperation(m, op, "SUCCEEDED")
+	return e.completeOperation(ctx, m, op, "SUCCEEDED")
 }
 
-func (e *Engine) operationError(m *api.Machine, op api.Operation, cause error) error {
+func (e *Engine) operationError(ctx context.Context, m *api.Machine, op api.Operation, cause error) error {
 	if !errors.Is(cause, errLifecycle) && m.State != api.Failed {
 		return cause
 	}
 	slog.Warn("machine operation failed", "id", m.ID, "operation", op.ID, "action", op.Action, "error", cause)
-	return errors.Join(cause, e.completeOperation(m, op, "FAILED"))
+	return errors.Join(cause, e.completeOperation(ctx, m, op, "FAILED"))
 }
 
-func (e *Engine) completeOperation(m *api.Machine, op api.Operation, result string) error {
+func (e *Engine) completeOperation(ctx context.Context, m *api.Machine, op api.Operation, result string) error {
 	op.Status = result
 	op.UpdatedAt = time.Now().UTC()
-	if err := e.Store.SaveOperation(m.ID, op); err != nil {
+	if err := e.Store.SaveOperation(ctx, m.ID, op); err != nil {
 		return err
 	}
 	m.ActiveOperation = nil
-	return e.save(m)
+	return e.save(ctx, m)
 }

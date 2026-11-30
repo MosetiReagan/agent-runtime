@@ -103,3 +103,11 @@ The Ubuntu inventory records the exact source package and copyright-file
 hash for every installed Ubuntu binary package. The bundle includes the
 licensed Firecracker notices, the matching kernel source RPM location and its
 GPL notices, and the runtime and Go notices.
+
+
+Rebuilding this historical bundle now requires explicit
+`--acknowledge-provenance` after reviewing its pinned inputs. A generated test
+publisher key is labeled throwaway-only and is not production trust. The pinned
+runtime archive and historical evidence remain unchanged. New restricted guest
+or host capability settings require a new signed image and the
+[hardening qualification procedure](HARDENING_PROFILES.md).

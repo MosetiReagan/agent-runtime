@@ -29,7 +29,7 @@ bash scripts/upgrade.sh rollback PREVIOUS_VERSION
 ```
 
 The version switch changes binaries. Before activating a new version that uses
-PostgreSQL, back up the database and plan and apply the version's migrations
+PostgreSQL, [back up and restore-test the database](CONTROL_PLANE_RECOVERY.md) and plan and apply the version's migrations
 with scripts/migrate.sh. The runner serializes migrations and rejects changed
 digests for versions it previously recorded. Plan schema and disk compatibility
 before rolling binaries back. The installer uses the

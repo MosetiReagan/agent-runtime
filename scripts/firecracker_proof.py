@@ -96,6 +96,8 @@ def prove(args):
         "host_guest_transport": "BLOCKED",
         "jailer_enforcement": "BLOCKED",
         "network_isolation": "NOT_RUN",
+        "scope": "boot-and-transport-only",
+        "cleanup": "OPERATOR_REQUIRED",
         "checks": [],
     }
 
@@ -121,16 +123,23 @@ def prove(args):
         record("boot", "BLOCKED", "missing dedicated jailed VMM confirmation, socket paths or trusted staged artifacts/hashes")
         return report
     try:
+        if not args.jail_root:
+            raise ValueError("--jail-root is required to identify the actual boot paths")
+        jail = pathlib.Path(args.jail_root).resolve(strict=True)
         # The operator's trusted artifact manifest must independently authenticate
         # these digests. Hashing alone does not prove publisher provenance.
-        for label, path, expected in (("kernel", args.staged_kernel, args.kernel_sha256),
-                                       ("rootfs", args.staged_rootfs, args.rootfs_sha256)):
+        for label, path, expected, boot_path in (("kernel", args.staged_kernel, args.kernel_sha256, "kernel"),
+                                                ("rootfs", args.staged_rootfs, args.rootfs_sha256, "rootfs.ext4")):
+            actual_path = jail / boot_path
+            if actual_path.is_symlink() or pathlib.Path(path).resolve(strict=True) != actual_path:
+                raise ValueError(f"{label}: supplied artifact is not the jailer-visible boot path")
             if len(expected) != 64 or any(c not in "0123456789abcdefABCDEF" for c in expected):
                 raise ValueError(f"{label}: invalid SHA256")
-            actual = sha256(path)
+            actual = sha256(actual_path)
             if actual != expected.lower():
                 raise ValueError(f"{label}: SHA256 mismatch")
-            record(label + "_integrity", "VERIFIED", actual)
+            record(label + "_staged_digest_match", "VERIFIED", {"sha256": actual, "host_path": str(actual_path),
+                                                               "jail_path": "/" + boot_path})
         for path in (args.api_socket, args.vsock_socket):
             if len(os.fsencode(str(path))) >= 108:
                 raise ValueError("Unix socket path too long")
@@ -159,7 +168,7 @@ def prove(args):
                     conn.sendall(token)
                     if exact_read(conn, len(token)) != token:
                         raise ValueError("guest challenge echo mismatch")
-                report.update(status="VERIFIED", guest_boot="VERIFIED", host_guest_transport="VERIFIED")
+                report.update(status="BOOT_AND_TRANSPORT_VERIFIED", guest_boot="VERIFIED", host_guest_transport="VERIFIED")
                 report["readiness_elapsed_seconds"] = time.monotonic() - start
                 record("vsock", "VERIFIED", "random versioned challenge echoed exactly by guest")
                 break
@@ -185,6 +194,7 @@ def main():
     parser.add_argument("--vsock-socket")
     parser.add_argument("--staged-kernel")
     parser.add_argument("--staged-rootfs")
+    parser.add_argument("--jail-root", help="actual chroot of the dedicated operator-started VMM")
     parser.add_argument("--kernel-sha256")
     parser.add_argument("--rootfs-sha256")
     parser.add_argument("--timeout", type=float, default=45)
@@ -196,7 +206,7 @@ def main():
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(report, indent=2) + "\n")
     print(json.dumps(report, indent=2))
-    return 0 if report["status"] == "VERIFIED" else 2 if report["status"] == "BLOCKED" else 1
+    return 0 if report["status"] == "BOOT_AND_TRANSPORT_VERIFIED" else 2 if report["status"] == "BLOCKED" else 1
 
 
 if __name__ == "__main__":

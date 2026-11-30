@@ -69,6 +69,17 @@ def verify_process(receipt, identifier, resources, proc):
     return checked
 
 
+def verify_chroot(proc_root, expected_root):
+    # /proc/PID/root is a kernel magic link. After pivot_root, readlink may be
+    # "/" in that process's mount namespace. Compare the actual directory object
+    # reached through the link, not its namespace-relative textual spelling.
+    actual = proc_root.stat()
+    expected = expected_root.stat()
+    require(stat.S_ISDIR(actual.st_mode) and os.path.samestat(actual, expected),
+            "VMM root is not the assigned jail directory")
+    return {"device": actual.st_dev, "inode": actual.st_ino}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("resources", "recovery"))
@@ -102,7 +113,7 @@ def main():
             base = receipt.get("jail_base", "")
             require(base and Path(base).name == base and base not in (".", ".."), "invalid recorded jail base")
             expected_root = (args.jail_root / base / machine.id / "root").resolve(strict=True)
-            require(Path(f"/proc/{pid}/root").resolve(strict=True) == expected_root, "VMM is not chrooted into its assigned jail")
+            chroot_identity = verify_chroot(Path(f"/proc/{pid}/root"), expected_root)
             with open(f"/proc/{pid}/exe", "rb") as executable:
                 vmm_sha256 = hashlib.file_digest(executable, "sha256").hexdigest()
             if args.mode == "recovery":
@@ -124,6 +135,7 @@ def main():
     require(client.request("GET", "/version") == runtime_identity, "runtime changed during the host check")
     result = {"status": "PASSED", "machine_id": machine.id, "check": args.mode, "cgroups": checked,
               "seccomp": "filter", "chroot": str(expected_root), "firecracker_sha256": vmm_sha256,
+              "chroot_identity": chroot_identity, "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
               "runtime_identity": runtime_identity, "host": {"kernel": platform.release(), "architecture": platform.machine()},
               "cleanup": "destroyed", "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
     if args.output:

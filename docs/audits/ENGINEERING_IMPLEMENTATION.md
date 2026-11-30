@@ -56,3 +56,15 @@ The first clean packaging attempt also found notices referring to test-only Go
 modules. The inventory was corrected to modules actually linked into shipped
 commands; the corrected candidate must pass fresh archive/reproducibility and
 Debian/RPM verification before those results are closed.
+
+The corrected candidate passed the complete clean software verifier and GitHub
+Actions on `6c459ee`, including signing/reproducibility and Debian/RPM packaging.
+The new runtime's two-guest KVM lifecycle run also passed live disk growth,
+checkpoints, encrypted backup restore, tenant isolation, restart and cleanup.
+A subsequent resource probe exposed a harness path-comparison error: after
+Jailer's pivot_root, `/proc/PID/root` spelled `/` while its device/inode matched
+the assigned jail directory. The probe now compares kernel directory identity
+and retains that identity and the harness hash. The failed probe/diagnostic are
+retained separately; completed lifecycle evidence remains tied to the unchanged
+`6c459ee` runtime bytes. Remaining resource/recovery/benchmark stages use the
+corrected probe and must retain their own results before a profile verdict.

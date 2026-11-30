@@ -15,9 +15,9 @@
   Current checkpoints capture the stopped root filesystem. Legacy VMMs without
   process receipts need an operator to identify and clean them up before
   adoption. [Machine lifecycle](../architecture/MACHINE_LIFECYCLE.md)
-- The Go module path and release branding are temporary. The local archive
-  uses checksums. Publishing and trusted production signing are release-owner
-  responsibilities. [Brand candidates](../BRAND_CANDIDATES.md)
+- Runstead is the current project name and Go module path. Production publishing
+  and trusted signing remain release-owner responsibilities. Historical branding
+  candidates are retained in [the naming record](../BRAND_CANDIDATES.md).
 
 ## Infrastructure and security
 

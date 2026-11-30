@@ -290,9 +290,9 @@ run the relevant checks, and include actual results and limitations in your
 pull request. Report ordinary bugs through the repository's issue tracker with
 reproduction steps, tool versions, and sanitized logs.
 
-For security-sensitive findings, read [SECURITY.md](SECURITY.md) first. A private
-vulnerability reporting channel and response SLA are not yet configured; do not
-post secrets or exploit details in public issues.
+For security-sensitive findings, read [SECURITY.md](SECURITY.md) first. Private
+vulnerability reporting is enabled; no response SLA is declared. Do not post
+secrets or exploit details in public issues.
 
 ## License
 

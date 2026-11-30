@@ -30,14 +30,16 @@ supporting PostgreSQL Compose image pins both release and registry index digest.
 The container itself needs deployment qualification; a matching PostgreSQL version
 is not evidence that that container ran in the database fixture.
 
-Review dependency/advisory updates at least monthly and immediately for applicable
-security fixes. Resolve immutable references from the publisher, inspect the
-change and license obligations, update the lock and notices, run all software
-checks and restore drills, then requalify affected host/guest profiles. Keep
-privileged KVM runners dedicated and isolated from untrusted pull-request code.
-Public CI runs software checks on ephemeral GitHub-hosted workers. Do not add
-`pull_request_target` execution of untrusted source or expose signing credentials
-to forked pull requests. See [private reporting](../SECURITY.md).
+Dependabot opens weekly update PRs for Go modules, npm, Docker and GitHub Actions.
+Review those PRs under the same policy as manual changes. Review dependency and
+advisory status at least monthly and immediately for applicable security fixes.
+Resolve immutable references from the publisher, inspect the change and license
+obligations, update the lock and notices, run all software checks and restore
+drills, then requalify affected host/guest profiles. Keep privileged KVM runners
+dedicated and isolated from untrusted pull-request code. Public CI runs software
+checks on ephemeral GitHub-hosted workers. Do not add `pull_request_target`
+execution of untrusted source or expose signing credentials to forked pull
+requests. See [private reporting](../SECURITY.md).
 
 Independent security review, independent installation/recovery and performance
 reproduction are release gates requiring other people. A maintainer cannot

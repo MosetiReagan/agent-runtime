@@ -16,9 +16,9 @@ protected Ed25519 private key. Verification also checks the content digest of
 each local file.
 
 ```sh
-agent-runtime artifacts sign --manifest /approved/artifacts.json \
+runstead artifacts sign --manifest /approved/artifacts.json \
   --private-key /approved/publisher.pem --output /approved/artifacts.sig
-agent-runtime artifacts verify --manifest /approved/artifacts.json \
+runstead artifacts verify --manifest /approved/artifacts.json \
   --signature /approved/artifacts.sig --public-key /approved/publisher-public.pem \
   --release-lock /approved/firecracker.lock.json --json
 ```

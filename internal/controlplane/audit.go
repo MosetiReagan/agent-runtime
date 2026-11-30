@@ -3,7 +3,7 @@ package controlplane
 import (
 	"net/http"
 
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 // Administrative attempts are durably recorded before a mutation. Avoid

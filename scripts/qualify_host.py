@@ -14,7 +14,7 @@ import uuid
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "sdk/python"), str(ROOT)]
-from agent_runtime import Client, RuntimeErrorResponse
+from runstead import Client, RuntimeErrorResponse
 from scripts.qualify_runtime import cleanup_failed_create
 
 
@@ -77,7 +77,7 @@ def main():
     args = parser.parse_args()
     if os.environ.get("RUNTIME_VERIFY_KVM") != "1" or not args.jail_root.is_absolute() or not Path(args.socket).is_absolute():
         parser.error("explicit KVM qualification and absolute jail and socket paths are required")
-    key = os.environ.get("AGENT_RUNTIME_API_KEY")
+    key = os.environ.get("RUNSTEAD_API_KEY") or os.environ.get("AGENT_RUNTIME_API_KEY")
     if not key:
         parser.error("set the qualification tenant's API key")
     client = Client(key, "unix://" + args.socket, read_retries=0)

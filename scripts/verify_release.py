@@ -14,8 +14,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "0.1.0-dev.verify"
-BUNDLE = f"agent-runtime-{VERSION}-linux-amd64"
-BINARIES = {"agent-runtime", "host-agent", "guest-agent", "runtime", "control-plane"}
+BUNDLE = f"runstead-{VERSION}-linux-amd64"
+BINARIES = {"runstead", "agent-runtime", "host-agent", "guest-agent", "runtime", "control-plane"}
 
 
 def run(*args, **options):
@@ -44,6 +44,7 @@ def main():
         print("Commit the source being verified so release packaging uses an exact revision.")
         return 1
     env = os.environ.copy()
+    env.pop("RUNSTEAD_SIGNING_KEY", None)
     env.pop("AGENT_RUNTIME_SIGNING_KEY", None)
     env.pop("SOURCE_DATE_EPOCH", None)
     with tempfile.TemporaryDirectory(prefix="runtime-release-check-") as tmp:
@@ -60,8 +61,8 @@ def main():
             contents = ("dpkg-deb", "--contents") if mode == "deb" else ("rpm", "-qpl")
             run(*info, artifact)
             files = run(*contents, artifact, capture_output=True).stdout
-            required = [f"/usr/lib/agent-runtime/{name}" for name in BINARIES - {"agent-runtime"}]
-            required += ["/usr/bin/agent-runtime", "agent-runtime-host.service", "agent-runtime-api.service",
+            required = [f"/usr/lib/agent-runtime/{name}" for name in BINARIES - {"runstead", "agent-runtime"}]
+            required += ["/usr/bin/runstead", "/usr/bin/agent-runtime", "agent-runtime-host.service", "agent-runtime-api.service",
                          "agent-runtime-control-plane.service", "009_machine_inventory.sql", "GO-NOTICES"]
             for member in required:
                 if member not in files:
@@ -79,7 +80,7 @@ def main():
         keyring = work / "trusted.gpg"
         run("gpg", "--batch", "--output", keyring, "--export", fingerprint, env=env)
         try:
-            run("bash", "scripts/release.sh", VERSION, cwd=checkout, env=dict(env, AGENT_RUNTIME_SIGNING_KEY=fingerprint))
+            run("bash", "scripts/release.sh", VERSION, cwd=checkout, env=dict(env, RUNSTEAD_SIGNING_KEY=fingerprint))
             bundle = checkout / ".artifacts" / BUNDLE
             run("gpgv", "--keyring", keyring, "SHA256SUMS.asc", "SHA256SUMS", cwd=bundle, env=env)
             run("sha256sum", "--check", "--strict", "SHA256SUMS", cwd=bundle)
@@ -89,7 +90,8 @@ def main():
                 if archive.pax_headers.get("comment") != revision:
                     raise RuntimeError("archive provenance does not match the source")
                 for member in ("scripts/build_qualification_guest.py", "images/qualification/inputs.lock.json",
-                               "images/qualification/mke2fs.conf", "docs/deployment/QUALIFICATION_GUEST.md"):
+                               "images/qualification/mke2fs.conf", "docs/deployment/QUALIFICATION_GUEST.md",
+                               "sdk/python/runstead/__init__.py", "sdk/python/agent_runtime/__init__.py"):
                     if not archive.getmember(member).isfile():
                         raise RuntimeError(f"archive qualification input is not a file: {member}")
                 go_root = Path(run("go", "env", "GOROOT", capture_output=True).stdout.strip())

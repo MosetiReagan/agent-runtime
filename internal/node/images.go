@@ -12,10 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/internal/virtualization/firecracker"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/virtualization/firecracker"
 )
 
 type HostedImages struct {

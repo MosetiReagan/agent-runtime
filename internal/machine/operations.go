@@ -9,9 +9,9 @@ import (
 	"slices"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 var ErrOperationNotFound = errors.New("operation not found")

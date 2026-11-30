@@ -11,11 +11,11 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/internal/observability"
-	"example.org/agent-runtime/internal/relay"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	"github.com/MosetiReagan/runstead/internal/relay"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Server struct {

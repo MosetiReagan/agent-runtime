@@ -1,5 +1,5 @@
 [Unit]
-Description=Agent Runtime hosted control plane
+Description=Runstead hosted control plane
 After=network-online.target
 Wants=network-online.target
 

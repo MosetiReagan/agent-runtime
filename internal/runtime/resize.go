@@ -4,9 +4,9 @@ import (
 	"context"
 	"errors"
 
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type diskResizer interface {

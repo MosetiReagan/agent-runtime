@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
 )
 
 func TestStartupDiagnosticsBoundedRedactedAndDisabledWhenReady(t *testing.T) {

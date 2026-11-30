@@ -4,8 +4,8 @@ Build from source on Linux x86-64 using Go 1.22+.
 
 ```sh
 make build
-./bin/agent-runtime version
-./bin/agent-runtime doctor --json --storage-path /approved/runtime-storage
+./bin/runstead version
+./bin/runstead doctor --json --storage-path /approved/runtime-storage
 ```
 
 An operator can copy the binaries with `bash scripts/install.sh --prefix /usr`.
@@ -28,9 +28,9 @@ information, an SPDX SBOM and a checksum manifest. Use the same Go toolchain
 for both builds when verifying reproducibility.
 
 ```sh
-env -u AGENT_RUNTIME_SIGNING_KEY bash scripts/release.sh 0.1.0-dev
+env -u RUNSTEAD_SIGNING_KEY -u AGENT_RUNTIME_SIGNING_KEY bash scripts/release.sh 0.1.0-dev
 bash scripts/reproduce.sh 0.1.0-dev
 ```
 
-Set `AGENT_RUNTIME_SIGNING_KEY` to an approved signing fingerprint to sign
+Set `RUNSTEAD_SIGNING_KEY` to an approved signing fingerprint to sign
 the manifest. [Versioned installation and rollback](UPGRADE.md)

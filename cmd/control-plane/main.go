@@ -18,10 +18,10 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/controlplane"
-	"example.org/agent-runtime/internal/observability"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/server"
+	"github.com/MosetiReagan/runstead/internal/controlplane"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/server"
 )
 
 type config struct {

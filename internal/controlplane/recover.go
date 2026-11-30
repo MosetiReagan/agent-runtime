@@ -5,8 +5,8 @@ import (
 	"net/http"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 func (s Server) recoverMachine(w http.ResponseWriter, r *http.Request, id string) {

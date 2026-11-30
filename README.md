@@ -1,4 +1,4 @@
-# Agent Computer Runtime
+# Runstead
 
 An open-source runtime for giving AI agents Linux computers backed by
 Firecracker microVMs. Create a machine, run commands, move files, and preserve
@@ -9,8 +9,9 @@ control plane for tenant management and placement across multiple nodes. The
 host services and guest agent are written in Go; Python and TypeScript clients
 are included.
 
-> **Development preview.** The dev.5.2 runtime and signed dev.4 guest passed
-> single-node and two-node KVM qualification on November 29, 2026. Production
+> **Development preview.** Before the Runstead rename, the dev.5.2 runtime and
+> signed dev.4 guest passed single-node and two-node KVM qualification on
+> November 29, 2026. Production
 > release remains blocked by independent security and licensing review, trusted
 > production signing keys, independent install/upgrade acceptance, and full
 > performance qualification. See [release readiness](docs/RELEASE_READINESS.md).
@@ -77,15 +78,16 @@ establish guest boot or workload isolation on a new host.
 ### 1. Build from source
 
 ```sh
-git clone https://github.com/MosetiReagan/agent-runtime.git
-cd agent-runtime
+git clone https://github.com/MosetiReagan/runstead.git
+cd runstead
 make build
-./bin/agent-runtime version
+./bin/runstead version
 ```
 
-The build writes `agent-runtime`, `runtime`, `host-agent`, `guest-agent`,
-`control-plane`, and Go redistribution notices under `bin/`. For Debian/RPM
-packages, reproducible archives, and installation instructions, see
+The build writes `runstead`, `runtime`, `host-agent`, `guest-agent`,
+`control-plane`, a legacy `agent-runtime` CLI alias, and Go redistribution notices
+under `bin/`. For Debian/RPM packages, reproducible archives, and installation
+instructions, see
 [installation](docs/deployment/INSTALLATION.md).
 
 ### 2. Prepare a node
@@ -105,8 +107,8 @@ checks under the intended provisioning identity. Replace the example paths
 with your configured paths:
 
 ```sh
-./bin/agent-runtime doctor --json --storage-path /var/lib/agent-runtime
-./bin/agent-runtime artifacts verify --manifest /etc/agent-runtime/artifacts.json --json
+./bin/runstead doctor --json --storage-path /var/lib/agent-runtime
+./bin/runstead artifacts verify --manifest /etc/agent-runtime/artifacts.json --json
 ```
 
 Guest artifacts and API credentials need operator configuration before machines
@@ -116,34 +118,34 @@ can start. Optional [networking](docs/architecture/NETWORK_IMPLEMENTATION.md),
 
 ### 3. Create and use a machine
 
-These commands target a configured standalone node. Set `AGENT_RUNTIME_API_KEY`
+These commands target a configured standalone node. Set `RUNSTEAD_API_KEY`
 to the original tenant token whose digest you configured on the supervisor.
 The CLI requires a token of at least 32 characters.
 
 ```sh
-export AGENT_RUNTIME_API_KEY='replace-with-your-configured-tenant-token'
-export AGENT_RUNTIME_URL='unix:///run/agent-runtime/host.sock'
+export RUNSTEAD_API_KEY='replace-with-your-configured-tenant-token'
+export RUNSTEAD_URL='unix:///run/agent-runtime/host.sock'
 
 # Create a persistent machine: template, vCPUs, memory in MiB, disk in GiB.
-./bin/agent-runtime machines create default 1 512 2
-./bin/agent-runtime machines list
+./bin/runstead machines create default 1 512 2
+./bin/runstead machines list
 ```
 
 Use the returned machine ID in place of `MACHINE_ID` below. The `default`
 template uses the node's configured guest image.
 
 ```sh
-./bin/agent-runtime exec MACHINE_ID 'uname -m'
-./bin/agent-runtime files upload MACHINE_ID README.md README.md
-./bin/agent-runtime files download MACHINE_ID README.md ./guest-readme.md
+./bin/runstead exec MACHINE_ID 'uname -m'
+./bin/runstead files upload MACHINE_ID README.md README.md
+./bin/runstead files download MACHINE_ID README.md ./guest-readme.md
 
 # Checkpoints require a stopped machine.
-./bin/agent-runtime machines stop MACHINE_ID
-./bin/agent-runtime checkpoints create MACHINE_ID
-./bin/agent-runtime machines start MACHINE_ID
+./bin/runstead machines stop MACHINE_ID
+./bin/runstead checkpoints create MACHINE_ID
+./bin/runstead machines start MACHINE_ID
 
 # Delete the example machine when finished; this removes its active disk.
-./bin/agent-runtime machines delete MACHINE_ID
+./bin/runstead machines delete MACHINE_ID
 ```
 
 Execution streams output and returns the guest command's exit status. File
@@ -155,7 +157,7 @@ check their operation results as described in the
 
 ## SDKs
 
-### Python
+### Python (`runstead`)
 
 The Python client requires Python 3.10 or later. Install it from this checkout
 in a virtual environment:
@@ -170,7 +172,7 @@ With the same tenant token exported, this example uses the standalone node's
 default Unix socket:
 
 ```python
-from agent_runtime import Client
+from runstead import Client
 
 client = Client()
 machine = client.machines.create(
@@ -191,7 +193,7 @@ Pass `base_url` explicitly to `Client` when using a different Unix socket or an
 HTTPS API. See the [Python SDK](sdk/python) and
 [checkpoint workflow example](examples/python_workflow.py) for more operations.
 
-### TypeScript
+### TypeScript (`@runstead/client`)
 
 Build the included client from the repository root:
 
@@ -248,6 +250,21 @@ not qualified. Earlier failed runs remain in the repository as historical
 evidence. See [project status](docs/PROJECT_STATUS.md),
 [test evidence](docs/TEST_EVIDENCE.md), and
 [release readiness](docs/RELEASE_READINESS.md) for scope and outstanding gates.
+
+## Compatibility and naming
+
+Runstead was previously named Agent Computer Runtime. New builds use the
+`runstead` CLI, the `runstead` Python package, the `@runstead/client` TypeScript
+package, and the Go module `github.com/MosetiReagan/runstead`.
+
+Existing `agent-runtime` CLI calls, `agent_runtime` Python imports, and
+`AGENT_RUNTIME_*` credential/endpoint/signing settings remain supported. The
+corresponding `RUNSTEAD_*` settings take precedence. Existing systemd unit
+names, service accounts, configuration and data paths, metrics, and signed-data
+identifiers retain their original names for compatibility. Historical reports
+refer to the exact pre-rename artifacts they tested; new builds require their
+own artifact verification and deployment acceptance.
+[Naming and migration details](docs/RENAMING.md)
 
 ## Documentation
 

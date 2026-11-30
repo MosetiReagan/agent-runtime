@@ -48,7 +48,7 @@ def classify_result(result, expected=(0,)):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", required=True, help="new private evidence directory; must not exist")
-    parser.add_argument("--binary", default=str(REPO / "bin/agent-runtime"))
+    parser.add_argument("--binary", default=str(REPO / "bin/runstead"))
     parser.add_argument("--storage-path", default=str(REPO))
     parser.add_argument("--manifest")
     args = parser.parse_args()

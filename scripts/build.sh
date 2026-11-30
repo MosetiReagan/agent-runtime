@@ -8,11 +8,13 @@ mkdir -p bin
 export CGO_ENABLED=0 GOOS=linux GOARCH=amd64
 for name in cli runtime host-agent guest-agent control-plane; do
   output=$name
-  [[ "$name" != cli ]] || output=agent-runtime
+  [[ "$name" != cli ]] || output=runstead
   go build -trimpath -buildvcs=false \
-    -ldflags="-s -w -X example.org/agent-runtime/pkg/api.Version=$version" \
+    -ldflags="-s -w -X github.com/MosetiReagan/runstead/pkg/api.Version=$version" \
     -o "bin/$output" "./cmd/$name"
 done
+# Keep the former CLI name usable by existing operator scripts.
+cp -- bin/runstead bin/agent-runtime
 go_root=$(go env GOROOT)
 {
   printf 'Go toolchain %s\n' "$(go env GOVERSION)"

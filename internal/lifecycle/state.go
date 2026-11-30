@@ -1,8 +1,8 @@
 package lifecycle
 
 import (
-	"example.org/agent-runtime/pkg/api"
 	"fmt"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 var transitions = map[api.State][]api.State{

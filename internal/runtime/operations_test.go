@@ -6,9 +6,9 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type countedBackend struct {

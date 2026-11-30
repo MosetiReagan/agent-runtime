@@ -1,5 +1,9 @@
 # Release readiness
 
+The project is now named **Runstead**. The host qualification reports below
+retain their original artifact names and checksums; the rename does not extend
+their measured scope to new binaries. [Naming and migration](RENAMING.md)
+
 **Release remains blocked pending independent review and production release
 ownership.** The runtime passed dedicated single-node and two-node KVM
 qualification, including authenticated guest operation, routed network

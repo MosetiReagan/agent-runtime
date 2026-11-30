@@ -10,7 +10,7 @@ import (
 	"io"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 type Image struct {

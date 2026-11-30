@@ -16,11 +16,11 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/controlplane"
-	"example.org/agent-runtime/internal/machine"
-	rt "example.org/agent-runtime/internal/runtime"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/controlplane"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	rt "github.com/MosetiReagan/runstead/internal/runtime"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type HostedConfig struct {

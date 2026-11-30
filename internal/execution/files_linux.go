@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"unsafe"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 const (

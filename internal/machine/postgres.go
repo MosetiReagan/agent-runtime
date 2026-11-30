@@ -11,9 +11,9 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type Query func(context.Context, string, map[string]string) (json.RawMessage, error)

@@ -19,14 +19,14 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/internal/execution"
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/observability"
-	rt "example.org/agent-runtime/internal/runtime"
-	"example.org/agent-runtime/internal/server"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/execution"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	rt "github.com/MosetiReagan/runstead/internal/runtime"
+	"github.com/MosetiReagan/runstead/internal/server"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 const fixtureKey = "fixture-only-tenant-key-one-0000000"
@@ -192,7 +192,7 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cli := filepath.Join(dir, "agent-runtime")
+	cli := filepath.Join(dir, "runstead")
 	build := exec.CommandContext(ctx, "go", "build", "-o", cli, "./cmd/cli")
 	build.Dir = repo
 	if result, err := build.CombinedOutput(); err != nil {
@@ -201,7 +201,7 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 	workflow := exec.CommandContext(ctx, "python3", "-B", "tests/integration/workflow.py", cli)
 	workflow.Dir = repo
 	workflow.Env = append(os.Environ(), "PYTHONPATH="+filepath.Join(repo, "sdk/python"),
-		"AGENT_RUNTIME_URL=unix://"+socket, "AGENT_RUNTIME_API_KEY="+fixtureKey, "AGENT_RUNTIME_TEST_OTHER_KEY="+otherKey)
+		"RUNSTEAD_URL=unix://"+socket, "RUNSTEAD_API_KEY="+fixtureKey, "RUNSTEAD_TEST_OTHER_KEY="+otherKey)
 	if result, err := workflow.CombinedOutput(); err != nil {
 		t.Fatalf("SDK/CLI workflow: %v\n%s", err, result)
 	} else {

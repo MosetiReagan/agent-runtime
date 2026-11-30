@@ -12,8 +12,8 @@ import (
 	"strings"
 	"testing"
 
-	"example.org/agent-runtime/internal/qualification"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/qualification"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func neverCollect(string) qualification.Report { panic("unexpected probe") }
@@ -35,6 +35,8 @@ func TestRemoteDownloadRejectsOversizedFileAndRemovesPartialOutput(t *testing.T)
 		_, _ = fmt.Fprint(w, strings.Repeat("x", (8<<20)+1))
 	}))
 	defer server.Close()
+	t.Setenv("RUNSTEAD_URL", "")
+	t.Setenv("RUNSTEAD_API_KEY", "")
 	t.Setenv("AGENT_RUNTIME_URL", server.URL)
 	t.Setenv("AGENT_RUNTIME_API_KEY", strings.Repeat("k", 40))
 	destination := filepath.Join(t.TempDir(), "download.bin")
@@ -51,6 +53,44 @@ func TestHelp(t *testing.T) {
 	var out, err bytes.Buffer
 	if run([]string{"doctor", "--help"}, &out, &err, neverCollect) != 0 {
 		t.Fatal(err.String())
+	}
+}
+
+func TestRunsteadEnvironmentAndLegacyFallback(t *testing.T) {
+	for _, name := range []string{"runstead", "legacy", "runstead-precedence"} {
+		t.Run(name, func(t *testing.T) {
+			for _, variable := range []string{"RUNSTEAD_URL", "RUNSTEAD_API_KEY", "AGENT_RUNTIME_URL", "AGENT_RUNTIME_API_KEY"} {
+				t.Setenv(variable, "")
+			}
+			key := strings.Repeat("r", 40)
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.URL.Path != "/v1/machines" || r.Header.Get("Authorization") != "Bearer "+key {
+					t.Errorf("unexpected request path or tenant credential")
+					http.Error(w, "unexpected request", http.StatusUnauthorized)
+					return
+				}
+				_, _ = fmt.Fprint(w, `{"machines":[]}`)
+			}))
+			defer server.Close()
+			if name == "legacy" {
+				t.Setenv("AGENT_RUNTIME_URL", server.URL)
+				t.Setenv("AGENT_RUNTIME_API_KEY", key)
+			} else {
+				t.Setenv("RUNSTEAD_URL", server.URL)
+				t.Setenv("RUNSTEAD_API_KEY", key)
+				if name == "runstead-precedence" {
+					t.Setenv("AGENT_RUNTIME_URL", "http://127.0.0.1:1")
+					t.Setenv("AGENT_RUNTIME_API_KEY", strings.Repeat("l", 40))
+				}
+			}
+			var out, errOut bytes.Buffer
+			if code := run([]string{"machines", "list"}, &out, &errOut, neverCollect); code != 0 {
+				t.Fatalf("code=%d stderr=%s", code, errOut.String())
+			}
+			if !strings.Contains(out.String(), `"machines":[]`) {
+				t.Fatalf("unexpected response: %s", out.String())
+			}
+		})
 	}
 }
 func TestVersion(t *testing.T) {

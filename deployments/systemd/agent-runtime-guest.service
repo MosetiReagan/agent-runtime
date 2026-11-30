@@ -1,5 +1,5 @@
 [Unit]
-Description=Agent runtime guest RPC service (inside microVM only)
+Description=Runstead guest RPC service (inside microVM only)
 After=local-fs.target
 
 [Service]

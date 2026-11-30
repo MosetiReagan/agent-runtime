@@ -128,10 +128,10 @@ idempotency key, a newline and the exact JSON body. Deduplicate by the
 
 Set `images.directory` and `images.publisher_key` on the control plane. Name
 each protected raw ext4 blob by its SHA-256 followed by `.ext4`. Sign the image
-descriptor with `agent-runtime artifacts image-sign` and submit it to
+descriptor with `runstead artifacts image-sign` and submit it to
 `POST /admin/images`. An optional organization ID limits visibility to that
 tenant. Tenant clients can inspect and fetch approved images through
-`/v1/images` and `agent-runtime artifacts image-fetch`.
+`/v1/images` and `runstead artifacts image-fetch`.
 
 On an enrolled node, set `hosted.images.cache` and
 `hosted.images.publisher_key`. When a job selects a name outside its built-in

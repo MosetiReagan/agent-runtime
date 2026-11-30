@@ -17,7 +17,7 @@ import uuid
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
-from agent_runtime import Client, RuntimeErrorResponse
+from runstead import Client, RuntimeErrorResponse
 
 
 class Evidence:
@@ -225,12 +225,12 @@ def main():
             args.network = fixture
         except (AttributeError, TypeError, ValueError, OSError, RuntimeError) as error:
             parser.error(str(error))
-    key = os.getenv("AGENT_RUNTIME_API_KEY")
+    key = os.getenv("RUNSTEAD_API_KEY") or os.getenv("AGENT_RUNTIME_API_KEY")
     if not key:
-        parser.error("set AGENT_RUNTIME_API_KEY")
+        parser.error("set RUNSTEAD_API_KEY")
     url = "unix://" + args.socket
     client = Client(key, url)
-    other_key = os.getenv("AGENT_RUNTIME_TEST_OTHER_KEY")
+    other_key = os.getenv("RUNSTEAD_TEST_OTHER_KEY") or os.getenv("AGENT_RUNTIME_TEST_OTHER_KEY")
     other = Client(other_key, url) if other_key else None
     evidence = Evidence()
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:

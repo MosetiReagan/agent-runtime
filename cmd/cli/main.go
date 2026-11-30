@@ -7,8 +7,8 @@ import (
 	"io"
 	"os"
 
-	"example.org/agent-runtime/internal/qualification"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/qualification"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
@@ -28,7 +28,7 @@ func run(args []string, out, errOut io.Writer, collect func(string) qualificatio
 		return 0
 	}
 	if len(args) == 0 || args[0] != "doctor" {
-		fmt.Fprintln(errOut, "usage: agent-runtime doctor [--json] [--storage-path PATH] | artifacts verify --manifest PATH [--json] | version")
+		fmt.Fprintln(errOut, "usage: runstead doctor [--json] [--storage-path PATH] | artifacts verify --manifest PATH [--json] | version")
 		return 2
 	}
 	flags := flag.NewFlagSet("doctor", flag.ContinueOnError)

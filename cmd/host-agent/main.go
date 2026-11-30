@@ -1,7 +1,7 @@
 package main
 
 import (
-	"example.org/agent-runtime/internal/node"
+	"github.com/MosetiReagan/runstead/internal/node"
 	"os"
 )
 

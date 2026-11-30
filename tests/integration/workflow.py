@@ -7,7 +7,7 @@ import tempfile
 import subprocess
 import sys
 
-from agent_runtime import Client, RuntimeErrorResponse
+from runstead import Client, RuntimeErrorResponse
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from scripts.qualify_runtime import cleanup_failed_create
@@ -29,9 +29,9 @@ def expect_http(status, operation):
 
 
 def main():
-    endpoint = os.environ["AGENT_RUNTIME_URL"]
+    endpoint = os.environ["RUNSTEAD_URL"]
     client = Client(base_url=endpoint, timeout=10)
-    second_tenant = Client(os.environ["AGENT_RUNTIME_TEST_OTHER_KEY"], endpoint, timeout=10)
+    second_tenant = Client(os.environ["RUNSTEAD_TEST_OTHER_KEY"], endpoint, timeout=10)
     resources = {"cpu": 1, "memory_mb": 256, "disk_gb": 1}
     machine = client.machines.create("default", resources, idempotency_key="fixture-create")
     assert client.machines.create("default", resources, idempotency_key="fixture-create").id == machine.id

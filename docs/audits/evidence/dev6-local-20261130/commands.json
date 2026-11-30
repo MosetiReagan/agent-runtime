@@ -1,0 +1,62 @@
+[
+  {
+    "name": "lifecycle",
+    "exit_code": 0,
+    "seconds": 82.682,
+    "log": "lifecycle.log"
+  },
+  {
+    "name": "resources",
+    "exit_code": 1,
+    "seconds": 9.696,
+    "log": "resources.log"
+  },
+  {
+    "name": "resources-kernel-identity",
+    "exit_code": 0,
+    "expected_exit": 0,
+    "seconds": 9.745,
+    "log": "resources-kernel-identity.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  },
+  {
+    "name": "recovery-kernel-identity",
+    "exit_code": 0,
+    "expected_exit": 0,
+    "seconds": 13.512,
+    "log": "recovery-kernel-identity.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  },
+  {
+    "name": "assembly",
+    "exit_code": 0,
+    "expected_exit": 0,
+    "seconds": 1.469,
+    "log": "assembly.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  },
+  {
+    "name": "gate",
+    "exit_code": 0,
+    "expected_exit": 0,
+    "seconds": 0.065,
+    "log": "gate.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  },
+  {
+    "name": "mismatched-current-source-gate",
+    "exit_code": 1,
+    "expected_exit": 1,
+    "seconds": 0.064,
+    "log": "mismatched-current-source-gate.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  },
+  {
+    "name": "benchmark",
+    "exit_code": 0,
+    "expected_exit": 0,
+    "seconds": 72.487,
+    "log": "benchmark.log",
+    "harness_commit": "49716c570c44fb1c5cf973cb8bee81e547fceed6"
+  }
+]

@@ -62,3 +62,10 @@ concurrency, sample count, errors, percentile method and cleanup outcomes with
 any performance claim. Require [independent reproduction](../docs/INDEPENDENT_ACCEPTANCE.md)
 before closing the performance/adoption gate. No new guest benchmark result is
 claimed merely because these tools were added.
+
+
+The new tool's [two-guest smoke run](../docs/audits/evidence/dev6-local-20261130/runtime-benchmark.json)
+passed against the exact `6c459ee` runtime, with a warmed host/image cache and
+1 MiB logical file payloads. Two samples do not establish stable percentiles,
+maximum density, or competitive performance. The raw report is a tool/workflow
+validation input for later representative, independently reproduced runs.

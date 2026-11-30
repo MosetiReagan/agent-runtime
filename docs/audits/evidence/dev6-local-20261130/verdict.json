@@ -1,0 +1,17 @@
+{
+  "schema_version": 1,
+  "status": "QUALIFIED",
+  "profile": "local",
+  "required_checks": [
+    "lifecycle",
+    "jailer_enforcement",
+    "cgroup_resources",
+    "process_recovery",
+    "cleanup"
+  ],
+  "errors": [],
+  "input_sha256": {
+    "evidence": "959d46852a05cc48a2406e1039dd653a5338d20475cccaa61c7c9b1d7244da34",
+    "manifest": "7ffa7e0ab2cdb8239a9651b9b31227691437bda9d9867b2aa85d60b350132338"
+  }
+}

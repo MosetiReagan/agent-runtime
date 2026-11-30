@@ -21,7 +21,11 @@ private signing keys outside CI workers. The verifier uses temporary test keys
 and labels its scope as software verification. Every archive includes source
 revision metadata, an SPDX inventory and notices for Go and the pinned Go modules.
 
-Workflow actions use full reviewed commit IDs with version comments. Go modules
+The prepared [workflow patch](audits/CI_WORKFLOW_PINS.patch) uses full reviewed
+commit IDs with version comments. Publishing that change is blocked by the
+available OAuth token's missing `workflow` scope; the public core workflow still
+uses its previous action references. This remains an explicit supply-chain gate.
+Go modules
 use exact versions with committed `go.sum`; npm uses `package-lock.json`. The
 supporting PostgreSQL Compose image pins both release and registry index digest.
 The container itself needs deployment qualification; a matching PostgreSQL version

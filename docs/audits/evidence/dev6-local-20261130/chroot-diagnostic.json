@@ -1,0 +1,14 @@
+{
+  "machine_id": "b8e075745717937cc504aef5cb33344b",
+  "kernel_root_link": "/",
+  "expected_root": "/var/lib/runstead-dev6-qualification/jails/firecracker/b8e075745717937cc504aef5cb33344b/root",
+  "kernel_root_device_inode": [
+    66305,
+    865979
+  ],
+  "expected_device_inode": [
+    66305,
+    865979
+  ],
+  "samefile": true
+}

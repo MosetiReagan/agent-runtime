@@ -49,3 +49,11 @@ contracts. See [implementation record](audits/ENGINEERING_IMPLEMENTATION.md),
 Private vulnerability reporting is configured; independent security and licensing
 review, production signing ownership and real-profile performance reproduction
 remain external acceptance gates.
+
+
+A fresh local-profile run qualified the exact dev.6 host-agent artifact built from
+`6c459ee` with its recorded signed guest inputs. The corrected resource probe and
+all raw results, including failures and a two-guest benchmark smoke run, are
+[retained separately](audits/evidence/dev6-local-20261130/README.md). This adds no
+routed/hosted/hardening qualification to new builds. The strict gate deliberately
+rejects assigning these results to another source/artifact identity.

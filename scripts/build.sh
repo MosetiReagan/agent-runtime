@@ -31,8 +31,8 @@ go_root=$(go env GOROOT)
       printf '\n%s\n\n' "${file#"$go_root/"}"
       cat -- "$file"
     done
-  go list -m -f '{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}' all |
-    LC_ALL=C sort |
+  go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}} {{.Dir}}{{end}}{{end}}' ./cmd/... |
+    LC_ALL=C sort -u |
     while read -r module module_version module_directory; do
       [[ -n "$module" ]] || continue
       [[ -d "$module_directory" ]] || { echo "missing dependency sources for notices: $module" >&2; exit 1; }

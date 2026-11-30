@@ -27,7 +27,7 @@ SQL
 shopt -s nullglob
 migrations=("$directory"/*.sql)
 (( ${#migrations[@]} > 0 )) || { echo 'no migration files found' >&2; exit 1; }
-mapfile -d '' migrations < <(printf '%s\0' "${migrations[@]}" | sort -z -t_ -k1,1V)
+mapfile -d '' migrations < <(printf '%s\0' "${migrations[@]}" | sort -z -V)
 previous=0
 for path in "${migrations[@]}"; do
   file=${path##*/}

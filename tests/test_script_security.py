@@ -42,7 +42,8 @@ class ScriptSecurityTests(unittest.TestCase):
 
     def test_migrations_sort_numerically_and_reject_empty_directory(self):
         with tempfile.TemporaryDirectory() as tmp:
-            path = Path(tmp)
+            path = Path(tmp) / "migrations_with_underscores"
+            path.mkdir()
             command = ["bash", str(ROOT / "scripts/migrate.sh"), "plan", "fixture", str(path)]
             empty = subprocess.run(command, capture_output=True, text=True)
             self.assertNotEqual(empty.returncode, 0)

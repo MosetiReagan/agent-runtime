@@ -41,3 +41,18 @@ back on November 30, 2026. No independent review or adoption is implied.
 The restricted guest unit and proposed host capability/device bounds are
 explicitly unqualified candidates. They are not installed as live defaults.
 Promote them only after the documented real lifecycle/network/resize measurements.
+
+
+## Publication constraint
+
+GitHub rejected publication of the active workflow SHA pins because the available
+OAuth token lacks `workflow` scope. The complete change remains on the local
+`hardening/dev6-roadmap` branch; the publishable core branch carries an exact
+workflow patch for a maintainer with that scope. This permission limit is not a
+passing supply-chain gate. The other implementation changes can be reviewed and
+reconciled into the default branch without granting additional credentials.
+
+The first clean packaging attempt also found notices referring to test-only Go
+modules. The inventory was corrected to modules actually linked into shipped
+commands; the corrected candidate must pass fresh archive/reproducibility and
+Debian/RPM verification before those results are closed.

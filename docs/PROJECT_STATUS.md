@@ -1,5 +1,10 @@
 # Project status
 
+The project is now named **Runstead**. The qualification results below describe
+the exact pre-rename artifacts. New builds use Runstead's public names with
+legacy compatibility; see [naming details](RENAMING.md) and the November 30
+software checks in [test evidence](TEST_EVIDENCE.md).
+
 The dev.5.2 runtime passed dedicated-host single-node and two-node KVM tests
 with the signed dev.4 guest. Tested behavior includes authenticated guest boot,
 execution, file transfer, live filesystem growth, persistent restart, routed

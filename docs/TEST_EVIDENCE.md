@@ -160,3 +160,31 @@ and tests OTLP collector partial-success responses and route redaction. The
 combined verification log and JSON report are in
 `.artifacts/verification/all-r2lfw8d_`. Software verification does not replace
 independent production security, licensing, or release-owner approval.
+
+## Runstead rename verification — 2026-11-30
+
+Source commit `ac5e803` renames the project to Runstead and introduces the new
+CLI, SDK, module, archive, and package names. Existing service/data paths,
+signature and credential domain strings, database migrations, image input
+locks, and historical qualification evidence retain their original identities.
+Go commands used the complete Go 1.27.4 toolchain in `/usr/local/go/bin`.
+
+| Executed check | Observed result |
+| --- | --- |
+| `make test vet` | PASSED. Go race tests, all 14 Python tests, and Go vet. Includes Python legacy-import identity and credential fallback/precedence checks. |
+| `go test -race -count=1 ./cmd/cli` | PASSED. Exercises requests with Runstead variables, legacy variables, and Runstead precedence when both are set. |
+| `go test -race -count=1 -tags integration ./tests/integration -run '^TestSimulatedDeveloperWorkflow$' -v` | PASSED. Canonical Runstead imports and environment variables exercised lifecycle, streaming execution, binary file transfer, checkpoints, cleanup, and tenant isolation against the simulated backend. |
+| `make build`, CLI version/help, and `cmp bin/runstead bin/agent-runtime` | PASSED. All binaries built; both CLI names have identical bytes and the help documents new variables and legacy aliases. |
+| `python3 scripts/verify_source.py python-sdk` | PASSED. Built and installed the `runstead` wheel into a temporary target; both import names resolve to the same installed module and client class. |
+| TypeScript `npm ci --ignore-scripts --no-audit` and `npm run build` | PASSED in a temporary source copy. Package and lockfile agree on `@runstead/client`; compiled entry point was present. |
+| Source formatting, documentation contracts, and `git diff --check` | PASSED. Checked 59 Markdown files and 232 OpenAPI references, plus shell/Python syntax. |
+| `python3 scripts/verify_release.py archive` | PASSED. Temporary-key signature verification, checksums, archive provenance, six binary SBOM entries, both Python import packages, Go notices, and independent reproduction under checkout umasks `022` and `077`. |
+| `python3 scripts/verify_release.py deb` | PASSED. Built the `runstead` Debian package and verified both CLI names and retained service/migration paths. |
+| `python3 scripts/verify_release.py rpm` | PASSED. Built the `runstead` RPM and verified both CLI names and retained service/migration paths. |
+
+Release-check command logs are local under `.artifacts/runstead-rename/`.
+Archive and package checks use temporary checkouts and test signing keys; they
+do not publish a production release or install services. No new KVM host run,
+production activation, or independent security review was performed for this
+rename. The earlier dedicated-host reports remain the hardware evidence for
+their exact pre-rename binaries. [Naming and migration](RENAMING.md)

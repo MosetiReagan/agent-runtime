@@ -146,9 +146,17 @@ and cleanup status. The full report is
 [fenced hosted recovery](audits/FENCED_RECOVERY_2026-11-29.md); its sanitized
 measurements are in [evidence](audits/evidence/fenced-recovery-20261129/).
 
-The current source adds CLI streaming and binary file transfer to the simulated
-developer workflow, checks rejection/cleanup for oversized CLI downloads, and
-tests OTLP collector partial-success responses and route redaction. Targeted
-race-enabled Go tests and the simulated workflow passed. The fresh combined
-software verification results are reported after the final commit; a successful
-software run does not constitute independent production release approval.
+At source commit 3aaf47d, `make verify` passed all 16 software checks: format,
+Go vet/build/race tests, Python tests and wheel install, TypeScript build,
+simulated SDK/CLI workflow, PostgreSQL migrations/hosted tests, guest image
+tooling, Go and npm security scans, archive/Debian/RPM release checks, and docs
+contracts. The four infrastructure checks were correctly classified
+`BLOCKED_INFRASTRUCTURE` because the workspace user cannot access /dev/kvm.
+Separate dedicated-host results are recorded above and in the final KVM reports.
+
+The source adds CLI streaming and binary file transfer to the simulated
+developer workflow, checks rejection and cleanup for oversized CLI downloads,
+and tests OTLP collector partial-success responses and route redaction. The
+combined verification log and JSON report are in
+`.artifacts/verification/all-r2lfw8d_`. Software verification does not replace
+independent production security, licensing, or release-owner approval.

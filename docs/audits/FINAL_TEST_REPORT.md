@@ -12,6 +12,12 @@ The current source also extends the simulated developer workflow to verify CLI
 streaming and binary file upload/download. The OTLP exporter now reports partial
 collector rejections, with response and route-redaction tests.
 
+At source revision `3aaf47d`, `make verify` passed all 16 software checks.
+Four infrastructure gates reported `BLOCKED_INFRASTRUCTURE` because the
+workspace user cannot access /dev/kvm; qualified-host results are reported in
+the linked KVM runs. The structured report and logs are retained in
+`.artifacts/verification/all-r2lfw8d_`.
+
 The combined verification run on 2026-11-27 used Go 1.27.4, Python 3.12,
 Node.js 24, PostgreSQL 16.15, and RPM 4.18.2. It ran from clean revision
 `926381bc1370c58c4e146ff7c71833f9a4f3451a`. The result was **16 passed,

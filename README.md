@@ -256,6 +256,11 @@ evidence. See [project status](docs/PROJECT_STATUS.md),
 [test evidence](docs/TEST_EVIDENCE.md), and
 [release readiness](docs/RELEASE_READINESS.md) for scope and outstanding gates.
 
+The dev.6 local profile also passed for the exact host-agent artifact built from
+`1d00750`; this used a network-disabled profile and same-host test replica. See
+[its evidence record](docs/audits/evidence/dev6-local-20261130-1d00750/README.md).
+It does not extend routed or hosted results to that artifact.
+
 ## Compatibility and naming
 
 Runstead was previously named Agent Computer Runtime. New builds use the

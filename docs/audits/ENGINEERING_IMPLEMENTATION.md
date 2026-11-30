@@ -86,3 +86,14 @@ CI change applies the prepared workflow SHA pins after the required authorizatio
 Independent security/licensing review,
 independent install/recovery adoption, representative performance reproduction
 and promotion of hardening candidates remain external acceptance gates.
+
+## Current-source local-profile rerun
+
+On November 30, 2026, the dedicated local KVM workspace ran the same local
+profile against a newly built host-agent artifact from source commit `1d00750`.
+All lifecycle, resource, recovery, strict-evidence, and two-guest benchmark-smoke
+checks passed. The source and runtime digest, signed guest inputs, cleanup state,
+and raw JSON measurements are recorded in
+[the current-source evidence](evidence/dev6-local-20261130-1d00750/README.md).
+The profile had networking disabled and used a same-host replica. Routed and
+hosted profile qualification was not part of this run.

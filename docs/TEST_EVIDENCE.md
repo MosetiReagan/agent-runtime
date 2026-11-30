@@ -188,3 +188,15 @@ do not publish a production release or install services. No new KVM host run,
 production activation, or independent security review was performed for this
 rename. The earlier dedicated-host reports remain the hardware evidence for
 their exact pre-rename binaries. [Naming and migration](RENAMING.md)
+
+## Current-source local KVM profile — 2026-11-30
+
+The exact dev.6 host-agent artifact built from `1d00750` passed a fresh local
+profile on the provisioned KVM host. Two concurrent guests passed all 41
+lifecycle measurements; resource enforcement, process recovery, exact-artifact
+qualification, and the two-guest benchmark smoke run passed. The negative
+source-mismatch check failed closed as expected. Both test machines were
+destroyed and no jail, receipt, or transient supervisor remained. The profile
+was network-disabled and used a same-host replica; it does not qualify routed,
+hosted, cross-zone, or hardened profiles. Raw, hashed evidence is in
+[the current-source local-profile record](audits/evidence/dev6-local-20261130-1d00750/README.md).

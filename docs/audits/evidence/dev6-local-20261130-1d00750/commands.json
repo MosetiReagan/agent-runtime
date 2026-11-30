@@ -1,0 +1,38 @@
+[
+  {
+    "name": "lifecycle",
+    "exit_code": 0,
+    "seconds": 89.812,
+    "log": "lifecycle.log"
+  },
+  {
+    "name": "resources",
+    "exit_code": 0,
+    "seconds": 12.452,
+    "log": "resources.log"
+  },
+  {
+    "name": "recovery",
+    "exit_code": 0,
+    "seconds": 13.705,
+    "log": "recovery.log"
+  },
+  {
+    "name": "assembly",
+    "exit_code": 0,
+    "seconds": 1.418,
+    "log": "assembly.log"
+  },
+  {
+    "name": "gate",
+    "exit_code": 0,
+    "seconds": 0.065,
+    "log": "gate.log"
+  },
+  {
+    "name": "benchmark",
+    "exit_code": 0,
+    "seconds": 69.214,
+    "log": "benchmark.log"
+  }
+]

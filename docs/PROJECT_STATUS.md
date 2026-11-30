@@ -54,3 +54,12 @@ including the simulated developer workflow, PostgreSQL, both package formats,
 and scratch signed activation and rollback. Dedicated-host acceptance evidence
 is separate from the software verification results.
 [Final audit](audits/FINAL_IMPLEMENTATION_AUDIT.md) · [Final test report](audits/FINAL_TEST_REPORT.md)
+
+Fresh local-profile runs qualified exact dev.6 host-agent artifacts built from
+`6c459ee` and `1d00750`, each with its recorded signed guest inputs. The first
+run and corrected resource probe are [retained here](audits/evidence/dev6-local-20261130/README.md);
+the current-source lifecycle, resource, recovery, evaluator, and benchmark results
+are [retained here](audits/evidence/dev6-local-20261130-1d00750/README.md). Both
+are local-profile evidence only and add no routed, hosted, or hardened-profile
+qualification. The strict gate rejects assigning either result to another
+source/artifact identity.

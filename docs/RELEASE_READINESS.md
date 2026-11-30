@@ -1,7 +1,8 @@
 # Release readiness
 
-Current source increment: **0.1.0-dev.6**. Its new code and hardening candidates
-require fresh profile evidence before a release verdict. Software verification
+Current source increment: **0.1.0-dev.6**. The exact host-agent artifact built
+from `1d00750` passed the local profile. Routed, hosted, and hardened profiles,
+and any rebuilt artifact, require their own fresh evidence. Software verification
 cannot inherit the hardware results below.
 
 The project is now named **Runstead**. The host qualification reports below
@@ -51,9 +52,12 @@ review, production signing ownership and real-profile performance reproduction
 remain external acceptance gates.
 
 
-A fresh local-profile run qualified the exact dev.6 host-agent artifact built from
-`6c459ee` with its recorded signed guest inputs. The corrected resource probe and
-all raw results, including failures and a two-guest benchmark smoke run, are
-[retained separately](audits/evidence/dev6-local-20261130/README.md). This adds no
-routed/hosted/hardening qualification to new builds. The strict gate deliberately
-rejects assigning these results to another source/artifact identity.
+Fresh local-profile runs qualified exact dev.6 host-agent artifacts built from
+`6c459ee` and `1d00750` with their recorded signed guest inputs. The latest run
+passed the two-guest lifecycle, resource, recovery, strict-evidence, and benchmark
+smoke checks. It used a network-disabled profile and same-host backup replica;
+it adds no routed, hosted, cross-zone, or hardened-profile qualification.
+[Earlier evidence](audits/evidence/dev6-local-20261130/README.md) ·
+[Current-source evidence](audits/evidence/dev6-local-20261130-1d00750/README.md).
+The strict gate rejects assigning these results to another source/artifact
+identity.

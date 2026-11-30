@@ -2,8 +2,8 @@ package virtualization
 
 import (
 	"context"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Backend interface {

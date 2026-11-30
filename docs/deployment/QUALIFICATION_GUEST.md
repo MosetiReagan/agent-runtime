@@ -38,7 +38,7 @@ stage=$(mktemp -d)
 tar --zstd -xf "$name.tar.zst" -C "$stage"
 cd "$stage/$name"
 sha256sum --check --strict SHA256SUMS
-sudo dpkg -i '/var/tmp/agent-runtime_0.1.0~dev.4_amd64.deb'
+sudo dpkg -i '/var/tmp/runstead_0.1.0~dev.4_amd64.deb'
 sudo systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf
 
 dest=/var/lib/agent-runtime/qualification/noble-20261124-dev.4
@@ -48,20 +48,20 @@ sudo install -m 0755 firecracker jailer "$dest/"
 sudo install -m 0644 kernel artifacts.json artifacts.sig publisher.pem firecracker.lock.json "$dest/"
 sudo cp --sparse=always rootfs.ext4 "$dest/rootfs.ext4"
 sudo chmod 0644 "$dest/rootfs.ext4"
-sudo /usr/bin/agent-runtime artifacts verify \
+sudo /usr/bin/runstead artifacts verify \
   --manifest "$dest/artifacts.json" --signature "$dest/artifacts.sig" \
   --public-key "$dest/publisher.pem" --release-lock "$dest/firecracker.lock.json"
 
 umask 077
-export AGENT_RUNTIME_API_KEY=$(openssl rand -hex 32)
-digest=$(printf '%s' "$AGENT_RUNTIME_API_KEY" | sha256sum)
+export RUNSTEAD_API_KEY=$(openssl rand -hex 32)
+digest=$(printf '%s' "$RUNSTEAD_API_KEY" | sha256sum)
 jq --arg digest "${digest%% *}" '.api_keys[0].sha256 = $digest' \
   host.qualification.example.json > "$stage/host.json"
 sudo install -d -m 0755 /etc/agent-runtime
 sudo install -m 0600 "$stage/host.json" /etc/agent-runtime/host.json
 sudo install -m 0644 /usr/share/doc/agent-runtime/examples/api.example.json /etc/agent-runtime/api.json
 qualification_path="$dest:/usr/sbin:/usr/bin:/sbin:/bin"
-sudo /usr/bin/env "PATH=$qualification_path" /usr/bin/agent-runtime doctor \
+sudo /usr/bin/env "PATH=$qualification_path" /usr/bin/runstead doctor \
   --json --storage-path /var/lib/agent-runtime
 sudo systemctl daemon-reload
 sudo systemctl start agent-runtime-host.service agent-runtime-api.service
@@ -69,7 +69,7 @@ for attempt in $(seq 30); do
   if sudo test -S /run/agent-runtime/host.sock; then break; fi
   sleep 1
 done
-sudo --preserve-env=AGENT_RUNTIME_API_KEY /usr/bin/agent-runtime machines list
+sudo --preserve-env=RUNSTEAD_API_KEY /usr/bin/runstead machines list
 ```
 
 Keep the test API credential in the current shell for the infrastructure
@@ -86,7 +86,7 @@ Use the original release archive or rebuild it at that revision with Go 1.27.4.
 Vendor downloads are cached and rechecked against their pins and signatures.
 
 ```sh
-release=.artifacts/agent-runtime-0.1.0-dev.4-linux-amd64
+release=.artifacts/runstead-0.1.0-dev.4-linux-amd64
 fakeroot -- python3 scripts/build_qualification_guest.py \
   --runtime-archive "$release/${release##*/}.tar.gz" \
   --cache .artifacts/qualification-inputs-20261124 \

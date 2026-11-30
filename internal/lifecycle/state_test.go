@@ -3,7 +3,7 @@ package lifecycle
 import (
 	"testing"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func TestTerminalAndReadinessTransitions(t *testing.T) {

@@ -1,4 +1,4 @@
-name: Verify runtime software
+name: Verify Runstead software
 
 on:
   push:

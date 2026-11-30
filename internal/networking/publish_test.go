@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func TestPortPublicationRulesAreScoped(t *testing.T) {

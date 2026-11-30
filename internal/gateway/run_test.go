@@ -7,7 +7,7 @@ import (
 	"strings"
 	"testing"
 
-	"example.org/agent-runtime/internal/relay"
+	"github.com/MosetiReagan/runstead/internal/relay"
 )
 
 type gatewayTransport func(*http.Request) (*http.Response, error)

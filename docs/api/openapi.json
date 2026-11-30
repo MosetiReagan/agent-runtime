@@ -1,7 +1,7 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "Experimental Agent Runtime API",
+    "title": "Runstead API (development preview)",
     "version": "0.1.0-dev",
     "description": "Source contract, not deployment or security qualification."
   },

@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/internal/controlplane"
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/controlplane"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func TestHostedDatabase(t *testing.T) {

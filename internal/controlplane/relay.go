@@ -9,7 +9,7 @@ import (
 	"net/http/httputil"
 	"time"
 
-	"example.org/agent-runtime/internal/relay"
+	"github.com/MosetiReagan/runstead/internal/relay"
 )
 
 type relayTarget struct {

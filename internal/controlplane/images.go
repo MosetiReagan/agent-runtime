@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type ImageConfig struct {

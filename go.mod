@@ -1,3 +1,3 @@
-module example.org/agent-runtime
+module github.com/MosetiReagan/runstead
 
 go 1.22

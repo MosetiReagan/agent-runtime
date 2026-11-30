@@ -1,5 +1,5 @@
 [Unit]
-Description=Agent computer runtime API
+Description=Runstead API
 Requires=agent-runtime-host.service
 After=agent-runtime-host.service
 

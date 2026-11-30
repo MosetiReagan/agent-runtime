@@ -20,7 +20,7 @@ operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREME
    configure the API service from the gateway example. Start the supervisor and
    then the unprivileged API service. The CLI uses the API service's Unix socket.
    [Gateway configuration](../../configs/api.example.json)
-5. Set `AGENT_RUNTIME_API_KEY` to the original tenant token before calling
+5. Set `RUNSTEAD_API_KEY` to the original tenant token before calling
    the CLI. Optional routed networking and backups have separate configuration.
    [Networking](../architecture/NETWORK_IMPLEMENTATION.md) and [Backup and restore](BACKUP_RESTORE.md)
 
@@ -30,13 +30,13 @@ The supervisor checks that its caller is the gateway service UID and independent
 requires tenant authentication.
 
 ```sh
-agent-runtime machines create default 1 256 2
-agent-runtime machines list
-agent-runtime exec MACHINE_ID 'uname -m'
-agent-runtime machines stop MACHINE_ID
-agent-runtime checkpoints create MACHINE_ID
-agent-runtime machines start MACHINE_ID
-agent-runtime machines delete MACHINE_ID
+runstead machines create default 1 256 2
+runstead machines list
+runstead exec MACHINE_ID 'uname -m'
+runstead machines stop MACHINE_ID
+runstead checkpoints create MACHINE_ID
+runstead machines start MACHINE_ID
+runstead machines delete MACHINE_ID
 ```
 
 This walkthrough awaits execution on an independent qualified host. The standalone

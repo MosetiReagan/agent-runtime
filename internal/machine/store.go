@@ -4,8 +4,8 @@ package machine
 import (
 	"encoding/json"
 	"errors"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 	"os"
 	"path/filepath"
 	"sync"

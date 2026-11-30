@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
 )
 
 func (b *Backend) DiscardDisk(ctx context.Context, id string) error {

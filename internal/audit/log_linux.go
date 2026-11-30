@@ -11,7 +11,7 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/storage"
 )
 
 type Log struct {

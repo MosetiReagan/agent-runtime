@@ -20,13 +20,16 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 // The CLI defaults to the restricted local Unix socket. Remote credentials are
 // accepted only over TLS or explicit loopback for a local TLS-terminating proxy.
 func remoteClient() (*http.Client, string, error) {
-	endpoint := os.Getenv("AGENT_RUNTIME_URL")
+	endpoint := os.Getenv("RUNSTEAD_URL")
+	if endpoint == "" {
+		endpoint = os.Getenv("AGENT_RUNTIME_URL")
+	}
 	if endpoint == "" {
 		endpoint = "unix:///run/agent-runtime/host.sock"
 	}
@@ -54,9 +57,12 @@ func remoteRequest(method, path string, body any, key string) (*http.Response, e
 	if e != nil {
 		return nil, e
 	}
-	token := os.Getenv("AGENT_RUNTIME_API_KEY")
+	token := os.Getenv("RUNSTEAD_API_KEY")
+	if token == "" {
+		token = os.Getenv("AGENT_RUNTIME_API_KEY")
+	}
 	if len(token) < 32 {
-		return nil, errors.New("AGENT_RUNTIME_API_KEY must contain at least 32 characters")
+		return nil, errors.New("RUNSTEAD_API_KEY must contain at least 32 characters")
 	}
 	var reader io.Reader
 	if body != nil {
@@ -136,7 +142,7 @@ func printMachines(out io.Writer) error {
 	}
 }
 func remoteUsage(out io.Writer) {
-	fmt.Fprintln(out, `runtime commands:
+	fmt.Fprintln(out, `runstead commands:
   machines create TEMPLATE [CPU MEMORY_MB DISK_GB] [--port tcp:HOST:GUEST] [--idempotency-key KEY] [--discard-disk-on-stop]
   machines list | inspect ID | start ID | stop ID | restart ID | delete ID
   machines operations ID | resize-disk ID DISK_GB
@@ -149,7 +155,8 @@ func remoteUsage(out io.Writer) {
   checkpoints create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID CHECKPOINT_ID | delete MACHINE_ID CHECKPOINT_ID
   backups create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID BACKUP_ID [SOURCE_MACHINE_ID]
   nodes list
-Environment: AGENT_RUNTIME_API_KEY, AGENT_RUNTIME_URL (Unix socket by default).`)
+Environment: RUNSTEAD_API_KEY, RUNSTEAD_URL (Unix socket by default).
+Legacy AGENT_RUNTIME_API_KEY and AGENT_RUNTIME_URL are fallback aliases.`)
 }
 func runRemote(args []string, out, errOut io.Writer) int {
 	fail := func(e error) int { fmt.Fprintln(errOut, e); return 1 }

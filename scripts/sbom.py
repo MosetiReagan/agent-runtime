@@ -82,11 +82,11 @@ def main():
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
-        "name": f"agent-runtime-{args.version}",
+        "name": f"runstead-{args.version}",
         "documentNamespace": uuid.uuid5(uuid.NAMESPACE_OID, archive_digest).urn,
         "creationInfo": {
             "created": timestamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "creators": ["Tool: agent-runtime-sbom"],
+            "creators": ["Tool: runstead-sbom"],
         },
         "documentDescribes": [archive_id],
         "packages": components,

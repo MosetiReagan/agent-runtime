@@ -8,7 +8,7 @@ import (
 	"regexp"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 const slotCount = 16384

@@ -5,7 +5,7 @@ p=argparse.ArgumentParser(description=__doc__);p.add_argument('--url',required=T
 if not 1<=a.samples<=10000:p.error('samples must be 1..10000')
 u=urllib.parse.urlparse(a.url)
 if u.scheme!='https' and u.hostname not in ('127.0.0.1','localhost','::1'):p.error('HTTPS required for remote API')
-key=os.environ.get('AGENT_RUNTIME_API_KEY','');samples=[];failures=[]
+key=os.environ.get('RUNSTEAD_API_KEY') or os.environ.get('AGENT_RUNTIME_API_KEY','');samples=[];failures=[]
 for i in range(a.samples):
  start=time.perf_counter()
  try:

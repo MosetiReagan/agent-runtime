@@ -3,8 +3,8 @@ package main
 import (
 	"os"
 
-	"example.org/agent-runtime/internal/gateway"
-	"example.org/agent-runtime/internal/node"
+	"github.com/MosetiReagan/runstead/internal/gateway"
+	"github.com/MosetiReagan/runstead/internal/node"
 )
 
 func main() {

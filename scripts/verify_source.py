@@ -99,7 +99,11 @@ def python_sdk():
         wheel, = scratch.glob("*.whl")
         target = scratch / "installed"
         subprocess.run([*pip, "install", "--no-deps", "--target", target, wheel], cwd=scratch, check=True, timeout=30)
-        subprocess.run([sys.executable, "-c", "from agent_runtime import Client; print(Client('fixture').base_url)"],
+        subprocess.run([sys.executable, "-c",
+                        "import runstead, agent_runtime; "
+                        "assert agent_runtime is runstead; "
+                        "assert agent_runtime.Client is runstead.Client; "
+                        "print(runstead.Client('fixture').base_url)"],
                        env=dict(os.environ, PYTHONPATH=str(target)), cwd=scratch, check=True, timeout=15)
     return 0
 

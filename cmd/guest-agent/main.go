@@ -3,9 +3,9 @@ package main
 import (
 	"context"
 	"errors"
-	"example.org/agent-runtime/internal/execution"
-	"example.org/agent-runtime/pkg/protocol"
 	"flag"
+	"github.com/MosetiReagan/runstead/internal/execution"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 	"log/slog"
 	"net/http"
 	"os"

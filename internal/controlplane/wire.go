@@ -3,7 +3,7 @@ package controlplane
 import (
 	"encoding/json"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type Job struct {

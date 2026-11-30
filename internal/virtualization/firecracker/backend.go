@@ -18,13 +18,13 @@ import (
 	"sync"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/networking"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/internal/syncutil"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/networking"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/syncutil"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Config struct {

@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+- Rename the project to Runstead, with a `runstead` CLI, `runstead` Python
+  distribution, `@runstead/client` TypeScript package, Runstead release archives
+  and OS packages, and the Go module `github.com/MosetiReagan/runstead`.
+- Preserve the former CLI and Python import names, legacy environment-variable
+  fallbacks, existing service/data paths, and signed-data formats. Historical
+  qualification evidence retains its original names and checksums.
+  [Naming and migration details](docs/RENAMING.md)
+
 ## 0.1.0-dev.4
 
 - Grow mounted ext4 through the kernel filesystem ioctl at startup and during

@@ -1,4 +1,4 @@
-# Security policy
+# Runstead security policy
 
 Unreleased experimental tools; no secure workload service or production-supported
 version exists. No vulnerability SLA/private reporting channel is configured yet.

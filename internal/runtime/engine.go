@@ -11,13 +11,13 @@ import (
 	"sync"
 	"time"
 
-	"example.org/agent-runtime/internal/lifecycle"
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/syncutil"
-	"example.org/agent-runtime/internal/virtualization"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/lifecycle"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/syncutil"
+	"github.com/MosetiReagan/runstead/internal/virtualization"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Engine struct {

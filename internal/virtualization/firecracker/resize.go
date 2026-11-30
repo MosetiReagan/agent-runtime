@@ -10,9 +10,9 @@ import (
 	"path/filepath"
 	"time"
 
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 func (b *Backend) ValidateDiskResize(m api.Machine) error {

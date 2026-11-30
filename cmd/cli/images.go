@@ -10,8 +10,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 func runImageSign(args []string, out, errOut io.Writer) int {

@@ -1,12 +1,32 @@
 from contextlib import contextmanager
 import io
+import os
 import unittest
 from unittest.mock import patch
 
-from agent_runtime import Client, RuntimeErrorResponse
+from runstead import Client, RuntimeErrorResponse
 
 
 class SDKTests(unittest.TestCase):
+    def test_legacy_import_shares_runstead_client(self):
+        import agent_runtime
+        import runstead
+
+        self.assertIs(agent_runtime, runstead)
+        self.assertIs(agent_runtime.Client, Client)
+        self.assertIs(agent_runtime.RuntimeErrorResponse, RuntimeErrorResponse)
+
+    def test_runstead_credentials_and_legacy_fallback(self):
+        cases = [
+            ({"RUNSTEAD_API_KEY": "new-token"}, "new-token"),
+            ({"AGENT_RUNTIME_API_KEY": "legacy-token"}, "legacy-token"),
+            ({"RUNSTEAD_API_KEY": "new-token", "AGENT_RUNTIME_API_KEY": "legacy-token"}, "new-token"),
+        ]
+        for environment, expected in cases:
+            with self.subTest(environment=environment), patch.dict(os.environ, environment, clear=True):
+                self.assertEqual(Client().api_key, expected)
+                self.assertEqual(Client("explicit-token").api_key, "explicit-token")
+
     def test_transient_get_retry_and_no_mutation_retry(self):
         client = Client("fixture", read_retries=1)
         calls = []
@@ -18,7 +38,7 @@ class SDKTests(unittest.TestCase):
                 raise RuntimeErrorResponse(503, '{"code":"BUSY","request_id":"fixture-id"}')
             yield io.BytesIO(b'{"machines":[]}')
 
-        with patch.object(client, "_response", response), patch("agent_runtime.time.sleep"):
+        with patch.object(client, "_response", response), patch("runstead.time.sleep"):
             self.assertEqual(client.request("GET", "/machines"), {"machines": []})
             with self.assertRaises(RuntimeErrorResponse) as error:
                 client.request("POST", "/machines", {})

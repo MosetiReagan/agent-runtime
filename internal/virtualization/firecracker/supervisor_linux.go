@@ -19,8 +19,8 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
 )
 
 const (

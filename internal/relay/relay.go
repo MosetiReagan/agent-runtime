@@ -17,8 +17,8 @@ import (
 	"sync"
 	"time"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 const Header = "X-Agent-Runtime-Capability"

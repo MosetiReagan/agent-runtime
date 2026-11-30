@@ -1,4 +1,4 @@
-from agent_runtime import Client
+from runstead import Client
 client = Client()
 machine = client.machines.create(template="python", resources={"cpu": 1, "memory_mb": 512, "disk_gb": 1}, persistence=True)
 try:

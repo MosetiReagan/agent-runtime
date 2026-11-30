@@ -14,8 +14,8 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 var errUnauthorized = errors.New("credentials not authorized")

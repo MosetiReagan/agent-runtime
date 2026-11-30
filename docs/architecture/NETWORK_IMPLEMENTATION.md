@@ -64,7 +64,7 @@ the requested port alongside its address lease until cleanup.
 ```
 
 After creating a matching policy, request a port with
-`agent-runtime machines create default --port tcp:20001:8080`.
+`runstead machines create default --port tcp:20001:8080`.
 The bandwidth fields configure Firecracker's receive and transmit rate
 limiters. Enable `policy.audit_drops` for rate-limited nftables logging
 of namespace forwarding denials. Kernel log visibility depends on the host

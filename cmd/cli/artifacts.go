@@ -9,8 +9,8 @@ import (
 	"os"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 func runArtifacts(args []string, out, errOut io.Writer) int {
@@ -24,7 +24,7 @@ func runArtifacts(args []string, out, errOut io.Writer) int {
 		return signArtifacts(args[1:], out, errOut)
 	}
 	if len(args) == 0 || args[0] != "verify" {
-		fmt.Fprintln(errOut, "usage: agent-runtime artifacts verify --manifest PATH [--json]")
+		fmt.Fprintln(errOut, "usage: runstead artifacts verify --manifest PATH [--json]")
 		return 2
 	}
 	flags := flag.NewFlagSet("artifacts verify", flag.ContinueOnError)

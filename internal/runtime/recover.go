@@ -7,9 +7,9 @@ import (
 	"errors"
 	"time"
 
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func (e *Engine) RecoverAssigned(ctx context.Context, tenant, id, job, backup string, request api.CreateRequest) (api.Machine, error) {

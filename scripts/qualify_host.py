@@ -118,6 +118,9 @@ def main():
     finally:
         machine.destroy()
         machine.wait_for_state("DESTROYED", timeout=120)
+    require(not expected_root.parent.exists(), "owned jail directory remained after destroy")
+    require(not (args.jail_root / ".host-state" / (machine.id + ".json")).exists(), "owned supervisor receipt remained after destroy")
+    require(not (Path("/sys/fs/cgroup") / receipt["cgroup_parent"] / machine.id).exists(), "owned cgroup remained after destroy")
     require(client.request("GET", "/version") == runtime_identity, "runtime changed during the host check")
     result = {"status": "PASSED", "machine_id": machine.id, "check": args.mode, "cgroups": checked,
               "seccomp": "filter", "chroot": str(expected_root), "firecracker_sha256": vmm_sha256,

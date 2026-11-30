@@ -1,0 +1,11 @@
+{
+  "agent-runtime_0.1.0~dev.3_amd64.deb": "ade0b7bf323698c88fc918a0934131d0a024a21cb4420f0eacb91f115dcbf3cd",
+  "agent-runtime-qualification-noble-20261124.tar.zst": "e2468621a02af2f49979628ff907b2e02097b8dd435f8a3dfbf6eab978edf3f8",
+  "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+  "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460",
+  "kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+  "rootfs.ext4": "b0a5eac2554a0b2d2e1cd7ec78a91bfb1b3f1f1fb2b1dd2500dff41e118bde41",
+  "artifacts.json": "8cf3e26025fa6969cd02cef85d407eec6dc5576271df4fae004587a4ba69732b",
+  "artifacts.sig": "c6d0c27028e3df3c5f5f8dcb9576c4702e32a1e2ab0fe4383e3aa6c099adfbb9",
+  "publisher.pem DER": "56796e330aae485f6139255ad1015fb05065d9f21fad564b6b7ccae9ad554af2"
+}

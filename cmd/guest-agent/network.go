@@ -10,7 +10,7 @@ import (
 	"os"
 	"os/exec"
 
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 func configureNetwork(ctx context.Context, cfg *protocol.GuestNetwork) error {

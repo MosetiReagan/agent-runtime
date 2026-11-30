@@ -6,11 +6,11 @@
   copyright inventory, and reproduced disk bytes. Production redistribution
   still requires independent license and corresponding-source review and a
   trusted production publisher signature. [Qualification guest](../deployment/QUALIFICATION_GUEST.md)
-- Additional software coverage remains for node-side signed image cache
-  population, very high concurrency and interrupted storage recovery, the
-  complete remote CLI streaming workflow, and delivery to an independent OTLP
-  collector. The corresponding source paths are accounted for by the
-  implemented-unverified entries. [Feature matrix](FINAL_FEATURE_COMPLETENESS_MATRIX.md)
+- Further acceptance still covers high concurrency and interrupted storage
+  recovery, delivery to an independent OTLP collector, production publisher
+  deployment, and production external billing delivery. The simulated CLI
+  workflow covers streaming execution and binary file transfer.
+  [Feature matrix](FINAL_FEATURE_COMPLETENESS_MATRIX.md)
 - Memory and device-state snapshots are reserved for separate qualification.
   Current checkpoints capture the stopped root filesystem. Legacy VMMs without
   process receipts need an operator to identify and clean them up before
@@ -21,13 +21,14 @@
 
 ## Infrastructure and security
 
-- Guest boot, virtio-vsock transport, Jailer and seccomp enforcement, real
-  cgroups, TAP and nftables isolation, physical storage behavior, and
-  multi-node operation are `BLOCKED_INFRASTRUCTURE` on this server.
-- Source-address and metadata filtering require qualified guest-to-network
-  observations. Host, guest, and image dependencies require independent
-  security review. The Go and npm scans cover their respective dependency
-  sets. [Threat model](../security/THREAT_MODEL.md)
-- Hosted recovery is cold. The operator must fence the source node and supply
-  an authenticated replica plus the correct backup keys. Work after the most
-  recent completed replica may be lost. [Hosted recovery](../deployment/CONTROL_PLANE.md)
+- Guest boot, virtio-vsock, Jailer/seccomp, cgroups, TAP/nftables isolation,
+  filesystem growth, routed enforcement, and two-node cold recovery passed on
+  the qualified hosts. The hosts were in one availability zone; cross-zone
+  failure and production availability are not qualified.
+- Source-address and metadata filtering passed with controlled guest/network
+  observations. The Go and npm dependency scans passed. Independent security
+  and licensing reviews remain required. [Threat model](../security/THREAT_MODEL.md)
+- Hosted recovery is cold and operator-fenced. It restores from the latest
+  completed authenticated replica, so work after that backup may be lost.
+  [Hosted recovery](../deployment/CONTROL_PLANE.md) ·
+  [Real-host recovery evidence](FENCED_RECOVERY_2026-11-29.md)

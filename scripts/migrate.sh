@@ -26,7 +26,8 @@ ALTER TABLE schema_migrations ADD COLUMN IF NOT EXISTS sha256 text;
 SQL
 shopt -s nullglob
 migrations=("$directory"/*.sql)
-(( ${#migrations[@]} > 0 ))
+(( ${#migrations[@]} > 0 )) || { echo 'no migration files found' >&2; exit 1; }
+mapfile -d '' migrations < <(printf '%s\0' "${migrations[@]}" | sort -z -V)
 previous=0
 for path in "${migrations[@]}"; do
   file=${path##*/}

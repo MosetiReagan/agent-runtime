@@ -1,0 +1,18 @@
+{
+  "argv": [
+    "/usr/bin/agent-runtime",
+    "artifacts",
+    "verify",
+    "--manifest",
+    "/var/lib/agent-runtime/qualification/noble-20261124-dev.4/artifacts.json",
+    "--signature",
+    "/var/lib/agent-runtime/qualification/noble-20261124-dev.4/artifacts.sig",
+    "--public-key",
+    "/var/lib/agent-runtime/qualification/noble-20261124-dev.4/publisher.pem",
+    "--release-lock",
+    "/var/lib/agent-runtime/qualification/noble-20261124-dev.4/firecracker.lock.json"
+  ],
+  "exit_code": 0,
+  "stdout": "Content integrity: VERIFIED\nPublisher authentication: VERIFIED\nfirecracker  VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/firecracker \njailer       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/jailer \nkernel       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/kernel \nrootfs       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/rootfs.ext4 \n",
+  "stderr": ""
+}

@@ -5,12 +5,14 @@
 %global use_source_date_epoch_as_buildtime 1
 %global clamp_mtime_to_source_date_epoch 1
 
-Name: agent-runtime
+Name: runstead
 Version: %{runtime_version}
 Release: %{runtime_release}
-Summary: Experimental Firecracker agent runtime
+Provides: agent-runtime = %{version}-%{release}
+Obsoletes: agent-runtime <= %{version}-%{release}
+Summary: Runstead experimental Firecracker microVM runtime
 License: Apache-2.0
-Source0: agent-runtime-files.tar.gz
+Source0: runstead-files.tar.gz
 ExclusiveArch: x86_64
 Recommends: iproute, nftables, conntrack-tools
 Suggests: postgresql
@@ -24,6 +26,7 @@ mkdir -p %{buildroot}
 tar -xzf %{SOURCE0} -C %{buildroot}
 
 %files
+%{_bindir}/runstead
 %{_bindir}/agent-runtime
 /usr/lib/agent-runtime
 /usr/lib/systemd/system/agent-runtime-host.service

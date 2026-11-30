@@ -1,0 +1,28 @@
+{
+  "started_at": "2026-11-29T04:44:57.300559+00:00",
+  "purpose": "Separate persistent guest for supervisor restart marker test, after capacity cleanup",
+  "steps": [
+    {
+      "test": "create-persistent-guest",
+      "status": "FAILED",
+      "type": "RuntimeErrorResponse",
+      "error": "runtime HTTP 409: {\"code\":\"PROVISIONING_FAILED\",\"message\":\"provisioning failed\",\"request_id\":\"3682f69e22c74f25003fb7465bdebbaf\"}\n"
+    },
+    {
+      "test": "upload-marker",
+      "status": "NOT_RUN",
+      "reason": "Pinned guest provisioning failed before authenticated readiness; marker could not be uploaded."
+    },
+    {
+      "test": "supervisor-restart-marker",
+      "status": "NOT_RUN",
+      "reason": "Pinned guest provisioning failed before authenticated readiness; marker could not be uploaded."
+    },
+    {
+      "test": "vmm-survival-classification",
+      "status": "NOT_RUN",
+      "reason": "Pinned guest provisioning failed before authenticated readiness; marker could not be uploaded."
+    }
+  ],
+  "seconds": 62.402
+}

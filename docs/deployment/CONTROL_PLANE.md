@@ -2,7 +2,7 @@
 
 Apply the migrations in `control-plane/migrations` in order using the
 operator's protected libpq service and `ON_ERROR_STOP`. The runtime uses fixed SQL
-and quoted variables through `psql`. Keep database credentials in the libpq
+through bounded pgx connection pools. Keep database credentials in the libpq
 service and password files, and use a service role limited to the runtime schema.
 
 The package includes `agent-runtime-control-plane.service` and creates the
@@ -39,6 +39,7 @@ each node with its own token digest, CPU capacity and memory capacity.
 | POST | `/admin/nodes` | `id`, `sha256`, `total_cpu`, `total_memory_mb` |
 | GET | `/admin/nodes` | Empty |
 | DELETE | `/admin/nodes/{node}` | Empty. Disables placement and dispatch. |
+| POST | `/admin/nodes/{node}/credentials` | `previous_sha256`, `sha256`; preserves enabled state, endpoint and capacity |
 
 Set the host agent's optional `hosted` section. Its root-only token file holds
 the original token whose digest was registered for that node. A node connects
@@ -56,7 +57,10 @@ outbound and needs HTTPS access to the control plane.
 
 A tenant can create, list, inspect, start, stop, restart and delete machines through
 `/v1/machines`. Mutation requests return the machine and use HTTP 202 when
-queued. Poll the machine for completion. A create requires an
+queued. Poll `/v1/machines/{id}/operations` until the new operation reports
+`SUCCEEDED` or `FAILED`, then confirm the machine state. A queued lifecycle job
+leaves the previous machine state visible until completion; `RUNNING` alone
+does not establish that a queued restart finished. A create requires an
 `Idempotency-Key`. Delete releases the placement reservation only after its
 node reports completion. A disabled or offline node's jobs stay pinned to it,
 and a lost response can be retried without allocating a second machine.
@@ -125,10 +129,10 @@ idempotency key, a newline and the exact JSON body. Deduplicate by the
 
 Set `images.directory` and `images.publisher_key` on the control plane. Name
 each protected raw ext4 blob by its SHA-256 followed by `.ext4`. Sign the image
-descriptor with `agent-runtime artifacts image-sign` and submit it to
+descriptor with `runstead artifacts image-sign` and submit it to
 `POST /admin/images`. An optional organization ID limits visibility to that
 tenant. Tenant clients can inspect and fetch approved images through
-`/v1/images` and `agent-runtime artifacts image-fetch`.
+`/v1/images` and `runstead artifacts image-fetch`.
 
 On an enrolled node, set `hosted.images.cache` and
 `hosted.images.publisher_key`. When a job selects a name outside its built-in
@@ -161,3 +165,58 @@ PostgreSQL advisory lock while applying them.
 bash scripts/migrate.sh plan agent-runtime
 bash scripts/migrate.sh apply agent-runtime
 ```
+
+
+## Admission, pools and revocation
+
+Tenant requests have 16 inflight slots, node coordination 8, administration 4;
+there is no HTTP waiting queue. Per-source token buckets allow 10 requests/second
+with burst 40 for tenants, 100/400 for nodes and 20/100 for administrators. Each
+lane stores at most 4096 source buckets. `Retry-After: 1` accompanies 429/503
+admission rejection. The separate database pools permit 16 tenant, 8 node,
+4 admin and 4 background connections (32 total per control-plane process).
+Budget PostgreSQL capacity across **all** replicas, optional node metadata
+processes, maintenance and recovery clients. Node coordination capacity cannot be
+borrowed by invalid public-token floods.
+
+Pool acquisition waits at most 250 ms; each operation has a 10-second parent
+budget and PostgreSQL statement timeout. Request cancellation reaches database
+reads/writes. Accepted operations retain durable intent and reconcile using their
+own bounded lifecycle. SQL values are bound parameters; PostgreSQL errors are
+mapped to sanitized structured conflict/input/timeout responses.
+
+The default source identity is the socket peer; forwarding headers are ignored.
+Configure `trusted_proxies` as explicit CIDRs only when a controlled HTTP proxy
+appends trustworthy `X-Forwarded-For` information. The parser walks the chain from
+the trusted peer toward the first untrusted address. A shared Unix socket uses a
+single local source bucket; plan proxy transport/capacity accordingly.
+
+A bounded 10,000-node digest prefilter prevents arbitrary public tokens from
+consuming the reserved node lane merely by selecting an internal URL. It refreshes
+from PostgreSQL every five seconds and updates locally on enrollment, rotation or
+disable. Newly enrolled/rotated credentials may take up to five seconds to enter
+another replica's lane. Every admitted node operation still verifies the current
+digest and enabled state in PostgreSQL; a stale prefilter entry never authorizes
+work or delays effective revocation. Administrator digests are checked before
+reserving admin capacity.
+
+Authentication is not cached. A committed key revocation or membership change
+is visible to the next authentication query on any replica, with the limits on
+already accepted work described in [rotation](../operations/CREDENTIAL_ROTATION.md).
+[Metrics](../operations/MONITORING.md) expose pool waits, usage and admission
+rejection. [Database recovery](CONTROL_PLANE_RECOVERY.md) must be qualified
+separately from guest-disk restore.
+
+## Disk allocation and confirmation
+
+The `disk` object reports `requested_gb`, `reserved_gb`, last successfully
+`confirmed_gb` (or null when unknown), and `resize_state`: `IDLE`, `PENDING`, or
+`RECONCILIATION_REQUIRED`. `resources.disk_gb` retains its admitted-allocation
+meaning for compatibility. It is not proof of filesystem expansion. A failed or
+lost resize response retains the whole reservation and the last confirmation;
+it does not mark a still-running guest as failed merely because a resize is
+ambiguous. Only an authenticated successful result or a current node observation
+confirming the requested size clears reconciliation. Retry the same target;
+changed targets conflict while reconciliation is pending. Deletion releases the
+reservation only after confirmed cleanup. Migration 010 preserves unknown legacy
+resize outcomes and never edits the applied migration files.

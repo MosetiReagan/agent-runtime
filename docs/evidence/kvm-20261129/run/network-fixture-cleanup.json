@@ -1,0 +1,131 @@
+[
+  {
+    "test": "restore-nonrouted-test-services",
+    "command": [
+      "systemctl",
+      "restart",
+      "agent-runtime-host.service",
+      "agent-runtime-api.service"
+    ],
+    "exit_code": 0,
+    "seconds": 0.024,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "stop-endpoint-listeners",
+    "command": [
+      "systemctl",
+      "stop",
+      "agent-runtime-qualification-http.service"
+    ],
+    "exit_code": 0,
+    "seconds": 0.02,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-veth-qa-srv",
+    "command": [
+      "ip",
+      "link",
+      "delete",
+      "qa-srv"
+    ],
+    "exit_code": 0,
+    "seconds": 0.013,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-veth-qa-allow",
+    "command": [
+      "ip",
+      "link",
+      "delete",
+      "qa-allow"
+    ],
+    "exit_code": 0,
+    "seconds": 0.011,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-veth-qa-deny",
+    "command": [
+      "ip",
+      "link",
+      "delete",
+      "qa-deny"
+    ],
+    "exit_code": 0,
+    "seconds": 0.009,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-namespace-qa-endpoints",
+    "command": [
+      "ip",
+      "netns",
+      "delete",
+      "qa-endpoints"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-namespace-qa-client-allow",
+    "command": [
+      "ip",
+      "netns",
+      "delete",
+      "qa-client-allow"
+    ],
+    "exit_code": 0,
+    "seconds": 0.005,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-namespace-qa-client-deny",
+    "command": [
+      "ip",
+      "netns",
+      "delete",
+      "qa-client-deny"
+    ],
+    "exit_code": 0,
+    "seconds": 0.004,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "remove-fixture-uplink",
+    "command": [
+      "ip",
+      "link",
+      "delete",
+      "qauplink0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.009,
+    "stdout": "",
+    "stderr": ""
+  },
+  {
+    "test": "restore-host-forwarding",
+    "command": [
+      "sysctl",
+      "-q",
+      "-w",
+      "net.ipv4.ip_forward=0"
+    ],
+    "exit_code": 0,
+    "seconds": 0.003,
+    "stdout": "",
+    "stderr": ""
+  }
+]

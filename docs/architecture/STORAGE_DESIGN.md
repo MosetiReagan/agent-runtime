@@ -3,9 +3,10 @@
 The host verifies the configured base artifacts, then stages a private raw ext4
 image for each machine. When supported by the storage filesystem, it reflinks
 the base. Otherwise it copies the allocated data sparsely. The host fixes each
-disk's virtual size to its requested `disk_gb` allocation. The guest extends the
-mounted ext4 filesystem with `resize2fs` before readiness. Use the disk API to grow the allocation. A running guest uses a drive refresh
-and online ext4 growth. Shrinking remains unsupported.
+disk's virtual size to its requested `disk_gb` allocation. The guest reads the
+block device capacity and grows ext4 through the mounted root filesystem before
+readiness. The disk API refreshes a running guest's drive and uses the same
+online ext4 resize operation. Shrinking remains unsupported.
 
 The root disk survives a normal stop. To request a fresh root after every
 stop or restart, create the machine with `discard_disk_on_stop`. The supervisor

@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
-func (s Server) recoverMachine(w http.ResponseWriter, r *http.Request, id string) {
+func (s *Server) recoverMachine(w http.ResponseWriter, r *http.Request, id string) {
 	var request struct {
 		Source      string `json:"source_node"`
 		Destination string `json:"target_node"`
@@ -29,7 +29,7 @@ func (s Server) recoverMachine(w http.ResponseWriter, r *http.Request, id string
 		fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
 		return
 	}
-	raw, err := s.DB.Query(r.Context(), `SELECT hosted_recover(:'machine',:'job',:'key',:'source',:'target',:'archive',:'fence');`,
+	raw, err := s.DB.Query(r.Context(), `SELECT hosted_recover(@machine,@job,@key,@source,@target,@archive,@fence);`,
 		map[string]string{"machine": id, "job": job, "key": key, "source": request.Source, "target": request.Destination,
 			"archive": request.Backup, "fence": request.Fence})
 	var result placement

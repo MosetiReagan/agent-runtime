@@ -1,0 +1,10 @@
+{
+  "command": [
+    "systemd-sysusers",
+    "/usr/lib/sysusers.d/agent-runtime.conf"
+  ],
+  "exit_code": 0,
+  "seconds": 0.02,
+  "stdout": "",
+  "stderr": "Creating group 'agent-runtime-api' with GID 988.\nCreating user 'agent-runtime-api' (Agent Runtime API) with UID 988 and GID 988.\nCreating group 'agent-runtime-control' with GID 987.\nCreating user 'agent-runtime-control' (Agent Runtime Control Plane) with UID 987 and GID 987.\n"
+}

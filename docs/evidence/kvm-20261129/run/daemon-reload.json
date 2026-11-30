@@ -1,0 +1,10 @@
+{
+  "command": [
+    "systemctl",
+    "daemon-reload"
+  ],
+  "exit_code": 0,
+  "seconds": 0.162,
+  "stdout": "",
+  "stderr": ""
+}

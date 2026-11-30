@@ -1,0 +1,1198 @@
+[
+  {
+    "machine_id": "3282abb8948ec9e38cdc141631023c5e",
+    "receipt": {
+      "uid": 238354,
+      "gid": 238354,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42131,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1096126,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:16:57.963735+00:00",
+    "status": {
+      "State": "D (disk sleep)",
+      "Uid": "238354\t238354\t238354\t238354",
+      "Gid": "238354\t238354\t238354\t238354",
+      "Seccomp": "0",
+      "Threads": "2",
+      "VmRSS": "6364 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/3282abb8948ec9e38cdc141631023c5e\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42131",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":37,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"f2:fd:ef:49:ca:33\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"aa:fb:22:ae:54:84\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42131",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.9\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.8/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.9\",\"flags\":[]},{\"dst\":\"172.31.0.8/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.10\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42131",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.10 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.10 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 3282abb8948e \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 31\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 32\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "0fa1b00a67d386fe794ff1840a3d374e9e9bf2f49b6f85d9aefb819953638cef",
+    "owned_mount_entries": [
+      "608 427 259:1 /var/lib/agent-runtime/jails/firecracker/3282abb8948ec9e38cdc141631023c5e/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7659254f02805178f0115655fdf84364",
+    "receipt": {
+      "uid": 258882,
+      "gid": 258882,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42102,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1096120,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:16:57.993386+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "258882\t258882\t258882\t258882",
+      "Gid": "258882\t258882\t258882\t258882",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "27772 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7659254f02805178f0115655fdf84364\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42102",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":36,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"2a:7f:45:54:aa:e8\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"ca:1c:12:a8:ed:d5\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42102",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42102",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7659254f0280 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 31\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 32\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "c2a598b391de654c2a6ed3063800dbafabdba26331d5b0c9dfee7292b5248ddb",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/7659254f02805178f0115655fdf84364/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7659254f02805178f0115655fdf84364",
+    "receipt": {
+      "uid": 258882,
+      "gid": 258882,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42230,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1098499,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:21.755220+00:00",
+    "status": {
+      "State": "R (running)",
+      "Uid": "258882\t258882\t258882\t258882",
+      "Gid": "258882\t258882\t258882\t258882",
+      "Seccomp": "0",
+      "Threads": "2",
+      "VmRSS": "6876 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7659254f02805178f0115655fdf84364\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42230",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":38,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"26:cd:f8:49:fb:c6\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"fe:e9:9e:ea:f7:96\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42230",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42230",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7659254f0280 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 33\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "c2a598b391de654c2a6ed3063800dbafabdba26331d5b0c9dfee7292b5248ddb",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/7659254f02805178f0115655fdf84364/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "3282abb8948ec9e38cdc141631023c5e",
+    "receipt": {
+      "uid": 238354,
+      "gid": 238354,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42271,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1099083,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:27.504734+00:00",
+    "status": {
+      "State": "R (running)",
+      "Uid": "238354\t238354\t238354\t238354",
+      "Gid": "238354\t238354\t238354\t238354",
+      "Seccomp": "0",
+      "Threads": "2",
+      "VmRSS": "12516 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/3282abb8948ec9e38cdc141631023c5e\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42271",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":39,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"ae:27:be:29:8a:64\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"2a:16:3d:aa:32:ee\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42271",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.9\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.8/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.9\",\"flags\":[]},{\"dst\":\"172.31.0.8/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.10\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42271",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.10 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.10 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 3282abb8948e \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 33\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 34\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "0fa1b00a67d386fe794ff1840a3d374e9e9bf2f49b6f85d9aefb819953638cef",
+    "owned_mount_entries": [
+      "608 427 259:1 /var/lib/agent-runtime/jails/firecracker/3282abb8948ec9e38cdc141631023c5e/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7659254f02805178f0115655fdf84364",
+    "receipt": {
+      "uid": 258882,
+      "gid": 258882,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42337,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1099823,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:35.031968+00:00",
+    "status": {
+      "State": "D (disk sleep)",
+      "Uid": "258882\t258882\t258882\t258882",
+      "Gid": "258882\t258882\t258882\t258882",
+      "Seccomp": "0",
+      "Threads": "2",
+      "VmRSS": "23380 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7659254f02805178f0115655fdf84364\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42337",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":40,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"62:65:30:eb:2b:66\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"52:14:a8:c6:fe:d7\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42337",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42337",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7659254f0280 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 35\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "c2a598b391de654c2a6ed3063800dbafabdba26331d5b0c9dfee7292b5248ddb",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/7659254f02805178f0115655fdf84364/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "3282abb8948ec9e38cdc141631023c5e",
+    "receipt": {
+      "uid": 238354,
+      "gid": 238354,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42376,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1100340,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:40.150328+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "238354\t238354\t238354\t238354",
+      "Gid": "238354\t238354\t238354\t238354",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "35068 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/3282abb8948ec9e38cdc141631023c5e\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42376",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":41,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"e6:3e:7f:11:d5:35\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"5a:30:ce:4b:47:a2\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42376",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.9\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.8/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.9\",\"flags\":[]},{\"dst\":\"172.31.0.8/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.10\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42376",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.10 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.10 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 3282abb8948e \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 35\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 36\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "0fa1b00a67d386fe794ff1840a3d374e9e9bf2f49b6f85d9aefb819953638cef",
+    "owned_mount_entries": [
+      "608 427 259:1 /var/lib/agent-runtime/jails/firecracker/3282abb8948ec9e38cdc141631023c5e/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7659254f02805178f0115655fdf84364",
+    "receipt": {
+      "uid": 258882,
+      "gid": 258882,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42427,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1100988,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:46.781189+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "258882\t258882\t258882\t258882",
+      "Gid": "258882\t258882\t258882\t258882",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "35528 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7659254f02805178f0115655fdf84364\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42427",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":42,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"d2:98:b7:e6:ab:51\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"fa:df:2f:c5:1b:5c\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42427",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42427",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7659254f0280 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 37\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "a795b626c72fac124698a353ea4bb0c67c3ad6e65c078f1d1ac08ce3a8a688ac",
+    "owned_mount_entries": [
+      "607 288 259:1 /var/lib/agent-runtime/jails/firecracker/7659254f02805178f0115655fdf84364/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "3282abb8948ec9e38cdc141631023c5e",
+    "receipt": {
+      "uid": 238354,
+      "gid": 238354,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42479,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1101474,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:51.615281+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "238354\t238354\t238354\t238354",
+      "Gid": "238354\t238354\t238354\t238354",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "35528 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/3282abb8948ec9e38cdc141631023c5e\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42479",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":43,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"ca:03:5b:c8:4e:0d\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"22:e3:77:d8:fb:e3\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42479",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.9\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.8/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.9\",\"flags\":[]},{\"dst\":\"172.31.0.8/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.10\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42479",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.10 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.10 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 3282abb8948e \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 37\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 38\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "0fa1b00a67d386fe794ff1840a3d374e9e9bf2f49b6f85d9aefb819953638cef",
+    "owned_mount_entries": [
+      "608 427 259:1 /var/lib/agent-runtime/jails/firecracker/3282abb8948ec9e38cdc141631023c5e/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7659254f02805178f0115655fdf84364",
+    "receipt": {
+      "uid": 258882,
+      "gid": 258882,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42536,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1101815,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:54.970893+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "258882\t258882\t258882\t258882",
+      "Gid": "258882\t258882\t258882\t258882",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "35528 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7659254f02805178f0115655fdf84364\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42536",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":44,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"a2:00:2b:b6:e4:10\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"8e:00:1d:8b:f4:45\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42536",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42536",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7659254f0280 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 38\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\ntable inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 39\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "a795b626c72fac124698a353ea4bb0c67c3ad6e65c078f1d1ac08ce3a8a688ac",
+    "owned_mount_entries": [
+      "607 288 259:1 /var/lib/agent-runtime/jails/firecracker/7659254f02805178f0115655fdf84364/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "3282abb8948ec9e38cdc141631023c5e",
+    "receipt": {
+      "uid": 238354,
+      "gid": 238354,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42584,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1102223,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:17:58.903781+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "238354\t238354\t238354\t238354",
+      "Gid": "238354\t238354\t238354\t238354",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "27212 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/3282abb8948ec9e38cdc141631023c5e\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "671088640\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42584",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":45,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"c2:26:47:87:de:00\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"2a:fc:e7:c7:e6:db\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42584",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.9\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.8/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.9\",\"flags\":[]},{\"dst\":\"172.31.0.8/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.10\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42584",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.10 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.10 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 3282abb8948e \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_e601ed6a3eae404d40899c942dc6f6de { # handle 39\n\tcomment \"agent-runtime:7659254f02805178f0115655fdf84364\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhe601ed6a3eae\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhe601ed6a3eae\" ct status dnat drop # handle 8\n\t\tiifname \"arhe601ed6a3eae\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhe601ed6a3eae\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhe601ed6a3eae\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhe601ed6a3eae\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhe601ed6a3eae\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhe601ed6a3eae\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\ntable inet ar_95d125adf8775c10cbd3bb9559f2cdf9 { # handle 40\n\tcomment \"agent-runtime:3282abb8948ec9e38cdc141631023c5e\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh95d125adf877\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh95d125adf877\" ip saddr != 172.30.0.10 drop # handle 7\n\t\tiifname \"arh95d125adf877\" ct status dnat drop # handle 8\n\t\tiifname \"arh95d125adf877\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh95d125adf877\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh95d125adf877\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh95d125adf877\" ip daddr 172.30.0.10 ct state established,related accept # handle 12\n\t\toifname \"arh95d125adf877\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh95d125adf877\" oifname \"qauplink0\" ip saddr 172.30.0.10 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "0fa1b00a67d386fe794ff1840a3d374e9e9bf2f49b6f85d9aefb819953638cef",
+    "owned_mount_entries": [
+      "608 427 259:1 /var/lib/agent-runtime/jails/firecracker/3282abb8948ec9e38cdc141631023c5e/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "6c69c760db8cbe5bcc761bc5d9cf9e4b",
+    "receipt": {
+      "uid": 216695,
+      "gid": 216695,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42648,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1103144,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:18:08.235329+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "216695\t216695\t216695\t216695",
+      "Gid": "216695\t216695\t216695\t216695",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "34996 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/6c69c760db8cbe5bcc761bc5d9cf9e4b\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "402653184\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42648",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":46,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"a2:11:8c:59:6f:20\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"ae:a3:0e:e9:25:0d\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42648",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42648",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 6c69c760db8c \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_4136a9804cb375b8c789a104612536c4 { # handle 41\n\tcomment \"agent-runtime:6c69c760db8cbe5bcc761bc5d9cf9e4b\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh4136a9804cb3\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh4136a9804cb3\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arh4136a9804cb3\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arh4136a9804cb3\" ct status dnat drop # handle 8\n\t\tiifname \"arh4136a9804cb3\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arh4136a9804cb3\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arh4136a9804cb3\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arh4136a9804cb3\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arh4136a9804cb3\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh4136a9804cb3\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "c1192b0bf1486609ab5beebff1901ffa2d40d2dde9690ef107e841788f158c75",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/6c69c760db8cbe5bcc761bc5d9cf9e4b/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7c4d220f0f15126ff8fae8315946a5dc",
+    "receipt": {
+      "uid": 264980,
+      "gid": 264980,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42699,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1104113,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:18:17.869854+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "264980\t264980\t264980\t264980",
+      "Gid": "264980\t264980\t264980\t264980",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "34992 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7c4d220f0f15126ff8fae8315946a5dc\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "402653184\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42699",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":47,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"d2:0c:c9:c8:b4:5f\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"22:56:68:ed:43:ea\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42699",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42699",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7c4d220f0f15 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_fdd3f1aef31d2d4babd9780b50aba32c { # handle 42\n\tcomment \"agent-runtime:7c4d220f0f15126ff8fae8315946a5dc\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhfdd3f1aef31d\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhfdd3f1aef31d\" ct status dnat drop # handle 8\n\t\tiifname \"arhfdd3f1aef31d\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhfdd3f1aef31d\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhfdd3f1aef31d\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhfdd3f1aef31d\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhfdd3f1aef31d\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "08999a5f34077058a9c9a731d2f4891faeb4365ffcf6169734f29be9b3cbcb44",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/7c4d220f0f15126ff8fae8315946a5dc/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  },
+  {
+    "machine_id": "7c4d220f0f15126ff8fae8315946a5dc",
+    "receipt": {
+      "uid": 264980,
+      "gid": 264980,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 42751,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1104522,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "observed_at": "2026-11-29T06:18:22.095935+00:00",
+    "status": {
+      "State": "S (sleeping)",
+      "Uid": "264980\t264980\t264980\t264980",
+      "Gid": "264980\t264980\t264980\t264980",
+      "Seccomp": "2",
+      "Threads": "4",
+      "VmRSS": "34992 kB"
+    },
+    "cgroup": "0::/system.slice/agent-runtime-host.service/7c4d220f0f15126ff8fae8315946a5dc\n",
+    "limits": {
+      "cpu.max": "100000 100000\n",
+      "memory.max": "402653184\n",
+      "pids.max": "128\n",
+      "cgroup.events": "populated 1\nfrozen 0\n"
+    },
+    "network": {
+      "links": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42751",
+          "-n",
+          "ip",
+          "-j",
+          "link"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":48,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"fe:25:0a:58:ab:b9\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"2a:b1:70:33:ad:f5\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+        "stderr": ""
+      },
+      "routes": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42751",
+          "-n",
+          "ip",
+          "-j",
+          "-4",
+          "route"
+        ],
+        "exit_code": 0,
+        "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+        "stderr": ""
+      },
+      "nftables": {
+        "argv": [
+          "nsenter",
+          "-t",
+          "42751",
+          "-n",
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 11\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 7c4d220f0f15 \" # handle 12\n\t\tcounter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 14\n\t\ttcp dport 53 drop # handle 15\n\t\tip daddr 11.254.231.10 accept # handle 16\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 17\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 18\n\t}\n}\n",
+        "stderr": ""
+      },
+      "host_nftables": {
+        "argv": [
+          "nft",
+          "-a",
+          "list",
+          "ruleset"
+        ],
+        "exit_code": 0,
+        "stdout": "table inet ar_fdd3f1aef31d2d4babd9780b50aba32c { # handle 43\n\tcomment \"agent-runtime:7c4d220f0f15126ff8fae8315946a5dc\"\n\tset blocked4 { # handle 4\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" drop # handle 5\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" meta nfproto ipv6 drop # handle 6\n\t\tiifname \"arhfdd3f1aef31d\" ip saddr != 172.30.0.6 drop # handle 7\n\t\tiifname \"arhfdd3f1aef31d\" ct status dnat drop # handle 8\n\t\tiifname \"arhfdd3f1aef31d\" ip daddr @blocked4 drop # handle 9\n\t\tiifname \"arhfdd3f1aef31d\" ip daddr HOST_IPV4 drop # handle 10\n\t\tiifname \"arhfdd3f1aef31d\" oifname != \"qauplink0\" drop # handle 11\n\t\tiifname \"qauplink0\" oifname \"arhfdd3f1aef31d\" ip daddr 172.30.0.6 ct state established,related accept # handle 12\n\t\toifname \"arhfdd3f1aef31d\" counter packets 0 bytes 0 drop # handle 13\n\t}\n\n\tchain postrouting { # handle 3\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arhfdd3f1aef31d\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 14\n\t}\n}\n",
+        "stderr": ""
+      }
+    },
+    "mountinfo_sha256": "08999a5f34077058a9c9a731d2f4891faeb4365ffcf6169734f29be9b3cbcb44",
+    "owned_mount_entries": [
+      "604 288 259:1 /var/lib/agent-runtime/jails/firecracker/7c4d220f0f15126ff8fae8315946a5dc/root / rw,relatime master:427 - ext4 /dev/root rw,discard,errors=remount-ro,commit=30"
+    ]
+  }
+]

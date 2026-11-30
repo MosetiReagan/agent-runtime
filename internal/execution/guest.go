@@ -5,9 +5,9 @@ package execution
 import (
 	"bytes"
 	"context"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 	"net/http"
 	"os"
 	"os/exec"
@@ -73,7 +73,7 @@ func (g *Guest) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case r.URL.Path == "/disk/grow" && r.Method == "POST":
 		ctx, cancel := context.WithTimeout(r.Context(), 90*time.Second)
 		defer cancel()
-		if err := exec.CommandContext(ctx, "resize2fs", "/dev/vda").Run(); err != nil {
+		if err := GrowRootFilesystem(ctx); err != nil {
 			http.Error(w, "guest filesystem resize failed", http.StatusConflict)
 			return
 		}

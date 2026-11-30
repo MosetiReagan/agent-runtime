@@ -3,13 +3,12 @@ package main
 import (
 	"context"
 	"errors"
-	"example.org/agent-runtime/internal/execution"
-	"example.org/agent-runtime/pkg/protocol"
 	"flag"
+	"github.com/MosetiReagan/runstead/internal/execution"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 	"log/slog"
 	"net/http"
 	"os"
-	"os/exec"
 	"os/signal"
 	"strings"
 	"syscall"
@@ -21,7 +20,15 @@ func main() {
 	bootstrapDevice := flag.String("bootstrap-device", "/dev/vdb", "read-only bootstrap block device")
 	root := flag.String("file-root", "/workspace", "guest file API root")
 	workload := flag.String("workload-user", "", "unprivileged guest execution account")
+	growRoot := flag.Bool(execution.GrowRootFlag, false, "grow the mounted guest filesystem and exit")
 	flag.Parse()
+	if *growRoot {
+		if err := execution.ResizeMountedRoot(); err != nil {
+			slog.Error("grow mounted guest filesystem", "error", err)
+			os.Exit(1)
+		}
+		return
+	}
 	bootstrap, e := loadBootstrap(*bootstrapDevice, *tokenFile)
 	if e != nil {
 		slog.Error("credential read failed")
@@ -29,10 +36,10 @@ func main() {
 	}
 	if bootstrap.GrowRoot {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-		output, err := exec.CommandContext(ctx, "resize2fs", "/dev/vda").CombinedOutput()
+		err := execution.GrowRootFilesystem(ctx)
 		cancel()
 		if err != nil {
-			slog.Error("guest filesystem resize failed", "error", err, "output", string(output))
+			slog.Error("guest filesystem resize failed", "error", err)
 			os.Exit(1)
 		}
 	}

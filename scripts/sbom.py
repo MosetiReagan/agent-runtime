@@ -21,12 +21,15 @@ def file_sha256(path):
 
 def go_modules():
     decoder = json.JSONDecoder()
-    remaining = subprocess.check_output(["go", "list", "-m", "-json", "all"], text=True).lstrip()
+    remaining = subprocess.check_output(["go", "list", "-deps", "-json", "./cmd/..."], text=True).lstrip()
+    modules = {}
     while remaining:
-        module, index = decoder.raw_decode(remaining)
+        package, index = decoder.raw_decode(remaining)
         remaining = remaining[index:].lstrip()
-        if not module.get("Main"):
-            yield module
+        module = package.get("Module")
+        if module and not module.get("Main"):
+            modules[module["Path"]] = module
+    yield from modules.values()
 
 
 def package(identifier, name, version, checksum=None):
@@ -82,11 +85,11 @@ def main():
         "spdxVersion": "SPDX-2.3",
         "dataLicense": "CC0-1.0",
         "SPDXID": "SPDXRef-DOCUMENT",
-        "name": f"agent-runtime-{args.version}",
+        "name": f"runstead-{args.version}",
         "documentNamespace": uuid.uuid5(uuid.NAMESPACE_OID, archive_digest).urn,
         "creationInfo": {
             "created": timestamp.strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "creators": ["Tool: agent-runtime-sbom"],
+            "creators": ["Tool: runstead-sbom"],
         },
         "documentDescribes": [archive_id],
         "packages": components,

@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"os"
@@ -17,13 +18,13 @@ import (
 	"sync"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/networking"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/internal/syncutil"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/networking"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/syncutil"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Config struct {
@@ -250,10 +251,15 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	args, limits := b.jailerArguments(m, uid, gid, network)
-	done, e := b.launch(m.ID, r, token, args)
+	child, e := b.launch(m.ID, r, token, args)
 	if e != nil {
 		return nil, e
 	}
+	defer func() {
+		if err != nil {
+			child.output.log(m.ID, "startup-failed-before-rollback", err, nil)
+		}
+	}()
 	apiPath := filepath.Join(jail, "api.sock")
 	deadline := time.NewTimer(10 * time.Second)
 	defer deadline.Stop()
@@ -264,13 +270,14 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		select {
 		case <-ctx.Done():
 			return nil, ctx.Err()
-		case <-done:
+		case <-child.done:
 			return nil, errors.New("VMM exited before API readiness")
 		case <-deadline.C:
 			return nil, errors.New("VMM API timeout")
 		case <-time.After(20 * time.Millisecond):
 		}
 	}
+	child.output.advance("vmm-configuration")
 	r, e = b.readReceipt(m.ID)
 	if e != nil {
 		return nil, e
@@ -289,6 +296,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	guest = protocol.NewGuestClient(filepath.Join(jail, "vsock.sock"), token, r.RotatingToken)
+	child.output.advance("authenticated-guest-readiness")
 	readyCtx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	for {
@@ -298,7 +306,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		select {
 		case <-readyCtx.Done():
 			return nil, errors.New("authenticated guest readiness failed")
-		case <-done:
+		case <-child.done:
 			return nil, errors.New("VMM died during guest boot")
 		case <-time.After(100 * time.Millisecond):
 		}
@@ -308,6 +316,7 @@ func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Cli
 		return nil, e
 	}
 	b.setGuest(m.ID, guest)
+	child.output.advance("ready")
 	return guest, nil
 }
 
@@ -363,7 +372,12 @@ func (b *Backend) Stop(ctx context.Context, id string) error {
 	return b.stopLocked(ctx, id)
 }
 
-func (b *Backend) stopLocked(ctx context.Context, id string) error {
+func (b *Backend) stopLocked(ctx context.Context, id string) (err error) {
+	defer func() {
+		if err != nil {
+			slog.Warn("VMM cleanup failed", "machine", id, "error", err)
+		}
+	}()
 	r, err := b.readReceipt(id)
 	if errors.Is(err, os.ErrNotExist) {
 		return b.checkLegacyJail(id)
@@ -379,12 +393,15 @@ func (b *Backend) stopLocked(ctx context.Context, id string) error {
 	if err := b.terminate(ctx, r); err != nil {
 		return err
 	}
-	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(id, r)); err != nil {
+	if err := errors.Join(b.network.Cleanup(ctx, id), removeCgroup(ctx, id, r)); err != nil {
 		return err
 	}
 	b.setGuest(id, nil)
 	jail := b.jailAt(id, r.JailBase)
-	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, "dev", "run", "sys", "old_root"} {
+	// Jailer creates this PID file exclusively, including without --new-pid-ns.
+	// Remove it only after the receipt-verified process has exited. Its contents
+	// are never an authority for process identity or signaling.
+	for _, name := range []string{"api.sock", "vsock.sock", "bootstrap.raw", r.JailBase, r.JailBase + ".pid", "dev", "run", "sys", "old_root"} {
 		if err := os.RemoveAll(filepath.Join(jail, name)); err != nil {
 			return err
 		}

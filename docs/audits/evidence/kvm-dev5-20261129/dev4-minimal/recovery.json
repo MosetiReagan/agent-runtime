@@ -1,0 +1,6 @@
+{
+  "status": "FAILED",
+  "exit_code": 1,
+  "stdout": "",
+  "stderr": "Traceback (most recent call last):\n  File \"/home/ubuntu/agent-runtime-dev4/scripts/qualify_host.py\", line 117, in <module>\n    raise SystemExit(main())\n                     ^^^^^^\n  File \"/home/ubuntu/agent-runtime-dev4/scripts/qualify_host.py\", line 103, in main\n    machine.start()\n  File \"/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py\", line 213, in start\n    return self.client.request(\"POST\", self.path + \"/start\", key=idempotency_key)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py\", line 117, in request\n    with self._response(method, path, payload, key) as response:\n  File \"/usr/lib/python3.12/contextlib.py\", line 137, in __enter__\n    return next(self.gen)\n           ^^^^^^^^^^^^^^\n  File \"/home/ubuntu/agent-runtime-dev4/sdk/python/agent_runtime/__init__.py\", line 99, in _response\n    raise RuntimeErrorResponse(response.status, response.read(65536).decode(errors=\"replace\"))\nagent_runtime.RuntimeErrorResponse: runtime HTTP 409: {\"code\":\"LIFECYCLE_FAILED\",\"message\":\"lifecycle failed\",\"request_id\":\"69d31e9bf40065fa799cd83f747e67c9\"}\n\n"
+}

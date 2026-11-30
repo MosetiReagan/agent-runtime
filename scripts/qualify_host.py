@@ -2,8 +2,10 @@
 """Measure cgroups or recover after stopping a VMM created by this check."""
 
 import argparse
+import hashlib
 import json
 import os
+import platform
 from pathlib import Path
 import re
 import signal
@@ -12,8 +14,10 @@ import sys
 import time
 import uuid
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
-from agent_runtime import Client
+ROOT = Path(__file__).resolve().parents[1]
+sys.path[:0] = [str(ROOT / "sdk/python"), str(ROOT)]
+from runstead import Client, RuntimeErrorResponse
+from scripts.qualify_runtime import cleanup_failed_create
 
 
 def require(condition, message):
@@ -65,6 +69,17 @@ def verify_process(receipt, identifier, resources, proc):
     return checked
 
 
+def verify_chroot(proc_root, expected_root):
+    # /proc/PID/root is a kernel magic link. After pivot_root, readlink may be
+    # "/" in that process's mount namespace. Compare the actual directory object
+    # reached through the link, not its namespace-relative textual spelling.
+    actual = proc_root.stat()
+    expected = expected_root.stat()
+    require(stat.S_ISDIR(actual.st_mode) and os.path.samestat(actual, expected),
+            "VMM root is not the assigned jail directory")
+    return {"device": actual.st_dev, "inode": actual.st_ino}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("resources", "recovery"))
@@ -72,15 +87,21 @@ def main():
     parser.add_argument("--socket", required=True)
     parser.add_argument("--template", default="default")
     parser.add_argument("--disk", type=int, default=2)
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args()
     if os.environ.get("RUNTIME_VERIFY_KVM") != "1" or not args.jail_root.is_absolute() or not Path(args.socket).is_absolute():
         parser.error("explicit KVM qualification and absolute jail and socket paths are required")
-    key = os.environ.get("AGENT_RUNTIME_API_KEY")
+    key = os.environ.get("RUNSTEAD_API_KEY") or os.environ.get("AGENT_RUNTIME_API_KEY")
     if not key:
         parser.error("set the qualification tenant's API key")
     client = Client(key, "unix://" + args.socket, read_retries=0)
+    runtime_identity = client.request("GET", "/version")
     resources = {"cpu": 1, "memory_mb": 256, "disk_gb": args.disk}
-    machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+    try:
+        machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+    except RuntimeErrorResponse as error:
+        cleanup_failed_create(client, error)
+        raise
     try:
         machine.wait_for_state("RUNNING")
         receipt = configured_receipt(args.jail_root, machine.id)
@@ -89,6 +110,12 @@ def main():
         fd = os.pidfd_open(pid)
         try:
             checked = verify_process(receipt, machine.id, resources, Path(f"/proc/{pid}"))
+            base = receipt.get("jail_base", "")
+            require(base and Path(base).name == base and base not in (".", ".."), "invalid recorded jail base")
+            expected_root = (args.jail_root / base / machine.id / "root").resolve(strict=True)
+            chroot_identity = verify_chroot(Path(f"/proc/{pid}/root"), expected_root)
+            with open(f"/proc/{pid}/exe", "rb") as executable:
+                vmm_sha256 = hashlib.file_digest(executable, "sha256").hexdigest()
             if args.mode == "recovery":
                 marker = uuid.uuid4().hex.encode()
                 machine.upload("qualification-recovery-marker", marker)
@@ -102,8 +129,20 @@ def main():
     finally:
         machine.destroy()
         machine.wait_for_state("DESTROYED", timeout=120)
-    print(json.dumps({"machine_id": machine.id, "check": args.mode, "cgroups": checked,
-                      "seccomp": "filter", "cleanup": "destroyed", "observed_at": int(time.time())}))
+    require(not expected_root.parent.exists(), "owned jail directory remained after destroy")
+    require(not (args.jail_root / ".host-state" / (machine.id + ".json")).exists(), "owned supervisor receipt remained after destroy")
+    require(not (Path("/sys/fs/cgroup") / receipt["cgroup_parent"] / machine.id).exists(), "owned cgroup remained after destroy")
+    require(client.request("GET", "/version") == runtime_identity, "runtime changed during the host check")
+    result = {"status": "PASSED", "machine_id": machine.id, "check": args.mode, "cgroups": checked,
+              "seccomp": "filter", "chroot": str(expected_root), "firecracker_sha256": vmm_sha256,
+              "chroot_identity": chroot_identity, "harness_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+              "runtime_identity": runtime_identity, "host": {"kernel": platform.release(), "architecture": platform.machine()},
+              "cleanup": "destroyed", "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
+    if args.output:
+        with args.output.open("x") as output:
+            json.dump(result, output, indent=2)
+            output.write("\n")
+    print(json.dumps(result))
     return 0
 
 

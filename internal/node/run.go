@@ -6,19 +6,19 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"example.org/agent-runtime/internal/audit"
-	"example.org/agent-runtime/internal/controlplane"
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/observability"
-	"example.org/agent-runtime/internal/relay"
-	rt "example.org/agent-runtime/internal/runtime"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/server"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/internal/virtualization/firecracker"
-	"example.org/agent-runtime/pkg/api"
 	"flag"
 	"fmt"
+	"github.com/MosetiReagan/runstead/internal/audit"
+	"github.com/MosetiReagan/runstead/internal/controlplane"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	"github.com/MosetiReagan/runstead/internal/relay"
+	rt "github.com/MosetiReagan/runstead/internal/runtime"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/server"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/internal/virtualization/firecracker"
+	"github.com/MosetiReagan/runstead/pkg/api"
 	"io"
 	"log/slog"
 	"net"
@@ -281,13 +281,28 @@ func openRepository(c Config) (machine.Repository, error) {
 		}
 		return local, nil
 	}
-	db := controlplane.Postgres{Service: c.MetadataPostgres.Service}
-	repository, err := machine.OpenPostgres(local, db.Query, c.MetadataPostgres.Namespace, c.MetadataPostgres.ImportFiles)
+	db, err := controlplane.OpenPostgres(context.Background(), c.MetadataPostgres.Service)
 	if err != nil {
 		local.Close()
 		return nil, err
 	}
-	return repository, nil
+	repository, err := machine.OpenPostgres(context.Background(), local, db.Query, c.MetadataPostgres.Namespace, c.MetadataPostgres.ImportFiles)
+	if err != nil {
+		db.Close()
+		local.Close()
+		return nil, err
+	}
+	return &ownedPostgresRepository{Repository: repository, database: db}, nil
+}
+
+type ownedPostgresRepository struct {
+	machine.Repository
+	database controlplane.Postgres
+}
+
+func (p *ownedPostgresRepository) Close() error {
+	p.database.Close()
+	return p.Repository.Close()
 }
 
 func replicateBackups(ctx context.Context, backups *storage.Backups) {
@@ -306,7 +321,7 @@ func replicateBackups(ctx context.Context, backups *storage.Backups) {
 }
 
 func fleet(store machine.Repository) (observability.Fleet, error) {
-	list, err := store.List("")
+	list, err := store.List(context.Background(), "")
 	if err != nil {
 		return observability.Fleet{}, err
 	}

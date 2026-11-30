@@ -12,8 +12,8 @@ import (
 	"strings"
 	"syscall"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
 )
 
 type ImageConfig struct {

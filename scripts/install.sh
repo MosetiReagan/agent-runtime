@@ -13,10 +13,11 @@ while (($#)); do
 done
 [[ "$prefix" == /* && "$prefix" != / && "$prefix" != *..* ]] || { echo 'safe absolute prefix required' >&2; exit 2; }
 cd "$(dirname "$0")/.."
-for binary in agent-runtime host-agent guest-agent runtime control-plane; do
+for binary in runstead agent-runtime host-agent guest-agent runtime control-plane; do
  [[ -f "bin/$binary" && ! -L "bin/$binary" ]] || { echo "missing built binary: $binary" >&2; exit 1; }
 done
 install -d -m 0755 "$prefix/bin" "$prefix/lib/agent-runtime"
+install -m 0755 bin/runstead "$prefix/bin/runstead"
 install -m 0755 bin/agent-runtime "$prefix/bin/agent-runtime"
 for binary in host-agent guest-agent runtime control-plane; do install -m 0755 "bin/$binary" "$prefix/lib/agent-runtime/$binary"; done
 printf 'Installed experimental binaries under %s. No services/network changes applied.\n' "$prefix"

@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func TestMetricsObserveHTTPAndFleet(t *testing.T) {

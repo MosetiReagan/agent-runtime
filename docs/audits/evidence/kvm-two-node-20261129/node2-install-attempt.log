@@ -1,0 +1,73 @@
+agent-runtime-qualification-noble-20261124-dev.4.tar.zst: OK
+agent-runtime.bundle: OK
+agent-runtime_0.1.0~dev.5.2_amd64.deb: OK
+qualification-harness.tar.gz: OK
+Cloning into '/home/ubuntu/agent-runtime-dev4'...
+Note: switching to 'a7691b6e3838d39a47e3b03c88486b39c854d70e'.
+
+You are in 'detached HEAD' state. You can look around, make experimental
+changes and commit them, and you can discard any commits you make in this
+state without impacting any branches by switching back to a branch.
+
+If you want to create a new branch to retain commits you create, you may
+do so (now or later) by using -c with the switch command. Example:
+
+  git switch -c <new-branch-name>
+
+Or undo this operation with:
+
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+a7691b6e3838d39a47e3b03c88486b39c854d70e
+artifacts.json: OK
+artifacts.sig: OK
+firecracker: OK
+firecracker.lock.json: OK
+host.qualification.example.json: OK
+inputs.lock.json: OK
+jailer: OK
+kernel: OK
+licenses/agent-runtime-GO-NOTICES: OK
+licenses/agent-runtime-LICENSE: OK
+licenses/firecracker-LICENSE: OK
+licenses/firecracker-NOTICE: OK
+licenses/firecracker-THIRD-PARTY: OK
+licenses/linux-COPYING: OK
+licenses/linux-GPL-2.0: OK
+provenance/amazon/RPM-GPG-KEY-amazon-linux-2023: OK
+provenance/amazon/kernel.config: OK
+provenance/ubuntu/SHA256SUMS: OK
+provenance/ubuntu/SHA256SUMS.gpg: OK
+provenance/ubuntu/ubuntu-24.04-minimal-cloudimg-amd64-root.manifest: OK
+provenance/ubuntu-packages.json: OK
+provenance/verification.json: OK
+publisher.pem: OK
+rootfs.ext4: OK
+Selecting previously unselected package agent-runtime.
+(Reading database ... 79329 files and directories currently installed.)
+Preparing to unpack .../agent-runtime_0.1.0~dev.5.2_amd64.deb ...
+Unpacking agent-runtime (0.1.0~dev.5.2) ...
+Setting up agent-runtime (0.1.0~dev.5.2) ...
+Creating group 'agent-runtime-api' with GID 988.
+Creating user 'agent-runtime-api' (Agent Runtime API) with UID 988 and GID 988.
+Creating group 'agent-runtime-control' with GID 987.
+Creating user 'agent-runtime-control' (Agent Runtime Control Plane) with UID 987 and GID 987.
+Content integrity: VERIFIED
+Publisher authentication: VERIFIED
+firecracker  VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/firecracker
+jailer       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/jailer
+kernel       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/kernel
+rootfs       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124-dev.4/rootfs.ext4
+Traceback (most recent call last):
+  File "/home/ubuntu/install-node2.py", line 26, in <module>
+    path=pathlib.Path('/etc/agent-runtime/host.json');path.write_text(json.dumps(c,indent=2)+'\n');path.chmod(0o600)
+                                                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1049, in write_text
+    with self.open(mode='w', encoding=encoding, errors=errors, newline=newline) as f:
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.12/pathlib.py", line 1015, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/etc/agent-runtime/host.json'

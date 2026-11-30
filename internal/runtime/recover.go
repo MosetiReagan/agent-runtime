@@ -7,9 +7,9 @@ import (
 	"errors"
 	"time"
 
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func (e *Engine) RecoverAssigned(ctx context.Context, tenant, id, job, backup string, request api.CreateRequest) (api.Machine, error) {
@@ -40,11 +40,11 @@ func (e *Engine) RecoverAssigned(ctx context.Context, tenant, id, job, backup st
 		return m, err
 	}
 	defer release()
-	m, err = e.Store.Get(id, tenant)
+	m, err = e.Store.Get(ctx, id, tenant)
 	if err != nil {
 		return m, err
 	}
-	existing, err := e.Store.Operation(id, op.KeyHash)
+	existing, err := e.Store.Operation(ctx, id, op.KeyHash)
 	if err == nil {
 		if existing.Action != "recover" || existing.BackupID != backup {
 			return m, ErrOperationConflict
@@ -68,7 +68,7 @@ func (e *Engine) RecoverAssigned(ctx context.Context, tenant, id, job, backup st
 			}
 		}
 		m.ActiveOperation = op
-		if err := e.save(&m); err != nil {
+		if err := e.save(ctx, &m); err != nil {
 			return m, err
 		}
 	} else if m.ActiveOperation.KeyHash != op.KeyHash || m.ActiveOperation.BackupID != backup {

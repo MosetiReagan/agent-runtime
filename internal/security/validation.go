@@ -4,7 +4,7 @@ import (
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 	"regexp"
 	"strings"
 )

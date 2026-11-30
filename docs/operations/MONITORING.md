@@ -21,3 +21,20 @@ records. The root supervisor writes durable mutation receipts to the protected
 enrollment, role changes, key revocation and lifecycle events use the SQL audit
 table. Route local audit files and structured service logs through the operator's
 retention and access policy.
+
+
+## Control-plane work limits
+
+The protected metrics endpoint additionally exports:
+
+- `runstead_admission_rejected_total{class}` and `runstead_admission_inflight{class}`.
+- `runstead_database_connections{class}`, `runstead_database_acquired{class}` and
+  `runstead_database_max_connections{class}`.
+- `runstead_database_acquire_wait_seconds_total{class}` and
+  `runstead_database_timeouts_total{class}`.
+
+Classes are tenant, node, admin and background. Alert on sustained tenant
+rejection, node heartbeat age, pool saturation/wait growth, database timeouts,
+backup age, outbox backlog and prolonged `RECONCILIATION_REQUIRED` disk state.
+Do not label metrics with raw tokens, tenant-supplied strings or client IPs.
+Correlate structured errors with request IDs in protected logs.

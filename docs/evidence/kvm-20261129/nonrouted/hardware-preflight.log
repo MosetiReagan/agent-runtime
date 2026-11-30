@@ -1,0 +1,181 @@
+{
+  "schema_version": "1",
+  "observed_at": "2026-11-29T04:31:09Z",
+  "classification": "SUPPORTED_WITH_LIMITATIONS",
+  "checks": [
+    {
+      "name": "architecture",
+      "result": "PASS",
+      "required": true,
+      "detail": "linux/amd64"
+    },
+    {
+      "name": "kernel",
+      "result": "PASS",
+      "required": false,
+      "detail": "7.0.0-1018-aws"
+    },
+    {
+      "name": "cpu_virtualization_flags",
+      "result": "PASS",
+      "required": false,
+      "detail": "vmx/svm exposed; not evidence of usable KVM"
+    },
+    {
+      "name": "kvm_modules",
+      "result": "PASS",
+      "required": false,
+      "detail": "/sys/module/kvm, /sys/module/kvm_intel"
+    },
+    {
+      "name": "kvm_device",
+      "result": "PASS",
+      "required": true,
+      "detail": "device opened read/write; API 12; empty KVM VM created and closed (no vCPU/guest boot)"
+    },
+    {
+      "name": "cgroups_v2",
+      "result": "PASS",
+      "required": true,
+      "detail": "controllers=cpuset cpu io memory hugetlb pids rdma misc dmem"
+    },
+    {
+      "name": "cgroup_delegation",
+      "result": "WARN",
+      "required": false,
+      "detail": "read-only inspection cannot establish delegated limit enforcement; subtree=cpu memory pids"
+    },
+    {
+      "name": "available_cpu",
+      "result": "PASS",
+      "required": false,
+      "detail": "logical=2; affinity=0-1; root cpu.max=unavailable: open /sys/fs/cgroup/cpu.max: no such file or directory; membership=0::/user.slice/user-1000.slice/session-3.scope"
+    },
+    {
+      "name": "available_ram",
+      "result": "PASS",
+      "required": false,
+      "detail": "host MemAvailable=7228568 kB; root memory.max=unavailable: open /sys/fs/cgroup/memory.max: no such file or directory; nested ancestor limits require operator review"
+    },
+    {
+      "name": "available_storage",
+      "result": "PASS",
+      "required": true,
+      "detail": "path=/var/lib/agent-runtime available_bytes=44293009408 filesystem_magic=0xef53"
+    },
+    {
+      "name": "filesystem",
+      "result": "WARN",
+      "required": false,
+      "detail": "ext4   rw,relatime,discard,errors=remount-ro,commit=30; reflink/quotas require isolated scratch validation"
+    },
+    {
+      "name": "cap_net_admin",
+      "result": "PASS",
+      "required": true,
+      "detail": "TAP/nftables"
+    },
+    {
+      "name": "cap_sys_admin",
+      "result": "PASS",
+      "required": true,
+      "detail": "namespace isolation"
+    },
+    {
+      "name": "cap_sys_chroot",
+      "result": "PASS",
+      "required": true,
+      "detail": "Jailer chroot"
+    },
+    {
+      "name": "cap_setuid",
+      "result": "PASS",
+      "required": true,
+      "detail": "drop VMM identity"
+    },
+    {
+      "name": "cap_setgid",
+      "result": "PASS",
+      "required": true,
+      "detail": "drop VMM group"
+    },
+    {
+      "name": "cap_mknod",
+      "result": "PASS",
+      "required": true,
+      "detail": "Jailer device setup"
+    },
+    {
+      "name": "provisioning_identity",
+      "result": "PASS",
+      "required": true,
+      "detail": "root provisioning context; dedicated VMM identities still required"
+    },
+    {
+      "name": "tun_device",
+      "result": "PASS",
+      "required": true,
+      "detail": "open succeeded; no TAP interface created"
+    },
+    {
+      "name": "firecracker",
+      "result": "PASS",
+      "required": true,
+      "detail": "/var/lib/agent-runtime/qualification/noble-20261124/firecracker: Firecracker v1.18.0\n\n2026-11-29T04:31:09.397875828 [anonymous-instance:main] Firecracker exiting successfully. exit_code=0"
+    },
+    {
+      "name": "jailer",
+      "result": "PASS",
+      "required": true,
+      "detail": "/var/lib/agent-runtime/qualification/noble-20261124/jailer: Jailer v1.18.0"
+    },
+    {
+      "name": "ip",
+      "result": "PASS",
+      "required": true,
+      "detail": "/usr/sbin/ip"
+    },
+    {
+      "name": "nft",
+      "result": "PASS",
+      "required": true,
+      "detail": "/usr/sbin/nft"
+    },
+    {
+      "name": "unshare",
+      "result": "PASS",
+      "required": true,
+      "detail": "/usr/bin/unshare"
+    },
+    {
+      "name": "mkfs.ext4",
+      "result": "PASS",
+      "required": true,
+      "detail": "/usr/sbin/mkfs.ext4"
+    },
+    {
+      "name": "e2fsck",
+      "result": "PASS",
+      "required": true,
+      "detail": "/usr/sbin/e2fsck"
+    },
+    {
+      "name": "artifact_provenance",
+      "result": "WARN",
+      "required": false,
+      "detail": "supported matching VMM/Jailer releases and image signatures not established by binary presence"
+    },
+    {
+      "name": "host_environment",
+      "result": "WARN",
+      "required": false,
+      "detail": "amazon; actual guest boot still required"
+    },
+    {
+      "name": "nested_virtualization",
+      "result": "WARN",
+      "required": false,
+      "detail": "intel nested=Y; amd nested=unavailable: open /sys/module/kvm_amd/parameters/nested: no such file or directory; module values do not prove nested guest boot"
+    }
+  ]
+}

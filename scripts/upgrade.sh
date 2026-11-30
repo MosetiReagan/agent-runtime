@@ -64,7 +64,7 @@ if [[ "$operation" == install ]]; then
     echo 'verification keyring must be protected and root-owned' >&2
     exit 1
   }
-  name="agent-runtime-$version-linux-amd64.tar.gz"
+  name="runstead-$version-linux-amd64.tar.gz"
   cp -- "$archive" "$scratch/$name"
   cp -- "$manifest" "$scratch/SHA256SUMS"
   cp -- "$signature" "$scratch/signature"
@@ -86,13 +86,13 @@ if [[ "$operation" == install ]]; then
     install -d -m 0755 "$scratch/release/bin"
     (
       cd "$scratch/release"
-      for binary in agent-runtime host-agent guest-agent runtime control-plane; do
+      for binary in runstead agent-runtime host-agent guest-agent runtime control-plane; do
         tar -xOzf "../$name" --occurrence=1 -- "bin/$binary" > "bin/$binary"
         [[ -s "bin/$binary" ]]
         chmod 0755 "bin/$binary"
       done
       printf '%s\n' "$digest" > archive.sha256
-      sha256sum bin/agent-runtime bin/host-agent bin/guest-agent bin/runtime bin/control-plane > binaries.sha256
+      sha256sum bin/runstead bin/agent-runtime bin/host-agent bin/guest-agent bin/runtime bin/control-plane > binaries.sha256
     )
     sync -f "$scratch/release"
     mv -T -- "$scratch/release" "$release"

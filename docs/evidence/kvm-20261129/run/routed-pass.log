@@ -1,0 +1,53 @@
+python3 scripts/verify.py infrastructure
+Running hardware-preflight
+PASSED                   hardware-preflight
+Running firecracker-jailer-guest
+FAILED                   firecracker-jailer-guest
+
+NOT_RUN                  guest-network-enforcement
+Running cgroup-resource-enforcement
+FAILED                   cgroup-resource-enforcement
+Traceback (most recent call last):
+  File "/home/ubuntu/agent-runtime/scripts/qualify_host.py", line 111, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/ubuntu/agent-runtime/scripts/qualify_host.py", line 83, in main
+    machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 154, in create
+    value = self.client.request(
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 114, in request
+    with self._response(method, path, payload, key) as response:
+  File "/usr/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 96, in _response
+    raise RuntimeErrorResponse(response.status, response.read(65536).decode(errors="replace"))
+agent_runtime.RuntimeErrorResponse: runtime HTTP 409: {"code":"PROVISIONING_FAILED","message":"provisioning failed","request_id":"9ac91b4f28d76c578606b3a45dae7dc2"}
+
+
+Running process-termination-recovery
+FAILED                   process-termination-recovery
+Traceback (most recent call last):
+  File "/home/ubuntu/agent-runtime/scripts/qualify_host.py", line 111, in <module>
+    raise SystemExit(main())
+                     ^^^^^^
+  File "/home/ubuntu/agent-runtime/scripts/qualify_host.py", line 83, in main
+    machine = client.machines.create(args.template, resources, idempotency_key=str(uuid.uuid4()))
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 154, in create
+    value = self.client.request(
+            ^^^^^^^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 114, in request
+    with self._response(method, path, payload, key) as response:
+  File "/usr/lib/python3.12/contextlib.py", line 137, in __enter__
+    return next(self.gen)
+           ^^^^^^^^^^^^^^
+  File "/home/ubuntu/agent-runtime/sdk/python/agent_runtime/__init__.py", line 96, in _response
+    raise RuntimeErrorResponse(response.status, response.read(65536).decode(errors="replace"))
+agent_runtime.RuntimeErrorResponse: runtime HTTP 409: {"code":"PROVISIONING_FAILED","message":"provisioning failed","request_id":"184003500965ed457a19fa9f391c1e46"}
+
+
+Verification report /home/ubuntu/agent-runtime/.artifacts/verification/infrastructure-4iotp5u5/report.json
+make: *** [Makefile:22: verify-infrastructure] Error 1

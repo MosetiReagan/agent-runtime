@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -201,9 +202,51 @@ func (t *Trace) send(ctx context.Context, entries []span) error {
 	if err != nil {
 		return err
 	}
-	response.Body.Close()
 	if response.StatusCode < 200 || response.StatusCode >= 300 {
+		response.Body.Close()
 		return errors.New("OTLP HTTP export failed")
+	}
+	defer response.Body.Close()
+	body, err := io.ReadAll(io.LimitReader(response.Body, (64<<10)+1))
+	if err != nil || len(body) > 64<<10 {
+		return errors.New("OTLP HTTP response is unreadable or oversized")
+	}
+	if len(bytes.TrimSpace(body)) == 0 {
+		return nil
+	}
+	var result map[string]json.RawMessage
+	if err := json.Unmarshal(body, &result); err != nil {
+		return errors.New("OTLP HTTP response is invalid JSON")
+	}
+	if raw := result["partialSuccess"]; len(raw) > 0 && string(raw) != "null" {
+		var partial map[string]json.RawMessage
+		if err := json.Unmarshal(raw, &partial); err != nil {
+			return errors.New("OTLP partial-success response is invalid")
+		}
+		var rejected bool
+		if count := partial["rejectedSpans"]; len(count) > 0 && string(count) != "null" {
+			var number uint64
+			if err := json.Unmarshal(count, &number); err != nil {
+				var encoded string
+				if stringErr := json.Unmarshal(count, &encoded); stringErr != nil {
+					return errors.New("OTLP partial-success response has an invalid rejected-span count")
+				}
+				number, err = strconv.ParseUint(encoded, 10, 64)
+				if err != nil {
+					return errors.New("OTLP partial-success response has an invalid rejected-span count")
+				}
+			}
+			rejected = number > 0
+		}
+		var message string
+		if rawMessage := partial["errorMessage"]; len(rawMessage) > 0 {
+			if err := json.Unmarshal(rawMessage, &message); err != nil {
+				return errors.New("OTLP partial-success response has an invalid error message")
+			}
+		}
+		if rejected || message != "" {
+			return errors.New("OTLP collector partially rejected exported spans")
+		}
 	}
 	return nil
 }

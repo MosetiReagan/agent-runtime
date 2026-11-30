@@ -1,0 +1,6 @@
+{
+  "status": "PASSED",
+  "exit_code": 0,
+  "stdout": "{\"machine_id\": \"06157926dd55fe4e6751bd86a032483a\", \"check\": \"recovery\", \"cgroups\": {\"cpu.max\": \"100000 100000\", \"memory.max\": \"402653184\", \"pids.max\": \"128\"}, \"seccomp\": \"filter\", \"cleanup\": \"destroyed\", \"observed_at\": 1795932320}\n",
+  "stderr": ""
+}

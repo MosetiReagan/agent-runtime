@@ -1,7 +1,8 @@
 # Supporting services only. No privileged/containerized VM-isolation substitute.
 services:
   postgres:
-    image: postgres:16.6
+    image: postgres:16.15@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657 # reviewed version; update tag and digest together
+    restart: unless-stopped
     environment:
       POSTGRES_DB: agent_runtime
       POSTGRES_USER: agent_runtime

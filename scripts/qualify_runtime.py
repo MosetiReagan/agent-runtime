@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import platform
+import re
 import shlex
 import statistics
 import sys
@@ -16,7 +17,7 @@ import uuid
 from urllib.parse import urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "sdk" / "python"))
-from agent_runtime import Client, RuntimeErrorResponse
+from runstead import Client, RuntimeErrorResponse
 
 
 class Evidence:
@@ -62,6 +63,18 @@ def require(condition, message):
 def enter(machine, state, action):
     action()
     return machine.wait_for_state(state, timeout=180)
+
+
+def cleanup_failed_create(client, error):
+    if error.code != "PROVISIONING_FAILED":
+        return
+    machine_id = error.machine_id
+    require(machine_id and re.fullmatch(r"[a-f0-9]{32}", machine_id),
+            "provisioning failure did not identify an allocated machine")
+    machine = client.machines.get(machine_id)
+    require(machine.id == machine_id and machine.value["state"] == "FAILED",
+            "cannot confirm the failed machine for cleanup")
+    enter(machine, "DESTROYED", machine.destroy)
 
 
 def confirm_isolation(other, machine_id):
@@ -128,10 +141,16 @@ def exercise(client, other, args, evidence, number):
         evidence.measure("download", lambda: check_download(marker))
         if args.resize_to:
             def resize():
+                def filesystem_bytes():
+                    output = checked_exec(machine, "df -B1 --output=size /").stdout.strip()
+                    return int(output.rpartition("\n")[2])
+
+                original_size = filesystem_bytes()
                 result = machine.resize_disk(args.resize_to)
                 require(result["resources"]["disk_gb"] == args.resize_to, "allocation did not increase")
                 value = checked_exec(machine, "cat /sys/class/block/vda/size").stdout.strip()
                 require(int(value) * 512 >= args.resize_to << 30, "guest block size did not increase")
+                require(filesystem_bytes() > original_size, "guest root filesystem did not grow")
             evidence.measure("live_disk_growth", resize)
         evidence.measure("stop", lambda: enter(machine, "STOPPED", machine.stop))
         checkpoint = evidence.measure("checkpoint", machine.checkpoint)
@@ -154,7 +173,15 @@ def exercise(client, other, args, evidence, number):
         machine.restart(restart_key)
         evidence.measure("restart_data", lambda: check_download(marker))
         return True
-    except (ValueError, OSError, RuntimeError, RuntimeErrorResponse, TimeoutError):
+    except RuntimeErrorResponse as error:
+        if machine is None and error.code == "PROVISIONING_FAILED":
+            try:
+                evidence.measure("destroy_failed_create", lambda: cleanup_failed_create(client, error))
+            except Exception:
+                pass
+        return False
+    except Exception as error:
+        evidence.record("iteration_failure", time.perf_counter_ns(), "FAILED", type(error).__name__)
         return False
     finally:
         if machine is not None:
@@ -199,14 +226,15 @@ def main():
             args.network = fixture
         except (AttributeError, TypeError, ValueError, OSError, RuntimeError) as error:
             parser.error(str(error))
-    key = os.getenv("AGENT_RUNTIME_API_KEY")
+    key = os.getenv("RUNSTEAD_API_KEY") or os.getenv("AGENT_RUNTIME_API_KEY")
     if not key:
-        parser.error("set AGENT_RUNTIME_API_KEY")
+        parser.error("set RUNSTEAD_API_KEY")
     url = "unix://" + args.socket
     client = Client(key, url)
-    other_key = os.getenv("AGENT_RUNTIME_TEST_OTHER_KEY")
+    other_key = os.getenv("RUNSTEAD_TEST_OTHER_KEY") or os.getenv("AGENT_RUNTIME_TEST_OTHER_KEY")
     other = Client(other_key, url) if other_key else None
     evidence = Evidence()
+    initial_identity = client.request("GET", "/version")
     with concurrent.futures.ThreadPoolExecutor(max_workers=args.parallel) as pool:
         passed = list(pool.map(lambda number: exercise(client, other, args, evidence, number), range(args.iterations)))
     observed_version = None
@@ -215,6 +243,8 @@ def main():
     except Exception:
         pass
     result = {
+        "observed_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
+        "runtime_identity": observed_version,
         "observed_environment": {"kernel": platform.release(), "architecture": platform.machine(),
                                  "runtime_api_version": observed_version},
         "configuration": {"template": args.template, "cpu": args.cpu, "memory_mb": args.memory, "disk_gb": args.disk,
@@ -226,6 +256,8 @@ def main():
         ] if not enabled],
         "passed_iterations": sum(passed), "measurements": evidence.rows, "summary": evidence.summary(),
     }
+    if initial_identity != observed_version:
+        evidence.record("runtime_identity_stable", time.perf_counter_ns(), "FAILED", "runtime changed during qualification")
     with args.output.open("x", encoding="utf-8") as output:
         json.dump(result, output, indent=2)
         output.write("\n")

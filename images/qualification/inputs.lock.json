@@ -1,6 +1,6 @@
 {
-  "image_version": "0.1.0-dev.3.noble.20261124",
-  "install_dir": "/var/lib/agent-runtime/qualification/noble-20261124",
+  "image_version": "0.1.0-dev.4.noble.20261124",
+  "install_dir": "/var/lib/agent-runtime/qualification/noble-20261124-dev.4",
   "source_date_epoch": 1795478400,
   "filesystem": {
     "size_mib": 768,
@@ -38,8 +38,8 @@
   },
   "firecracker_url": "https://github.com/firecracker-microvm/firecracker/releases/download/v1.18.0/firecracker-v1.18.0-x86_64.tgz",
   "runtime": {
-    "revision": "926381bc1370c58c4e146ff7c71833f9a4f3451a",
-    "version": "0.1.0-dev.3",
-    "sha256": "e918eed5aafa8d6f06d827009ceb3486cc36c1c42add15708a1aca7a0bc33693"
+    "revision": "e6bdcdc927332f7731751053e18ee12d98177af8",
+    "version": "0.1.0-dev.4",
+    "sha256": "fade688ead3325c8ba3159fc427338a671f3eb6773b1bfadafc804d5a0009060"
   }
 }

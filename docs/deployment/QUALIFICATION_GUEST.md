@@ -1,7 +1,7 @@
 # Stage the qualification guest
 
 The Linux amd64 test guest combines Canonical's Ubuntu 24.04 minimal userland,
-Amazon Linux's 6.18 microVM kernel, the audited dev.3 guest agent, and the
+Amazon Linux's 6.18 microVM kernel, the dev.4 guest agent, and the
 reviewed Firecracker and Jailer 1.18.0 pair. The bundle includes the binary
 manifest signed with a local test key, its public key, the kernel config,
 source and license records, and a host configuration template.
@@ -17,7 +17,7 @@ credential on the runtime's read-only bootstrap drive.
 ## Install on a dedicated KVM test host
 
 Transfer the compressed qualification bundle, its checksum file, and the
-dev.3 Debian package to an authorized Debian or Ubuntu amd64 KVM host. Verify the
+dev.4 Debian package to an authorized Debian or Ubuntu amd64 KVM host. Verify the
 outer checksum against the trusted development copy before unpacking.
 Use a fresh dedicated test host with systemd 254 or later, Python 3.11 or
 later, make, `jq`, OpenSSL, GNU tar, and zstd. The preflight uses
@@ -25,38 +25,43 @@ iproute2, nftables and e2fsprogs. The hardware requirements cover KVM and
 delegation.
 [Hardware requirements](HARDWARE_REQUIREMENTS.md)
 
+On the dedicated dev.3 test node, stop its test API and supervisor before
+installing dev.4. The new manifest uses a versioned directory so the failed
+dev.3 artifacts remain available for reproduction. Use the new host template
+when pointing the test services at the dev.4 artifacts.
+
 ```sh
 cd /var/tmp
-name=agent-runtime-qualification-noble-20261124
+name=agent-runtime-qualification-noble-20261124-dev.4
 sha256sum --check --strict "$name.tar.zst.sha256"
 stage=$(mktemp -d)
 tar --zstd -xf "$name.tar.zst" -C "$stage"
 cd "$stage/$name"
 sha256sum --check --strict SHA256SUMS
-sudo dpkg -i '/var/tmp/agent-runtime_0.1.0~dev.3_amd64.deb'
+sudo dpkg -i '/var/tmp/runstead_0.1.0~dev.4_amd64.deb'
 sudo systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf
 
-dest=/var/lib/agent-runtime/qualification/noble-20261124
+dest=/var/lib/agent-runtime/qualification/noble-20261124-dev.4
 sudo install -d -m 0755 "$(dirname "$dest")"
 sudo mkdir -m 0755 "$dest"
 sudo install -m 0755 firecracker jailer "$dest/"
 sudo install -m 0644 kernel artifacts.json artifacts.sig publisher.pem firecracker.lock.json "$dest/"
 sudo cp --sparse=always rootfs.ext4 "$dest/rootfs.ext4"
 sudo chmod 0644 "$dest/rootfs.ext4"
-sudo /usr/bin/agent-runtime artifacts verify \
+sudo /usr/bin/runstead artifacts verify \
   --manifest "$dest/artifacts.json" --signature "$dest/artifacts.sig" \
   --public-key "$dest/publisher.pem" --release-lock "$dest/firecracker.lock.json"
 
 umask 077
-export AGENT_RUNTIME_API_KEY=$(openssl rand -hex 32)
-digest=$(printf '%s' "$AGENT_RUNTIME_API_KEY" | sha256sum)
+export RUNSTEAD_API_KEY=$(openssl rand -hex 32)
+digest=$(printf '%s' "$RUNSTEAD_API_KEY" | sha256sum)
 jq --arg digest "${digest%% *}" '.api_keys[0].sha256 = $digest' \
   host.qualification.example.json > "$stage/host.json"
 sudo install -d -m 0755 /etc/agent-runtime
 sudo install -m 0600 "$stage/host.json" /etc/agent-runtime/host.json
 sudo install -m 0644 /usr/share/doc/agent-runtime/examples/api.example.json /etc/agent-runtime/api.json
 qualification_path="$dest:/usr/sbin:/usr/bin:/sbin:/bin"
-sudo /usr/bin/env "PATH=$qualification_path" /usr/bin/agent-runtime doctor \
+sudo /usr/bin/env "PATH=$qualification_path" /usr/bin/runstead doctor \
   --json --storage-path /var/lib/agent-runtime
 sudo systemctl daemon-reload
 sudo systemctl start agent-runtime-host.service agent-runtime-api.service
@@ -64,7 +69,7 @@ for attempt in $(seq 30); do
   if sudo test -S /run/agent-runtime/host.sock; then break; fi
   sleep 1
 done
-sudo --preserve-env=AGENT_RUNTIME_API_KEY /usr/bin/agent-runtime machines list
+sudo --preserve-env=RUNSTEAD_API_KEY /usr/bin/runstead machines list
 ```
 
 Keep the test API credential in the current shell for the infrastructure
@@ -76,12 +81,12 @@ execution, storage, isolation and recovery.
 
 Use Linux amd64 with Python 3.11 or later, fakeroot, e2fsprogs 1.47.0, GNU tar,
 curl, the Canonical `ubuntu-cloudimage-keyring`, GnuPG, RPM and rpm2cpio,
-GNU cpio, and OpenSSL. The dev.3 archive is pinned to revision `926381b`.
+GNU cpio, and OpenSSL. The dev.4 archive is pinned to revision `e6bdcdc`.
 Use the original release archive or rebuild it at that revision with Go 1.27.4.
 Vendor downloads are cached and rechecked against their pins and signatures.
 
 ```sh
-release=.artifacts/agent-runtime-0.1.0-dev.3-linux-amd64
+release=.artifacts/runstead-0.1.0-dev.4-linux-amd64
 fakeroot -- python3 scripts/build_qualification_guest.py \
   --runtime-archive "$release/${release##*/}.tar.gz" \
   --cache .artifacts/qualification-inputs-20261124 \
@@ -98,3 +103,11 @@ The Ubuntu inventory records the exact source package and copyright-file
 hash for every installed Ubuntu binary package. The bundle includes the
 licensed Firecracker notices, the matching kernel source RPM location and its
 GPL notices, and the runtime and Go notices.
+
+
+Rebuilding this historical bundle now requires explicit
+`--acknowledge-provenance` after reviewing its pinned inputs. A generated test
+publisher key is labeled throwaway-only and is not production trust. The pinned
+runtime archive and historical evidence remain unchanged. New restricted guest
+or host capability settings require a new signed image and the
+[hardening qualification procedure](HARDENING_PROFILES.md).

@@ -1,0 +1,17 @@
+{
+  "command": [
+    "openssl",
+    "pkey",
+    "-pubin",
+    "-in",
+    "/var/lib/agent-runtime/qualification/noble-20261124/publisher.pem",
+    "-outform",
+    "DER",
+    "-out",
+    "/home/ubuntu/agent-runtime/.artifacts/qualification-session/20261129T042938Z/publisher.der"
+  ],
+  "exit_code": 0,
+  "seconds": 0.004,
+  "stdout": "",
+  "stderr": ""
+}

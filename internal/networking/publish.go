@@ -8,7 +8,7 @@ import (
 	"net/netip"
 	"strings"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type PublishConfig struct {

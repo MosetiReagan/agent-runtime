@@ -1,0 +1,344 @@
+{
+  "observed_at": "2026-11-29T04:48:33.892635+00:00",
+  "repository": "MosetiReagan/agent-runtime",
+  "qualification_result": "FAILED",
+  "harness_revision": "7e1f96c7bf53af76e39f28b571a0d88dbb00782f",
+  "runtime_version": "0.1.0-dev.3",
+  "runtime_revision_declared_by_release": "926381bc1370c58c4e146ff7c71833f9a4f3451a",
+  "artifact_sha256": {
+    "agent-runtime_0.1.0~dev.3_amd64.deb": "ade0b7bf323698c88fc918a0934131d0a024a21cb4420f0eacb91f115dcbf3cd",
+    "agent-runtime-qualification-noble-20261124.tar.zst": "e2468621a02af2f49979628ff907b2e02097b8dd435f8a3dfbf6eab978edf3f8",
+    "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+    "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460",
+    "kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+    "rootfs.ext4": "b0a5eac2554a0b2d2e1cd7ec78a91bfb1b3f1f1fb2b1dd2500dff41e118bde41",
+    "artifacts.json": "8cf3e26025fa6969cd02cef85d407eec6dc5576271df4fae004587a4ba69732b",
+    "artifacts.sig": "c6d0c27028e3df3c5f5f8dcb9576c4702e32a1e2ab0fe4383e3aa6c099adfbb9",
+    "publisher.pem DER": "56796e330aae485f6139255ad1015fb05065d9f21fad564b6b7ccae9ad554af2"
+  },
+  "root_cause": "Pinned Amazon microVM kernel disables CONFIG_BLK_DEV_WRITE_MOUNTED; Ubuntu resize2fs 1.47.0 opens mounted /dev/vda O_RDWR and receives EBUSY. guest-agent exits on initial GrowRoot before vsock listener startup.",
+  "command_timings_seconds": {
+    "initial_make_verify_infrastructure": 192.872,
+    "routed_make_verify_infrastructure": 191.397,
+    "separate_persistent_guest_setup": 62.402
+  },
+  "native_authenticated_readiness_successes": 0,
+  "native_create_failure_elapsed_ms": {
+    "initial": [
+      66772.97,
+      67289.782
+    ],
+    "routed": [
+      65881.246,
+      65938.995
+    ]
+  },
+  "diagnostic_filesystem_bytes_before": 774307840,
+  "diagnostic_filesystem_bytes_after": 774307840,
+  "test_cases": [
+    {
+      "test": "Harness, package, runtime and guest binary provenance",
+      "status": "PASSED",
+      "observed_result_or_reason": "Harness 7e1f96c7; trusted dev.3 Debian checksum matches release; runtime reports 0.1.0-dev.3; signed guest-agent hash matches installed package. Source revision 926381b is declared by release notes, not embedded in buildvcs=false binaries.",
+      "evidence": [
+        "run/artifact-provenance-final.json",
+        "run/artifact-checksums.json"
+      ]
+    },
+    {
+      "test": "Signed manifest and Firecracker release lock",
+      "status": "PASSED",
+      "observed_result_or_reason": "Publisher authentication and all content hashes verified before and after tests; Firecracker and Jailer v1.18.0.",
+      "evidence": [
+        "run/signed-artifact-verification.json",
+        "run/artifact-provenance-final.json"
+      ]
+    },
+    {
+      "test": "Usable KVM and host preflight",
+      "status": "PASSED",
+      "observed_result_or_reason": "Root opened /dev/kvm, observed KVM API 12 and created/closed empty VM; documented doctor preflight also passed.",
+      "evidence": [
+        "run/root-kvm-probe.json",
+        "nonrouted/hardware-preflight.log"
+      ]
+    },
+    {
+      "test": "Delegated cgroup v2 controllers",
+      "status": "PASSED",
+      "observed_result_or_reason": "CPU, memory and PID controllers delegated to test supervisor; real VMM cgroups and limits observed.",
+      "evidence": [
+        "run/baseline.json",
+        "run/settled-host-observations.json"
+      ]
+    },
+    {
+      "test": "Private API and fresh tenant credentials",
+      "status": "PASSED",
+      "observed_result_or_reason": "Authenticated empty inventory and API version read succeeded; invalid credential received HTTP 401. Two random test credentials were configured without logging their values.",
+      "evidence": [
+        "run/private-api-list.json",
+        "run/private-api-auth-rejection.json"
+      ]
+    },
+    {
+      "test": "Tenant object boundary",
+      "status": "PASSED",
+      "observed_result_or_reason": "Second tenant received HTTP 404 for all four initial failed machine records. This proves object access control on those records, not successful live guest isolation.",
+      "evidence": [
+        "run/failed-create-cleanup.json"
+      ]
+    },
+    {
+      "test": "Initial nonrouted qualification harness",
+      "status": "FAILED",
+      "observed_result_or_reason": "0/2 lifecycle iterations passed. Both creates failed with PROVISIONING_FAILED before readiness; resource and recovery helper cases also failed during create.",
+      "evidence": [
+        "nonrouted/report.json",
+        "nonrouted/qualified-runtime.json",
+        "run/initial-pass.log"
+      ]
+    },
+    {
+      "test": "Real Linux boot with signed pinned image",
+      "status": "PASSED",
+      "observed_result_or_reason": "Direct disposable jailed diagnostic VMM using unchanged signed kernel and rootfs mounted ext4 and started Ubuntu systemd. Normal guest-agent startup then failed.",
+      "evidence": [
+        "run/pinned-guest-serial.log",
+        "run/journal-diagnostic.serial.log"
+      ]
+    },
+    {
+      "test": "Authenticated guest readiness over vsock",
+      "status": "FAILED",
+      "observed_result_or_reason": "Guest agent exits on startup resize2fs EBUSY before ListenVSock; native create times out and returns HTTP 409 PROVISIONING_FAILED. A VMM UDS CONNECT 1024 received EOF.",
+      "evidence": [
+        "run/journal-diagnostic.serial.log",
+        "run/jailed-root-and-vsock-observations.json",
+        "nonrouted/qualified-runtime.json",
+        "routed/qualified-runtime.json"
+      ]
+    },
+    {
+      "test": "Authenticated commands and file transfer",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "No native API machine reached authenticated RUNNING readiness, so guest command and upload/download acceptance checks were unreachable.",
+      "evidence": [
+        "nonrouted/qualified-runtime.json",
+        "routed/qualified-runtime.json"
+      ]
+    },
+    {
+      "test": "Stop/start persistence and restart data",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "Lifecycle sequence aborted at machine create; no marker could be uploaded.",
+      "evidence": [
+        "nonrouted/qualified-runtime.json",
+        "routed/qualified-runtime.json"
+      ]
+    },
+    {
+      "test": "Checkpoint create/restore and restored contents",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "Lifecycle sequence aborted at machine create.",
+      "evidence": [
+        "nonrouted/qualified-runtime.json",
+        "routed/qualified-runtime.json"
+      ]
+    },
+    {
+      "test": "Firecracker block-device growth, diagnostic only",
+      "status": "PASSED",
+      "observed_result_or_reason": "Direct disposable shell-init diagnostic expanded backing disk from 2147483648 to 3221225472 bytes; Firecracker PATCH returned 204 and guest block sectors grew 4194304 to 6291456. This is not a native runtime resize acceptance pass.",
+      "evidence": [
+        "run/disk-growth-diagnostic.json",
+        "run/disk-growth-diagnostic.serial.log"
+      ]
+    },
+    {
+      "test": "Guest filesystem growth",
+      "status": "FAILED",
+      "observed_result_or_reason": "df -B1 / remained 774307840 bytes before and after block expansion and attempted resize. resize2fs 1.47.0 exited 1 with EBUSY. O_RDONLY open succeeded while O_RDWR returned errno 16.",
+      "evidence": [
+        "run/disk-growth-diagnostic.serial.log",
+        "run/kernel-resize-compatibility.txt"
+      ]
+    },
+    {
+      "test": "Jailer UID/GID and chroot identity",
+      "status": "PASSED",
+      "observed_result_or_reason": "Observed distinct nonzero assigned VMM UID/GIDs; /proc/PID/root inode/device matched its owned jail and differed from the host root.",
+      "evidence": [
+        "run/routed-host-observations.jsonl",
+        "run/jailed-root-and-vsock-observations.json"
+      ]
+    },
+    {
+      "test": "VMM seccomp filter active",
+      "status": "PASSED",
+      "observed_result_or_reason": "Settled VMM process status reported Seccomp: 2. A launch-time observer also captured a pre-filter transition; that sample is not treated as a settled VMM result.",
+      "evidence": [
+        "run/settled-host-observations.json"
+      ]
+    },
+    {
+      "test": "Kernel CPU, memory and PID limits installed",
+      "status": "PASSED",
+      "observed_result_or_reason": "cpu.max=100000 100000; memory.max=671088640 for 512 MiB guests and 402653184 for 256 MiB guests; pids.max=128. Settled VMM recorded 27 CPU throttle periods and 81303 throttled microseconds.",
+      "evidence": [
+        "run/routed-host-observations.jsonl",
+        "run/settled-host-observations.json"
+      ]
+    },
+    {
+      "test": "Full cgroup resource harness",
+      "status": "FAILED",
+      "observed_result_or_reason": "Resource helper aborted at guest create; active kernel values were independently observed, but helper acceptance did not pass.",
+      "evidence": [
+        "nonrouted/cgroup-resource-enforcement.log",
+        "routed/cgroup-resource-enforcement.log"
+      ]
+    },
+    {
+      "test": "Memory and PID limits under pressure",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "No ready guest resource workload ran. Reading installed kernel limits does not establish OOM or fork-limit behavior.",
+      "evidence": [
+        "run/settled-host-observations.json"
+      ]
+    },
+    {
+      "test": "Termination/recovery harness",
+      "status": "FAILED",
+      "observed_result_or_reason": "Both helper runs failed provisioning their owned guest, before upload or pidfd_send_signal.",
+      "evidence": [
+        "nonrouted/process-termination-recovery.log",
+        "routed/process-termination-recovery.log"
+      ]
+    },
+    {
+      "test": "VMM termination with data recovery",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "No ready persistent runtime guest existed for the recovery marker. Diagnostic VMM termination/cleanup is not counted as data recovery.",
+      "evidence": [
+        "run/journal-diagnostic.json",
+        "run/supervisor-restart-attempt.json"
+      ]
+    },
+    {
+      "test": "Independent allow and deny endpoint listeners",
+      "status": "PASSED",
+      "observed_result_or_reason": "Both test-owned HTTP listeners returned HTTP 200 and expected marker from each of two independent client namespaces; no Internet deny endpoints were contacted.",
+      "evidence": [
+        "run/network-fixture-setup.json",
+        "run/network-fixture-description.txt"
+      ]
+    },
+    {
+      "test": "Routed qualification with backups enabled",
+      "status": "FAILED",
+      "observed_result_or_reason": "Configured --network-fixture and --backups; 0/2 iterations passed because create failed before readiness.",
+      "evidence": [
+        "routed/report.json",
+        "routed/qualified-runtime.json",
+        "run/routed-pass.log"
+      ]
+    },
+    {
+      "test": "TAP, namespace, route, nftables and lease provisioning",
+      "status": "PASSED",
+      "observed_result_or_reason": "Live test VMM namespace contained UP tap0 and uplink0, routes, and expected nft policy; host routes and nft tables plus durable leases were captured. No traffic policy success is implied.",
+      "evidence": [
+        "run/settled-host-observations.json",
+        "run/network-64c453eac92c63465e649e6320396fe0-17925.json"
+      ]
+    },
+    {
+      "test": "Observed guest egress allow/deny decisions",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "Configured responsive fixtures were not reached because guest failed before network setup and vsock readiness. Raw harness generic reason says no fixture exercised; it does not mean the fixture was absent.",
+      "evidence": [
+        "routed/qualified-runtime.json",
+        "routed/report.json",
+        "run/settled-host-observations.json"
+      ]
+    },
+    {
+      "test": "Published port ingress allow/deny decisions",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "Publishing policy was configured, but no ready guest listener or published machine could be created. Endpoint preflight responses are not guest ingress results.",
+      "evidence": [
+        "run/network-fixture-description.txt",
+        "routed/qualified-runtime.json"
+      ]
+    },
+    {
+      "test": "Supervisor restart marker and VMM survival",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "After recovering capacity, separate persistent create failed with PROVISIONING_FAILED in 62.402 seconds. Marker upload and live supervisor restart were unreachable. No survived/cold-started classification is asserted.",
+      "evidence": [
+        "run/supervisor-restart-attempt.json"
+      ]
+    },
+    {
+      "test": "Encrypted backup and restore",
+      "status": "NOT_RUN",
+      "observed_result_or_reason": "Fresh root-only binary key and dedicated local archive/replica directories were configured; --backups was requested. Create failed before any backup or restore. Same-host replica storage is not off-host durability.",
+      "evidence": [
+        "routed/qualified-runtime.json",
+        "run/final-cleanup-before-service-stop.json"
+      ]
+    },
+    {
+      "test": "Hosted placement, fencing and replica recovery",
+      "status": "BLOCKED_INFRASTRUCTURE",
+      "observed_result_or_reason": "Only this host is available/configured for the run; no second qualified dedicated node, enrollment, external fencing endpoint, or off-host replica was supplied.",
+      "evidence": [
+        "run/network-fixture-description.txt"
+      ]
+    },
+    {
+      "test": "Harness cleanup after failed create",
+      "status": "FAILED",
+      "observed_result_or_reason": "Each harness run left four FAILED persistent machine records and disks. Because create raised, the harness had no returned machine handle to destroy; these allocations eventually caused CAPACITY_EXCEEDED in the first separate setup attempt.",
+      "evidence": [
+        "run/initial-cleanup-before-operator.json",
+        "run/routed-cleanup-before-operator.json",
+        "run/supervisor-restart-attempt1-capacity.json"
+      ]
+    },
+    {
+      "test": "Explicit destroy and VMM resource cleanup",
+      "status": "PASSED",
+      "observed_result_or_reason": "All nine runtime failed-create machines explicitly destroyed. No live VMM/Jailer process, guest jail, process receipt, address lease, or per-guest cgroup remained. Destroyed metadata retained as audit history.",
+      "evidence": [
+        "run/failed-create-cleanup.json",
+        "run/routed-failed-create-cleanup.json",
+        "run/supervisor-attempt-cleanup.json",
+        "run/final-cleanup-before-service-stop.json"
+      ]
+    },
+    {
+      "test": "Network fixture cleanup and test service shutdown",
+      "status": "PASSED",
+      "observed_result_or_reason": "Removed test listeners, namespaces and bridge; runtime TAP/veth/routes/nft tables/leases absent; restored ip_forward=0. Test API and supervisor stopped, MainPID=0, private sockets absent.",
+      "evidence": [
+        "run/network-cleanup-final.json",
+        "run/test-service-stop.json"
+      ]
+    },
+    {
+      "test": "Credential redaction and source integrity",
+      "status": "PASSED",
+      "observed_result_or_reason": "Exact primary and secondary credentials absent from 94 inspected evidence/log files. Git checkout remains clean; original signed inputs reverified unchanged.",
+      "evidence": [
+        "run/credential-redaction-check.json",
+        "run/git-status-final.json",
+        "run/artifact-provenance-final.json"
+      ]
+    }
+  ],
+  "cleanup_result": "PASSED",
+  "source_edits": false,
+  "publication_note": "Observed source_edits refers to qualification at the pinned revision. This publication changes documentation/evidence only. Evidence references are relative to this JSON file; raw log command paths remain historical."
+}

@@ -1,0 +1,22 @@
+{
+  "command": [
+    "systemctl",
+    "show",
+    "agent-runtime-host.service",
+    "agent-runtime-api.service",
+    "-p",
+    "ActiveState",
+    "-p",
+    "SubState",
+    "-p",
+    "MainPID",
+    "-p",
+    "ControlGroup",
+    "-p",
+    "Delegate"
+  ],
+  "exit_code": 0,
+  "seconds": 0.01,
+  "stdout": "MainPID=17209\nControlGroup=/system.slice/agent-runtime-host.service\nDelegate=yes\nActiveState=active\nSubState=running\n\nMainPID=17210\nControlGroup=/system.slice/agent-runtime-api.service\nDelegate=no\nActiveState=active\nSubState=running\n",
+  "stderr": ""
+}

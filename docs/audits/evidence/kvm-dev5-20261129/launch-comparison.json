@@ -1,0 +1,472 @@
+[
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "018eca61bb0e7a1b4b8972327409c3f7",
+    "stage": "failed-start",
+    "receipt": {
+      "uid": 224242,
+      "gid": 224242,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root\n600 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/firecracker.pid\n400 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/018eca61bb0e7a1b4b8972327409c3f7\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/018eca61bb0e7a1b4b8972327409c3f7-failed-start.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "018eca61bb0e7a1b4b8972327409c3f7",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 224242,
+      "gid": 224242,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 19919,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 896065,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root\n400 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/bootstrap.raw\n700 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/firecracker\n600 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/rootfs.ext4\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/run\n700 224242:224242 s /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/firecracker.pid\n400 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/kernel\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/dev\n600 224242:224242 c /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/dev/urandom\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/dev/net\n600 224242:224242 c /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/dev/kvm\n600 224242:224242 c /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/dev/userfaultfd\n700 224242:224242 s /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "19919\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/018eca61bb0e7a1b4b8972327409c3f7-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "018eca61bb0e7a1b4b8972327409c3f7",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 224242,
+      "gid": 224242,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7\n700 224242:224242 d /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root\n600 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/firecracker.pid\n400 224242:224242 f /var/lib/agent-runtime/jails/firecracker/018eca61bb0e7a1b4b8972327409c3f7/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/018eca61bb0e7a1b4b8972327409c3f7\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/018eca61bb0e7a1b4b8972327409c3f7-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "827f349f1f4da834e66c0f9bb5e18057",
+    "stage": "failed-start",
+    "receipt": {
+      "uid": 211538,
+      "gid": 211538,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root\n600 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/firecracker.pid\n400 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/827f349f1f4da834e66c0f9bb5e18057\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/827f349f1f4da834e66c0f9bb5e18057-failed-start.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "827f349f1f4da834e66c0f9bb5e18057",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 211538,
+      "gid": 211538,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 19894,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 895097,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root\n400 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/bootstrap.raw\n700 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/firecracker\n600 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/rootfs.ext4\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/run\n700 211538:211538 s /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/firecracker.pid\n400 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/kernel\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/dev\n600 211538:211538 c /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/dev/urandom\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/dev/net\n600 211538:211538 c /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/dev/kvm\n600 211538:211538 c /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/dev/userfaultfd\n700 211538:211538 s /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "19894\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/827f349f1f4da834e66c0f9bb5e18057-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "dev4-minimal-ready",
+    "machine_id": "827f349f1f4da834e66c0f9bb5e18057",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 211538,
+      "gid": 211538,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057\n700 211538:211538 d /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root\n600 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/firecracker.pid\n400 211538:211538 f /var/lib/agent-runtime/jails/firecracker/827f349f1f4da834e66c0f9bb5e18057/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/827f349f1f4da834e66c0f9bb5e18057\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/dev4-minimal-ready/827f349f1f4da834e66c0f9bb5e18057-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "2eb6d255244b2f626b71c3d7e9a4ec62",
+    "stage": "failed-start",
+    "receipt": {
+      "uid": 232142,
+      "gid": 232142,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root\n600 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/firecracker.pid\n400 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/2eb6d255244b2f626b71c3d7e9a4ec62\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/2eb6d255244b2f626b71c3d7e9a4ec62-failed-start.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "2eb6d255244b2f626b71c3d7e9a4ec62",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 232142,
+      "gid": 232142,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 23201,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 946756,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root\n400 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/bootstrap.raw\n700 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/firecracker\n600 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/rootfs.ext4\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/run\n700 232142:232142 s /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/firecracker.pid\n400 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/kernel\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/dev\n600 232142:232142 c /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/dev/urandom\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/dev/net\n600 232142:232142 c /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/dev/kvm\n600 232142:232142 c /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/dev/userfaultfd\n700 232142:232142 s /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "23201\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/2eb6d255244b2f626b71c3d7e9a4ec62-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "2eb6d255244b2f626b71c3d7e9a4ec62",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 232142,
+      "gid": 232142,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62\n700 232142:232142 d /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root\n600 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/firecracker.pid\n400 232142:232142 f /var/lib/agent-runtime/jails/firecracker/2eb6d255244b2f626b71c3d7e9a4ec62/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/2eb6d255244b2f626b71c3d7e9a4ec62\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/2eb6d255244b2f626b71c3d7e9a4ec62-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "64d73c15dcc93939b586fb083daf6df1",
+    "stage": "failed-start",
+    "receipt": {
+      "uid": 240020,
+      "gid": 240020,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root\n600 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/firecracker.pid\n400 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/64d73c15dcc93939b586fb083daf6df1\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/64d73c15dcc93939b586fb083daf6df1-failed-start.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "64d73c15dcc93939b586fb083daf6df1",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 240020,
+      "gid": 240020,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 23228,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 947694,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root\n400 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/bootstrap.raw\n700 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/firecracker\n600 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/rootfs.ext4\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/run\n700 240020:240020 s /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/firecracker.pid\n400 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/kernel\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/dev\n600 240020:240020 c /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/dev/urandom\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/dev/net\n600 240020:240020 c /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/dev/kvm\n600 240020:240020 c /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/dev/userfaultfd\n700 240020:240020 s /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "23228\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/64d73c15dcc93939b586fb083daf6df1-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "diagnostic-minimal",
+    "machine_id": "64d73c15dcc93939b586fb083daf6df1",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 240020,
+      "gid": 240020,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1\n700 240020:240020 d /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root\n600 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/rootfs.ext4\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/firecracker.pid\n400 240020:240020 f /var/lib/agent-runtime/jails/firecracker/64d73c15dcc93939b586fb083daf6df1/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/64d73c15dcc93939b586fb083daf6df1\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/diagnostic-minimal/64d73c15dcc93939b586fb083daf6df1-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "53f93a344bee5f9579ed2fe153a20e70",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 245758,
+      "gid": 245758,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 36092,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1022401,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root\n400 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/bootstrap.raw\n700 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/firecracker\n600 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/rootfs.ext4\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/run\n700 245758:245758 s /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/firecracker.pid\n400 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/kernel\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/urandom\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/net\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/kvm\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/userfaultfd\n700 245758:245758 s /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "36092\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/53f93a344bee5f9579ed2fe153a20e70-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "53f93a344bee5f9579ed2fe153a20e70",
+    "stage": "second-running",
+    "receipt": {
+      "uid": 245758,
+      "gid": 245758,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 36105,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1023481,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root\n400 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/bootstrap.raw\n700 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/firecracker\n600 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/rootfs.ext4\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/run\n700 245758:245758 s /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/firecracker.pid\n400 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/kernel\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/urandom\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/net\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/kvm\n600 245758:245758 c /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/dev/userfaultfd\n700 245758:245758 s /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "36105\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/53f93a344bee5f9579ed2fe153a20e70-second-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "53f93a344bee5f9579ed2fe153a20e70",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 245758,
+      "gid": 245758,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70\n700 245758:245758 d /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root\n600 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/rootfs.ext4\n400 245758:245758 f /var/lib/agent-runtime/jails/firecracker/53f93a344bee5f9579ed2fe153a20e70/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/53f93a344bee5f9579ed2fe153a20e70\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/53f93a344bee5f9579ed2fe153a20e70-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "e57eaff49e3e4d278929f1e7f03a20c6",
+    "stage": "first-running",
+    "receipt": {
+      "uid": 263691,
+      "gid": 263691,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 36048,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1020767,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root\n400 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/bootstrap.raw\n700 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/firecracker\n600 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/rootfs.ext4\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/run\n700 263691:263691 s /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/firecracker.pid\n400 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/kernel\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/urandom\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/net\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/kvm\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/userfaultfd\n700 263691:263691 s /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "36048\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/e57eaff49e3e4d278929f1e7f03a20c6-first-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "e57eaff49e3e4d278929f1e7f03a20c6",
+    "stage": "second-running",
+    "receipt": {
+      "uid": 263691,
+      "gid": 263691,
+      "jail_base": "firecracker",
+      "cgroup_parent": "system.slice/agent-runtime-host.service",
+      "pid": 36081,
+      "boot": "f711f660-b7cd-4a4b-8e5e-9911979627ec",
+      "start": 1021476,
+      "ready": true,
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+      "rotating_token": true,
+      "live_resize": true
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root\n400 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/bootstrap.raw\n700 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/firecracker\n600 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/rootfs.ext4\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/run\n700 263691:263691 s /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/api.sock\n600 0:0 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/firecracker.pid\n400 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/kernel\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/urandom\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/net\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/kvm\n600 263691:263691 c /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/dev/userfaultfd\n700 263691:263691 s /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/vsock.sock\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 0,
+      "stdout": "36081\n",
+      "stderr": ""
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/e57eaff49e3e4d278929f1e7f03a20c6-second-running.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  },
+  {
+    "run": "final-minimal",
+    "machine_id": "e57eaff49e3e4d278929f1e7f03a20c6",
+    "stage": "stopped",
+    "receipt": {
+      "uid": 263691,
+      "gid": 263691,
+      "jail_base": "firecracker",
+      "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab"
+    },
+    "jail": {
+      "code": 0,
+      "stdout": "700 0:0 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6\n700 263691:263691 d /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root\n600 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/rootfs.ext4\n400 263691:263691 f /var/lib/agent-runtime/jails/firecracker/e57eaff49e3e4d278929f1e7f03a20c6/root/kernel\n",
+      "stderr": ""
+    },
+    "cgroup": {
+      "code": 1,
+      "stdout": "",
+      "stderr": "find: \u2018/sys/fs/cgroup/system.slice/agent-runtime-host.service/e57eaff49e3e4d278929f1e7f03a20c6\u2019: No such file or directory\n"
+    },
+    "raw_mount_evidence": "/home/ubuntu/kvm-dev5/evidence/final-minimal/e57eaff49e3e4d278929f1e7f03a20c6-stopped.json",
+    "host_mount_snapshot_sha256": "14e1c9fce1b42b0e346bbc79878ae4306c56d7de2f1dd890a014d9b1b80086ce"
+  }
+]

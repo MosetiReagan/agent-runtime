@@ -8,9 +8,9 @@ import (
 	"net/http"
 	"strconv"
 
-	"example.org/agent-runtime/internal/networking"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/networking"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 func (b *Backend) jailerArguments(m api.Machine, uid, gid int, network *networking.RoutedPlan) ([]string, map[string]string) {

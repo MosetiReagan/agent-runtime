@@ -1,0 +1,12 @@
+{
+  "argv": [
+    "make",
+    "verify"
+  ],
+  "source_commit": "a6da73c3e2003dd292d44f95cb508ab41750d18c",
+  "clean_checkout": true,
+  "exit_code": 0,
+  "toolchain": "go1.27.4 linux/amd64",
+  "report_path": "/home/ubuntu/agent-runtime-dev4/.artifacts/verification/all-96k1pfgx/report.json",
+  "note": "Sixteen software checks passed. Its four infrastructure placeholders were blocked for the unprivileged build account; the separate root KVM suites above observed the real gates."
+}

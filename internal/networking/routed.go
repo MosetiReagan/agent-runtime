@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type Config struct {

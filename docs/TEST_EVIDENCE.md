@@ -108,3 +108,83 @@ changes. The dev.3 verification then passed all 16 software gates, including
 the simulated SDK and CLI workflow, PostgreSQL, and the archive, Debian and
 RPM checks. The four host acceptance gates reported `BLOCKED_INFRASTRUCTURE`.
 [Baseline](audits/INITIAL_IMPLEMENTATION_AUDIT.md) · [Final commands, results, and checksums](audits/FINAL_TEST_REPORT.md)
+
+## Real KVM follow-up — 2026-11-29
+
+The signed dev.3 qualification assets were exercised with root KVM access at
+harness `7e1f96c`, using the release package declared from `926381b`. Host
+preflight, actual Linux boot, VMM identities, seccomp and cgroup assignment were
+observed. Both native lifecycle passes failed before authenticated readiness:
+`resize2fs 1.47.0` received `EBUSY` on the mounted root device under the pinned
+kernel's mounted-device write policy. The guest agent exited before vsock startup.
+
+| Command | Observed result | Elapsed |
+|---|---|---|
+| Nonrouted `make verify-infrastructure` | FAILED; 0/2 lifecycle iterations | 192.872 s |
+| Routed `make verify-infrastructure` with `--backups` | FAILED; 0/2 lifecycle iterations | 191.397 s |
+| Separate persistent-guest setup after clearing failed allocations | FAILED; HTTP 409 PROVISIONING_FAILED | 62.402 s |
+
+The independent diagnostic grew the Firecracker block device from 2 to 3 GiB,
+but `df -B1 /` remained 774,307,840 bytes. Network listeners passed independent
+client preflight; guest traffic decisions, persistence, checkpoints, supervisor
+restart and backup restore were not reached. Multi-node recovery remains
+`BLOCKED_INFRASTRUCTURE` without a second qualified node. Failed-create test
+allocations were explicitly destroyed; all test VMMs and network resources were
+removed and test services stopped. These failures do not change the earlier
+software-suite results.
+
+[Full findings and evidence](audits/KVM_QUALIFICATION_2026-11-29.md) ·
+[Raw reports and redacted logs](evidence/kvm-20261129/README.md)
+
+## Current verification and qualification — 2026-11-29
+
+The latest two-host results supersede the blocked-infrastructure status above:
+dev.5.2 single-node/routed qualification and two-node fenced recovery passed.
+The final recovery retained direct-private-TLS, EC2 stop/describe observations,
+off-host backup digest, restored machine identity, audit/metering reconciliation,
+and cleanup status. The full report is
+[fenced hosted recovery](audits/FENCED_RECOVERY_2026-11-29.md); its sanitized
+measurements are in [evidence](audits/evidence/fenced-recovery-20261129/).
+
+At source commit 3aaf47d, `make verify` passed all 16 software checks: format,
+Go vet/build/race tests, Python tests and wheel install, TypeScript build,
+simulated SDK/CLI workflow, PostgreSQL migrations/hosted tests, guest image
+tooling, Go and npm security scans, archive/Debian/RPM release checks, and docs
+contracts. The four infrastructure checks were correctly classified
+`BLOCKED_INFRASTRUCTURE` because the workspace user cannot access /dev/kvm.
+Separate dedicated-host results are recorded above and in the final KVM reports.
+
+The source adds CLI streaming and binary file transfer to the simulated
+developer workflow, checks rejection and cleanup for oversized CLI downloads,
+and tests OTLP collector partial-success responses and route redaction. The
+combined verification log and JSON report are in
+`.artifacts/verification/all-r2lfw8d_`. Software verification does not replace
+independent production security, licensing, or release-owner approval.
+
+## Runstead rename verification — 2026-11-30
+
+The Runstead rename introduces the new CLI, SDK, module, archive, and package
+names. Existing service/data paths,
+signature and credential domain strings, database migrations, image input
+locks, and historical qualification evidence retain their original identities.
+Go commands used the complete Go 1.27.4 toolchain in `/usr/local/go/bin`.
+
+| Executed check | Observed result |
+| --- | --- |
+| `make test vet` | PASSED. Go race tests, all 14 Python tests, and Go vet. Includes Python legacy-import identity and credential fallback/precedence checks. |
+| `go test -race -count=1 ./cmd/cli` | PASSED. Exercises requests with Runstead variables, legacy variables, and Runstead precedence when both are set. |
+| `go test -race -count=1 -tags integration ./tests/integration -run '^TestSimulatedDeveloperWorkflow$' -v` | PASSED. Canonical Runstead imports and environment variables exercised lifecycle, streaming execution, binary file transfer, checkpoints, cleanup, and tenant isolation against the simulated backend. |
+| `make build`, CLI version/help, and `cmp bin/runstead bin/agent-runtime` | PASSED. All binaries built; both CLI names have identical bytes and the help documents new variables and legacy aliases. |
+| `python3 scripts/verify_source.py python-sdk` | PASSED. Built and installed the `runstead` wheel into a temporary target; both import names resolve to the same installed module and client class. |
+| TypeScript `npm ci --ignore-scripts --no-audit` and `npm run build` | PASSED in a temporary source copy. Package and lockfile agree on `@runstead/client`; compiled entry point was present. |
+| Source formatting, documentation contracts, and `git diff --check` | PASSED. Checked 59 Markdown files and 232 OpenAPI references, plus shell/Python syntax. |
+| `python3 scripts/verify_release.py archive` | PASSED. Temporary-key signature verification, checksums, archive provenance, six binary SBOM entries, both Python import packages, Go notices, and independent reproduction under checkout umasks `022` and `077`. |
+| `python3 scripts/verify_release.py deb` | PASSED. Built the `runstead` Debian package and verified both CLI names and retained service/migration paths. |
+| `python3 scripts/verify_release.py rpm` | PASSED. Built the `runstead` RPM and verified both CLI names and retained service/migration paths. |
+
+Release-check command logs are local under `.artifacts/runstead-rename/`.
+Archive and package checks use temporary checkouts and test signing keys; they
+do not publish a production release or install services. No new KVM host run,
+production activation, or independent security review was performed for this
+rename. The earlier dedicated-host reports remain the hardware evidence for
+their exact pre-rename binaries. [Naming and migration](RENAMING.md)

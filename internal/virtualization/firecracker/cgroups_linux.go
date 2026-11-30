@@ -3,12 +3,14 @@
 package firecracker
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 func validCgroupParent(path string) bool {
@@ -36,7 +38,7 @@ func verifyCgroup(id string, r receipt, limits map[string]string) error {
 	return nil
 }
 
-func removeCgroup(id string, r receipt) error {
+func removeCgroup(ctx context.Context, id string, r receipt) error {
 	if r.CgroupParent == "" {
 		return nil
 	}
@@ -46,15 +48,35 @@ func removeCgroup(id string, r receipt) error {
 	} else if err != nil {
 		return err
 	}
-	data, err := os.ReadFile(filepath.Join(group, "cgroup.events"))
-	if err != nil {
+	// The leader can disappear from /proc before its final threads leave the
+	// cgroup. Wait for the kernel's population gate; never signal extra tasks
+	// or release the allocation while the owned cgroup is still populated.
+	drain, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if err := waitCgroupEmpty(drain, group); err != nil {
 		return err
-	}
-	if !strings.Contains("\n"+string(data)+"\n", "\npopulated 0\n") {
-		return errors.New("managed cgroup still has processes")
 	}
 	if err := syscall.Rmdir(group); err != nil && !errors.Is(err, syscall.ENOENT) {
 		return err
 	}
 	return nil
+}
+
+func waitCgroupEmpty(ctx context.Context, group string) error {
+	ticker := time.NewTicker(10 * time.Millisecond)
+	defer ticker.Stop()
+	for {
+		data, err := os.ReadFile(filepath.Join(group, "cgroup.events"))
+		if err != nil {
+			return err
+		}
+		if strings.Contains("\n"+string(data)+"\n", "\npopulated 0\n") {
+			return nil
+		}
+		select {
+		case <-ctx.Done():
+			return fmt.Errorf("managed cgroup still has processes: %w", ctx.Err())
+		case <-ticker.C:
+		}
+	}
 }

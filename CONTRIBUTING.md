@@ -1,4 +1,4 @@
-# Contributing
+# Contributing to Runstead
 
 Use focused commits and preserve working code. Read docs/PROJECT_STATUS.md first.
 Run `make test vet`; distinguish unit/fixture tests from real infrastructure tests.

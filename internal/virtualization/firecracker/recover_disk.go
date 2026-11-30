@@ -6,8 +6,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func (b *Backend) PrepareRestore(ctx context.Context, m api.Machine) error {

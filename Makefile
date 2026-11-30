@@ -9,7 +9,9 @@ vet:
 doctor:
 	go run ./cmd/cli doctor
 qualify:
-	python3 scripts/firecracker_proof.py --output .artifacts/firecracker-proof.json
+	python3 scripts/qualification.py $(QUALIFY_ARGS)
+qualify-boot:
+	python3 scripts/firecracker_proof.py --output .artifacts/firecracker-proof.json $(PROOF_ARGS)
 verify:
 	python3 scripts/verify.py all
 verify-unit:

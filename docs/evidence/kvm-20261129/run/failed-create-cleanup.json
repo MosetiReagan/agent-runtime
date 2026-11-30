@@ -1,0 +1,34 @@
+[
+  {
+    "id": "00f5957b95b6d1f34fcc701ad5acca5d",
+    "initial_state": "FAILED",
+    "tenant_boundary": "PASSED",
+    "other_tenant_http_status": 404,
+    "operator_destroy": "PASSED",
+    "destroy_seconds": 0.055
+  },
+  {
+    "id": "46c02843d7204bcc66630d6184967578",
+    "initial_state": "FAILED",
+    "tenant_boundary": "PASSED",
+    "other_tenant_http_status": 404,
+    "operator_destroy": "PASSED",
+    "destroy_seconds": 0.054
+  },
+  {
+    "id": "4bf114f2b082f07fc890775dce5fc288",
+    "initial_state": "FAILED",
+    "tenant_boundary": "PASSED",
+    "other_tenant_http_status": 404,
+    "operator_destroy": "PASSED",
+    "destroy_seconds": 0.052
+  },
+  {
+    "id": "9cf0590f97e5e1909ec389e98970375c",
+    "initial_state": "FAILED",
+    "tenant_boundary": "PASSED",
+    "other_tenant_http_status": 404,
+    "operator_destroy": "PASSED",
+    "destroy_seconds": 0.053
+  }
+]

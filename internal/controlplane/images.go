@@ -12,9 +12,9 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/artifacts"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/artifacts"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 type ImageConfig struct {
@@ -60,7 +60,7 @@ func (i *Images) file(m artifacts.Image) (*os.File, error) {
 	return file, nil
 }
 
-func (s Server) publishImage(w http.ResponseWriter, r *http.Request) {
+func (s *Server) publishImage(w http.ResponseWriter, r *http.Request) {
 	if s.Images == nil {
 		fail(w, http.StatusServiceUnavailable, "IMAGES_UNAVAILABLE")
 		return
@@ -87,11 +87,11 @@ func (s Server) publishImage(w http.ResponseWriter, r *http.Request) {
 	}
 	raw, err := s.DB.Query(r.Context(), `WITH inserted AS (
  INSERT INTO images(id,organization_id,digest,source,version,signature_reference,descriptor)
- VALUES(:'id',NULLIF(:'tenant',''),:'digest','hosted-content',:'version',:'signature',:'record'::jsonb)
+ VALUES(@id,NULLIF(@tenant,''),@digest,'hosted-content',@version,@signature,@record::jsonb)
  ON CONFLICT DO NOTHING RETURNING id,organization_id,descriptor
  ), audit AS (
  INSERT INTO audit_events(organization_id,actor_id,action,resource_id,request_id)
- SELECT organization_id,'admin','image-publish',id,:'request' FROM inserted
+ SELECT organization_id,'admin','image-publish',id,@request FROM inserted
  ) SELECT descriptor FROM inserted;`, map[string]string{"id": image.ID, "tenant": image.Organization,
 		"digest": image.SHA256, "version": image.Version, "signature": image.Signature, "record": string(record),
 		"request": w.Header().Get("X-Request-ID")})
@@ -102,12 +102,12 @@ func (s Server) publishImage(w http.ResponseWriter, r *http.Request) {
 	output(w, raw, err, http.StatusCreated)
 }
 
-func (s Server) imageRepository(ctx context.Context, tenant string) (json.RawMessage, error) {
+func (s *Server) imageRepository(ctx context.Context, tenant string) (json.RawMessage, error) {
 	return s.DB.Query(ctx, `SELECT COALESCE(jsonb_agg(descriptor ORDER BY id), '[]'::jsonb) FROM images
- WHERE descriptor IS NOT NULL AND (organization_id IS NULL OR organization_id=:'tenant');`, map[string]string{"tenant": tenant})
+ WHERE descriptor IS NOT NULL AND (organization_id IS NULL OR organization_id=@tenant);`, map[string]string{"tenant": tenant})
 }
 
-func (s Server) imageRoutes(w http.ResponseWriter, r *http.Request, parts []string, tenant string) {
+func (s *Server) imageRoutes(w http.ResponseWriter, r *http.Request, parts []string, tenant string) {
 	if r.Method != http.MethodGet {
 		fail(w, http.StatusMethodNotAllowed, "METHOD_NOT_ALLOWED")
 		return
@@ -125,8 +125,8 @@ func (s Server) imageRoutes(w http.ResponseWriter, r *http.Request, parts []stri
 		fail(w, http.StatusNotFound, "NOT_FOUND")
 		return
 	}
-	raw, err := s.DB.Query(r.Context(), `SELECT descriptor FROM images WHERE id=:'id'
- AND (organization_id IS NULL OR organization_id=:'tenant');`, map[string]string{"id": parts[2], "tenant": tenant})
+	raw, err := s.DB.Query(r.Context(), `SELECT descriptor FROM images WHERE id=@id
+ AND (organization_id IS NULL OR organization_id=@tenant);`, map[string]string{"id": parts[2], "tenant": tenant})
 	if err != nil || string(raw) == "null" {
 		output(w, raw, err, http.StatusOK)
 		return
@@ -138,7 +138,7 @@ func (s Server) imageRoutes(w http.ResponseWriter, r *http.Request, parts []stri
 	s.serveImageBlob(w, r, raw)
 }
 
-func (s Server) serveImageBlob(w http.ResponseWriter, r *http.Request, raw json.RawMessage) {
+func (s *Server) serveImageBlob(w http.ResponseWriter, r *http.Request, raw json.RawMessage) {
 	var image artifacts.Image
 	if err := json.Unmarshal(raw, &image); err != nil {
 		fail(w, http.StatusInternalServerError, "IMAGE_RECORD_FAILED")
@@ -164,14 +164,14 @@ func imagePublishedTime(f *os.File) (modified time.Time) {
 	return modified
 }
 
-func (s Server) nodeImage(w http.ResponseWriter, r *http.Request, node, digest, id string, content bool) {
+func (s *Server) nodeImage(w http.ResponseWriter, r *http.Request, node, digest, id string, content bool) {
 	if s.Images == nil {
 		fail(w, http.StatusServiceUnavailable, "IMAGES_UNAVAILABLE")
 		return
 	}
-	raw, err := s.DB.Query(r.Context(), `SELECT i.descriptor FROM images i WHERE i.id=:'image'
- AND EXISTS (SELECT 1 FROM nodes n WHERE n.id=:'node' AND n.enabled AND n.token_sha256=:'digest')
- AND EXISTS (SELECT 1 FROM machines m WHERE m.node_id=:'node' AND m.state <> 'DESTROYED'
+	raw, err := s.DB.Query(r.Context(), `SELECT i.descriptor FROM images i WHERE i.id=@image
+ AND EXISTS (SELECT 1 FROM nodes n WHERE n.id=@node AND n.enabled AND n.token_sha256=@digest)
+ AND EXISTS (SELECT 1 FROM machines m WHERE m.node_id=@node AND m.state <> 'DESTROYED'
  AND m.metadata->>'template'=i.id AND (i.organization_id IS NULL OR i.organization_id=m.organization_id));`,
 		map[string]string{"node": node, "digest": digest, "image": id})
 	if err != nil || string(raw) == "null" {

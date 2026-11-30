@@ -1,0 +1,389 @@
+{
+  "observed_at": "2026-11-30T12:39:47Z",
+  "runtime_identity": {
+    "executable_sha256": "9179661bc96501b1872e694d5f7578bd5eb38f571e82e918cc4b72e2b26d361a",
+    "go_toolchain": "go1.27.4",
+    "source_commit": "6c459ee4173b4ba0b825c71efcbb5fa9e3a1456a",
+    "source_dirty": "false",
+    "version": "0.1.0-dev.6"
+  },
+  "observed_environment": {
+    "kernel": "7.0.0-1018-aws",
+    "architecture": "x86_64",
+    "runtime_api_version": {
+      "executable_sha256": "9179661bc96501b1872e694d5f7578bd5eb38f571e82e918cc4b72e2b26d361a",
+      "go_toolchain": "go1.27.4",
+      "source_commit": "6c459ee4173b4ba0b825c71efcbb5fa9e3a1456a",
+      "source_dirty": "false",
+      "version": "0.1.0-dev.6"
+    }
+  },
+  "configuration": {
+    "template": "default",
+    "cpu": 1,
+    "memory_mb": 512,
+    "disk_gb": 2,
+    "iterations": 2,
+    "parallel": 2,
+    "resize_to": 3
+  },
+  "unrequested_gates": [
+    "network_fixture"
+  ],
+  "passed_iterations": 2,
+  "measurements": [
+    {
+      "gate": "create",
+      "status": "PASSED",
+      "elapsed_ms": 9443.184,
+      "detail": ""
+    },
+    {
+      "gate": "guest_readiness",
+      "status": "PASSED",
+      "elapsed_ms": 3.937,
+      "detail": ""
+    },
+    {
+      "gate": "idempotent_create",
+      "status": "PASSED",
+      "elapsed_ms": 4.225,
+      "detail": ""
+    },
+    {
+      "gate": "tenant_boundary",
+      "status": "PASSED",
+      "elapsed_ms": 0.954,
+      "detail": ""
+    },
+    {
+      "gate": "guest_execution",
+      "status": "PASSED",
+      "elapsed_ms": 108.847,
+      "detail": ""
+    },
+    {
+      "gate": "upload",
+      "status": "PASSED",
+      "elapsed_ms": 14.407,
+      "detail": ""
+    },
+    {
+      "gate": "download",
+      "status": "PASSED",
+      "elapsed_ms": 1.675,
+      "detail": ""
+    },
+    {
+      "gate": "create",
+      "status": "PASSED",
+      "elapsed_ms": 9691.035,
+      "detail": ""
+    },
+    {
+      "gate": "guest_readiness",
+      "status": "PASSED",
+      "elapsed_ms": 0.898,
+      "detail": ""
+    },
+    {
+      "gate": "idempotent_create",
+      "status": "PASSED",
+      "elapsed_ms": 3.677,
+      "detail": ""
+    },
+    {
+      "gate": "tenant_boundary",
+      "status": "PASSED",
+      "elapsed_ms": 0.718,
+      "detail": ""
+    },
+    {
+      "gate": "guest_execution",
+      "status": "PASSED",
+      "elapsed_ms": 108.729,
+      "detail": ""
+    },
+    {
+      "gate": "upload",
+      "status": "PASSED",
+      "elapsed_ms": 15.007,
+      "detail": ""
+    },
+    {
+      "gate": "download",
+      "status": "PASSED",
+      "elapsed_ms": 2.499,
+      "detail": ""
+    },
+    {
+      "gate": "live_disk_growth",
+      "status": "PASSED",
+      "elapsed_ms": 778.575,
+      "detail": ""
+    },
+    {
+      "gate": "live_disk_growth",
+      "status": "PASSED",
+      "elapsed_ms": 766.186,
+      "detail": ""
+    },
+    {
+      "gate": "stop",
+      "status": "PASSED",
+      "elapsed_ms": 4341.688,
+      "detail": ""
+    },
+    {
+      "gate": "stop",
+      "status": "PASSED",
+      "elapsed_ms": 4297.643,
+      "detail": ""
+    },
+    {
+      "gate": "checkpoint",
+      "status": "PASSED",
+      "elapsed_ms": 6929.852,
+      "detail": ""
+    },
+    {
+      "gate": "checkpoint",
+      "status": "PASSED",
+      "elapsed_ms": 7164.68,
+      "detail": ""
+    },
+    {
+      "gate": "backup",
+      "status": "PASSED",
+      "elapsed_ms": 8238.091,
+      "detail": ""
+    },
+    {
+      "gate": "backup",
+      "status": "PASSED",
+      "elapsed_ms": 8192.845,
+      "detail": ""
+    },
+    {
+      "gate": "persistent_start",
+      "status": "PASSED",
+      "elapsed_ms": 3460.209,
+      "detail": ""
+    },
+    {
+      "gate": "persistent_data",
+      "status": "PASSED",
+      "elapsed_ms": 4.487,
+      "detail": ""
+    },
+    {
+      "gate": "persistent_start",
+      "status": "PASSED",
+      "elapsed_ms": 3770.444,
+      "detail": ""
+    },
+    {
+      "gate": "persistent_data",
+      "status": "PASSED",
+      "elapsed_ms": 2.778,
+      "detail": ""
+    },
+    {
+      "gate": "checkpoint_restore",
+      "status": "PASSED",
+      "elapsed_ms": 9462.295,
+      "detail": ""
+    },
+    {
+      "gate": "checkpoint_restore",
+      "status": "PASSED",
+      "elapsed_ms": 10489.069,
+      "detail": ""
+    },
+    {
+      "gate": "restored_checkpoint_data",
+      "status": "PASSED",
+      "elapsed_ms": 6.881,
+      "detail": ""
+    },
+    {
+      "gate": "restored_checkpoint_data",
+      "status": "PASSED",
+      "elapsed_ms": 2.41,
+      "detail": ""
+    },
+    {
+      "gate": "backup_restore",
+      "status": "PASSED",
+      "elapsed_ms": 6978.011,
+      "detail": ""
+    },
+    {
+      "gate": "restored_backup_data",
+      "status": "PASSED",
+      "elapsed_ms": 8.922,
+      "detail": ""
+    },
+    {
+      "gate": "backup_restore",
+      "status": "PASSED",
+      "elapsed_ms": 11162.51,
+      "detail": ""
+    },
+    {
+      "gate": "restored_backup_data",
+      "status": "PASSED",
+      "elapsed_ms": 4.672,
+      "detail": ""
+    },
+    {
+      "gate": "restart",
+      "status": "PASSED",
+      "elapsed_ms": 7648.203,
+      "detail": ""
+    },
+    {
+      "gate": "restart_data",
+      "status": "PASSED",
+      "elapsed_ms": 4.44,
+      "detail": ""
+    },
+    {
+      "gate": "restart",
+      "status": "PASSED",
+      "elapsed_ms": 6396.344,
+      "detail": ""
+    },
+    {
+      "gate": "restart_data",
+      "status": "PASSED",
+      "elapsed_ms": 3.495,
+      "detail": ""
+    },
+    {
+      "gate": "destroy",
+      "status": "PASSED",
+      "elapsed_ms": 4586.446,
+      "detail": ""
+    },
+    {
+      "gate": "destroy",
+      "status": "PASSED",
+      "elapsed_ms": 4560.783,
+      "detail": ""
+    },
+    {
+      "gate": "runtime_api_version",
+      "status": "PASSED",
+      "elapsed_ms": 0.526,
+      "detail": ""
+    }
+  ],
+  "summary": {
+    "backup": {
+      "count": 2,
+      "p50_ms": 8215.468,
+      "p95_ms": 8238.091
+    },
+    "backup_restore": {
+      "count": 2,
+      "p50_ms": 9070.2605,
+      "p95_ms": 11162.51
+    },
+    "checkpoint": {
+      "count": 2,
+      "p50_ms": 7047.266,
+      "p95_ms": 7164.68
+    },
+    "checkpoint_restore": {
+      "count": 2,
+      "p50_ms": 9975.682,
+      "p95_ms": 10489.069
+    },
+    "create": {
+      "count": 2,
+      "p50_ms": 9567.109499999999,
+      "p95_ms": 9691.035
+    },
+    "destroy": {
+      "count": 2,
+      "p50_ms": 4573.6145,
+      "p95_ms": 4586.446
+    },
+    "download": {
+      "count": 2,
+      "p50_ms": 2.087,
+      "p95_ms": 2.499
+    },
+    "guest_execution": {
+      "count": 2,
+      "p50_ms": 108.788,
+      "p95_ms": 108.847
+    },
+    "guest_readiness": {
+      "count": 2,
+      "p50_ms": 2.4175,
+      "p95_ms": 3.937
+    },
+    "idempotent_create": {
+      "count": 2,
+      "p50_ms": 3.9509999999999996,
+      "p95_ms": 4.225
+    },
+    "live_disk_growth": {
+      "count": 2,
+      "p50_ms": 772.3805,
+      "p95_ms": 778.575
+    },
+    "persistent_data": {
+      "count": 2,
+      "p50_ms": 3.6325000000000003,
+      "p95_ms": 4.487
+    },
+    "persistent_start": {
+      "count": 2,
+      "p50_ms": 3615.3265,
+      "p95_ms": 3770.444
+    },
+    "restart": {
+      "count": 2,
+      "p50_ms": 7022.2735,
+      "p95_ms": 7648.203
+    },
+    "restart_data": {
+      "count": 2,
+      "p50_ms": 3.9675000000000002,
+      "p95_ms": 4.44
+    },
+    "restored_backup_data": {
+      "count": 2,
+      "p50_ms": 6.797000000000001,
+      "p95_ms": 8.922
+    },
+    "restored_checkpoint_data": {
+      "count": 2,
+      "p50_ms": 4.6455,
+      "p95_ms": 6.881
+    },
+    "runtime_api_version": {
+      "count": 1,
+      "p50_ms": 0.526,
+      "p95_ms": 0.526
+    },
+    "stop": {
+      "count": 2,
+      "p50_ms": 4319.6655,
+      "p95_ms": 4341.688
+    },
+    "tenant_boundary": {
+      "count": 2,
+      "p50_ms": 0.836,
+      "p95_ms": 0.954
+    },
+    "upload": {
+      "count": 2,
+      "p50_ms": 14.707,
+      "p95_ms": 15.007
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+  "memory_bytes": 8153931776,
+  "storage": {
+    "mount": "/",
+    "filesystem": "ext4",
+    "replica": "same-host-private-test-directory"
+  },
+  "network": "disabled local profile",
+  "cache_state": "warmed image and host cache after qualification",
+  "subject": {
+    "source_commit": "6c459ee4173b4ba0b825c71efcbb5fa9e3a1456a",
+    "artifacts": {
+      "runtime": "9179661bc96501b1872e694d5f7578bd5eb38f571e82e918cc4b72e2b26d361a",
+      "guest_kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+      "guest_rootfs": "00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd",
+      "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+      "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460"
+    }
+  }
+}

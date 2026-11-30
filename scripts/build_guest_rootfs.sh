@@ -45,10 +45,6 @@ case "$profile" in
       echo 'install the guest agent and enable its unit in the trusted root directory first' >&2
       exit 1
     }
-    [[ -x "$source_root/usr/sbin/resize2fs" || -x "$source_root/sbin/resize2fs" ]] || {
-      echo 'install resize2fs in the trusted root directory first' >&2
-      exit 1
-    }
     case "$profile" in
       python) [[ -x "$source_root/usr/bin/python3" || -x "$source_root/usr/local/bin/python3" ]] || { echo 'python3 is required for the Python profile' >&2; exit 1; } ;;
       node) [[ -x "$source_root/usr/bin/node" || -x "$source_root/usr/local/bin/node" ]] || { echo 'node is required for the Node.js profile' >&2; exit 1; } ;;

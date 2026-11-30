@@ -1,0 +1,3 @@
+2026-11-29T04:33:23.903874104 [diag-289680f4d9ea4d1886f053aaefbb4f9e:main] Running Firecracker v1.18.0
+2026-11-29T04:33:23.904025526 [diag-289680f4d9ea4d1886f053aaefbb4f9e:main] Listening on API socket ("/api.sock").
+2026-11-29T04:33:23.904320333 [diag-289680f4d9ea4d1886f053aaefbb4f9e:fc_api] API server started.

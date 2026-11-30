@@ -19,11 +19,11 @@ replay its filesystem journal after restore. Use the returned backup ID to
 restore it to a stopped machine with enough disk capacity.
 
 ```sh
-agent-runtime machines stop MACHINE_ID
-agent-runtime backups create MACHINE_ID
-agent-runtime backups list MACHINE_ID
-agent-runtime backups restore MACHINE_ID BACKUP_ID
-agent-runtime machines start MACHINE_ID
+runstead machines stop MACHINE_ID
+runstead backups create MACHINE_ID
+runstead backups list MACHINE_ID
+runstead backups restore MACHINE_ID BACKUP_ID
+runstead machines start MACHINE_ID
 ```
 
 A replacement machine must belong to the same tenant. Supply the original

@@ -1,0 +1,70 @@
+{
+  "harness-bundle-heads": {
+    "command": [
+      "git",
+      "bundle",
+      "list-heads",
+      "/home/ubuntu/agent-runtime/.artifacts/qualification-session/20261129T042938Z/assets/agent-runtime.bundle"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "7e1f96c7bf53af76e39f28b571a0d88dbb00782f refs/heads/main\n",
+    "stderr": ""
+  },
+  "package-version": {
+    "command": [
+      "dpkg-query",
+      "-W",
+      "-f=${Package} ${Version} ${Architecture}\n",
+      "agent-runtime"
+    ],
+    "exit_code": 0,
+    "seconds": 0.007,
+    "stdout": "agent-runtime 0.1.0~dev.3 amd64\n",
+    "stderr": ""
+  },
+  "runtime-version-final": {
+    "command": [
+      "/usr/bin/agent-runtime",
+      "version"
+    ],
+    "exit_code": 0,
+    "seconds": 0.002,
+    "stdout": "0.1.0-dev.3\n",
+    "stderr": ""
+  },
+  "artifact-verification-final": {
+    "command": [
+      "/usr/bin/agent-runtime",
+      "artifacts",
+      "verify",
+      "--manifest",
+      "/var/lib/agent-runtime/qualification/noble-20261124/artifacts.json",
+      "--signature",
+      "/var/lib/agent-runtime/qualification/noble-20261124/artifacts.sig",
+      "--public-key",
+      "/var/lib/agent-runtime/qualification/noble-20261124/publisher.pem",
+      "--release-lock",
+      "/var/lib/agent-runtime/qualification/noble-20261124/firecracker.lock.json"
+    ],
+    "exit_code": 0,
+    "seconds": 0.642,
+    "stdout": "Content integrity: VERIFIED\nPublisher authentication: VERIFIED\nfirecracker  VERIFIED /var/lib/agent-runtime/qualification/noble-20261124/firecracker \njailer       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124/jailer \nkernel       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124/kernel \nrootfs       VERIFIED /var/lib/agent-runtime/qualification/noble-20261124/rootfs.ext4 \n",
+    "stderr": ""
+  },
+  "installed_binary_sha256": {
+    "/usr/bin/agent-runtime": "c6e6986e87da91d1e50041b1092d18aa857c1509f748df4ef2b8923f994bdb40",
+    "/usr/lib/agent-runtime/runtime": "68f173ec2c0893caf4051fc7c1a89d5b5eb00e31083c1ad111697d838739eeab",
+    "/usr/lib/agent-runtime/host-agent": "b32a03e288bbce8e916fe5d71d92f46e91cd77c862067a2367e70c8312e15bec",
+    "/usr/lib/agent-runtime/guest-agent": "b36dd18192746e9e96ba8cab1145c610223dd197ccfc940ce073a6bb5995ccda",
+    "/usr/lib/agent-runtime/control-plane": "9e63a6a9bfb97876877d898ceaf34d89f53f79debad32330760fac342fcd1818"
+  },
+  "signed_guest_agent": {
+    "sha256": "b36dd18192746e9e96ba8cab1145c610223dd197ccfc940ce073a6bb5995ccda",
+    "matches_installed_package_guest_agent": true
+  },
+  "publisher_der_sha256": "56796e330aae485f6139255ad1015fb05065d9f21fad564b6b7ccae9ad554af2",
+  "harness_revision": "7e1f96c7bf53af76e39f28b571a0d88dbb00782f",
+  "runtime_source_revision_from_release_notes": "926381bc1370c58c4e146ff7c71833f9a4f3451a",
+  "source_provenance_note": "Source revision follows the release notes and matches the trusted release Debian SHA256; buildvcs=false binaries do not independently embed a Git revision."
+}

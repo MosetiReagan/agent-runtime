@@ -3,7 +3,7 @@ package controlplane
 import (
 	"encoding/json"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type Job struct {
@@ -18,9 +18,11 @@ type Job struct {
 }
 
 type JobResult struct {
-	Lease      string    `json:"lease"`
-	State      api.State `json:"state"`
-	Generation uint64    `json:"generation"`
+	Lease             string    `json:"lease"`
+	State             api.State `json:"state"`
+	Generation        uint64    `json:"generation"`
+	DiskConfirmedGB   int       `json:"disk_confirmed_gb,omitempty"`
+	DiskResizePending bool      `json:"disk_resize_pending"`
 }
 
 type Observation struct {
@@ -28,6 +30,8 @@ type Observation struct {
 	Generation          uint64    `json:"generation"`
 	State               api.State `json:"state"`
 	RuntimeMilliseconds int64     `json:"runtime_milliseconds"`
+	DiskConfirmedGB     int       `json:"disk_confirmed_gb,omitempty"`
+	DiskResizePending   bool      `json:"disk_resize_pending"`
 }
 
 type placement struct {

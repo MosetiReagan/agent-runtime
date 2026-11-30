@@ -18,10 +18,10 @@ import (
 	"syscall"
 	"time"
 
-	"example.org/agent-runtime/internal/controlplane"
-	"example.org/agent-runtime/internal/observability"
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/server"
+	"github.com/MosetiReagan/runstead/internal/controlplane"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/server"
 )
 
 type config struct {
@@ -35,6 +35,7 @@ type config struct {
 	Billing         *controlplane.BillingConfig `json:"billing,omitempty"`
 	Images          *controlplane.ImageConfig   `json:"images,omitempty"`
 	Trace           *observability.TraceConfig  `json:"trace,omitempty"`
+	TrustedProxies  []string                    `json:"trusted_proxies,omitempty"`
 }
 
 func main() { os.Exit(run()) }
@@ -60,7 +61,21 @@ func run() int {
 	}
 	defer listener.Close()
 
-	handler := controlplane.Server{DB: controlplane.Postgres{Service: c.PostgresService}, AdminDigest: strings.ToLower(c.AdminSHA256)}
+	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
+	defer stop()
+	db, err := controlplane.OpenPostgres(ctx, c.PostgresService)
+	if err != nil {
+		slog.Error("control plane database configuration unavailable", "error", err)
+		return 1
+	}
+	defer db.Close()
+	admission, err := controlplane.NewAdmission(c.TrustedProxies)
+	if err != nil {
+		slog.Error("control plane admission configuration", "error", err)
+		return 1
+	}
+	handler := controlplane.Server{DB: db, AdminDigest: strings.ToLower(c.AdminSHA256), Admission: admission}
+	handler.StartAdmission(ctx)
 	if c.RelayKey != "" {
 		key, err := security.ReadEd25519Private(c.RelayKey)
 		if err != nil {
@@ -86,12 +101,10 @@ func run() int {
 		}
 	}
 	httpServer := &http.Server{
-		Handler: handler.Metrics.Observe(handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
+		Handler: handler.Metrics.Observe(&handler), ReadHeaderTimeout: 5 * time.Second, ReadTimeout: 15 * time.Second,
 		WriteTimeout: 330 * time.Second, IdleTimeout: 60 * time.Second, MaxHeaderBytes: 16 << 10,
 		TLSConfig: &tls.Config{MinVersion: tls.VersionTLS12},
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
-	defer stop()
 	if handler.Metrics.Trace != nil {
 		go handler.Metrics.Trace.Run(ctx)
 	}

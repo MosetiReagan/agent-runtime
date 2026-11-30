@@ -9,7 +9,7 @@ Do not bypass provider virtualization restrictions or broaden device permissions
 
 ```sh
 make build
-./bin/agent-runtime doctor --json --storage-path /approved/runtime-storage > doctor.json
+./bin/runstead doctor --json --storage-path /approved/runtime-storage > doctor.json
 python3 scripts/storage_probe.py --directory /approved/runtime-storage
 python3 scripts/firecracker_proof.py --output preflight.json
 ```

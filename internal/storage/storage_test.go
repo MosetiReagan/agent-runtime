@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 func testDisk(t *testing.T, initial string) (string, api.Machine) {

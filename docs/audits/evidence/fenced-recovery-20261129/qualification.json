@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "observed_at": "2026-11-29T23:28:15Z",
+  "host_qualification": "dev.5.2 runtime package with signed dev.4 guest on two dedicated KVM nodes",
+  "transport": "direct private TLS, verified test CA, SSH forwarding disabled for runtime control and relay paths",
+  "external_fence": {
+    "ec2_stop_requested_at": "2026-11-29T23:25:46Z",
+    "ec2_stopped_observed_at": "2026-11-29T23:26:33Z",
+    "state_code": 80,
+    "source_ssh_reachable_after_stop": false,
+    "runtime_rejoin_guarded": true
+  },
+  "backup": {
+    "encrypted_archive_size_bytes": 422611177,
+    "source_sha256": "7c0384533ca91a1bb35382f5879835fd621d54a9c8be91d63a4e0f853d9d7c1a",
+    "off_host_sha256_matched": true
+  },
+  "same_machine_recovery": {
+    "operation": "SUCCEEDED",
+    "machine_id_preserved": true,
+    "target_node": "qa-node1",
+    "original_pre_backup_marker": "recovered",
+    "post_backup_file_absent": true,
+    "guest_exec": "PASSED",
+    "operation_completed_at": "2026-11-29T23:26:53Z"
+  },
+  "hosted_control_plane": {
+    "completed_jobs": 24,
+    "failed_jobs": 0,
+    "usage_records": 37,
+    "billing_outbox_records": 37,
+    "cpu_milliseconds": 557454,
+    "memory_mib_milliseconds": 142708224,
+    "reservations_after_cleanup": 0,
+    "tenant_isolation": "PASSED",
+    "tls_verification": "PASSED"
+  },
+  "cleanup": {
+    "node1_historical_and_test_machine_records_destroyed": 60,
+    "node2_historical_machine_records_destroyed_before_fence": 10,
+    "node1_test_configuration_restored": true,
+    "node1_test_services_stopped": true,
+    "source_instance_left_stopped": true,
+    "temporary_security_group_rules_removed": true,
+    "no_cross_az_claim": true
+  }
+}

@@ -3,3 +3,7 @@
 /.cache/
 __pycache__/
 *.pyc
+node_modules/
+/sdk/typescript/dist/
+/deployments/docker/postgres-password.txt
+*.egg-info/

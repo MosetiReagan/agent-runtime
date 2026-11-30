@@ -10,8 +10,8 @@ import (
 	"strings"
 	"testing"
 
-	"example.org/agent-runtime/internal/networking"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/networking"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 type testTransport func(*http.Request) (*http.Response, error)

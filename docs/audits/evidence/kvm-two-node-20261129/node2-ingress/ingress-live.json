@@ -1,0 +1,95 @@
+{
+  "receipt": {
+    "uid": 237545,
+    "gid": 237545,
+    "jail_base": "firecracker",
+    "cgroup_parent": "system.slice/agent-runtime-host.service",
+    "pid": 4814,
+    "boot": "1fc8b411-4bea-42c0-8a5e-e43262dbcfcf",
+    "start": 121932,
+    "ready": true,
+    "image_id": "aa1202805b1fa948b223c29440b286672d95581213ded0d32895623f54580eab",
+    "rotating_token": true,
+    "live_resize": true
+  },
+  "host_nft": {
+    "argv": [
+      "nft",
+      "-a",
+      "list",
+      "ruleset"
+    ],
+    "exit_code": 0,
+    "stdout": "table inet ar_92a89b68253109269f646813926bc64b { # handle 19\n\tcomment \"agent-runtime:451fee1cd949ea9cf4274ea8c1731494\"\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain input { # handle 1\n\t\ttype filter hook input priority -30; policy accept;\n\t\tiifname \"arh92a89b682531\" drop # handle 6\n\t}\n\n\tchain forward { # handle 2\n\t\ttype filter hook forward priority -30; policy accept;\n\t\tiifname \"arh92a89b682531\" meta nfproto ipv6 drop # handle 7\n\t\tiifname \"arh92a89b682531\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"arh92a89b682531\" oifname \"qauplink0\" ip daddr 11.254.231.20 tcp sport 8080 ct direction reply ct state established,related ct status dnat ct original ip daddr 11.254.231.1 ct original proto-dst 20000 counter packets 5 bytes 508 accept # handle 9\n\t\tiifname \"arh92a89b682531\" ct status dnat drop # handle 10\n\t\tiifname \"arh92a89b682531\" ip daddr @blocked4 drop # handle 11\n\t\tiifname \"arh92a89b682531\" ip daddr NODE2_PRIVATE_IPV4 drop # handle 12\n\t\tiifname \"arh92a89b682531\" ip daddr NODE1_PRIVATE_IPV4 drop # handle 13\n\t\tiifname \"arh92a89b682531\" oifname != \"qauplink0\" drop # handle 14\n\t\tiifname \"qauplink0\" oifname \"arh92a89b682531\" ip daddr 172.30.0.6 ct state established,related accept # handle 15\n\t\tiifname \"qauplink0\" oifname \"arh92a89b682531\" ip saddr 11.254.231.20 ip daddr 172.30.0.6 tcp dport 8080 ct status dnat ct direction original ct original ip daddr 11.254.231.1 ct original proto-dst 20000 counter packets 1 bytes 60 accept # handle 16\n\t\toifname \"arh92a89b682531\" counter packets 0 bytes 0 drop # handle 17\n\t}\n\n\tchain prerouting { # handle 3\n\t\ttype nat hook prerouting priority dstnat; policy accept;\n\t\tiifname \"qauplink0\" ip daddr 11.254.231.1 ip saddr 11.254.231.20 tcp dport 20000 counter packets 1 bytes 60 dnat ip to 172.30.0.6:8080 # handle 18\n\t}\n\n\tchain postrouting { # handle 4\n\t\ttype nat hook postrouting priority srcnat; policy accept;\n\t\tiifname \"arh92a89b682531\" oifname \"qauplink0\" ip saddr 172.30.0.6 masquerade # handle 19\n\t}\n}\n",
+    "stderr": ""
+  },
+  "host_routes": {
+    "argv": [
+      "ip",
+      "-j",
+      "-4",
+      "route",
+      "show",
+      "table",
+      "all"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"11.254.231.0/24\",\"dev\":\"qauplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"11.254.231.1\",\"flags\":[]},{\"dst\":\"172.30.0.6\",\"gateway\":\"172.31.0.6\",\"dev\":\"arh92a89b682531\",\"flags\":[]},{\"dst\":\"172.31.0.2\",\"gateway\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"arh92a89b682531\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.5\",\"flags\":[]},{\"dst\":\"172.31.16.0/20\",\"dev\":\"enp39s0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"dst\":\"172.31.16.1\",\"dev\":\"enp39s0\",\"protocol\":\"dhcp\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"metric\":100,\"flags\":[]},{\"type\":\"local\",\"dst\":\"11.254.231.1\",\"dev\":\"qauplink0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"11.254.231.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"11.254.231.255\",\"dev\":\"qauplink0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"11.254.231.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.0/8\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"127.0.0.1\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"127.255.255.255\",\"dev\":\"lo\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"127.0.0.1\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"172.31.0.5\",\"dev\":\"arh92a89b682531\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"172.31.0.5\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.31.0.7\",\"dev\":\"arh92a89b682531\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.5\",\"flags\":[]},{\"type\":\"local\",\"dst\":\"NODE2_PRIVATE_IPV4\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"host\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"flags\":[]},{\"type\":\"broadcast\",\"dst\":\"172.31.31.255\",\"dev\":\"enp39s0\",\"table\":\"local\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"NODE2_PRIVATE_IPV4\",\"flags\":[]}]\n",
+    "stderr": ""
+  },
+  "namespace_nft": {
+    "argv": [
+      "nsenter",
+      "-t",
+      "4814",
+      "-n",
+      "nft",
+      "-a",
+      "list",
+      "ruleset"
+    ],
+    "exit_code": 0,
+    "stdout": "table inet agent_runtime { # handle 1\n\tset blocked4 { # handle 5\n\t\ttype ipv4_addr\n\t\tflags interval\n\t\telements = { 0.0.0.0/8, 10.0.0.0/8,\n\t\t\t     100.64.0.0/10, 127.0.0.0/8,\n\t\t\t     169.254.0.0/16, 172.16.0.0/12,\n\t\t\t     192.0.0.0/24, 192.0.2.0/24,\n\t\t\t     192.88.99.0/24, 192.168.0.0/16,\n\t\t\t     198.18.0.0/15, 198.51.100.0/24,\n\t\t\t     203.0.113.0/24, 224.0.0.0/3 }\n\t}\n\n\tchain forward { # handle 1\n\t\ttype filter hook forward priority -20; policy drop;\n\t\tct state invalid drop # handle 6\n\t\tmeta nfproto ipv6 drop # handle 7\n\t\tiifname \"tap0\" ip saddr != 172.30.0.6 drop # handle 8\n\t\tiifname \"uplink0\" oifname \"tap0\" ip daddr 172.30.0.6 ct state established,related accept # handle 9\n\t\tiifname \"uplink0\" oifname \"tap0\" ip saddr 11.254.231.20 ip daddr 172.30.0.6 tcp dport 8080 ct state new counter packets 1 bytes 60 accept # handle 10\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr 11.254.231.20 tcp sport 8080 ct direction reply ct state established counter packets 5 bytes 508 accept # handle 11\n\t\tiifname \"tap0\" oifname \"uplink0\" ip daddr @blocked4 counter packets 0 bytes 0 drop # handle 12\n\t\tiifname \"tap0\" oifname \"uplink0\" jump egress # handle 13\n\t\tlimit rate 5/second burst 10 packets log prefix \"runtime namespace 451fee1cd949 \" # handle 14\n\t\tcounter packets 0 bytes 0 drop # handle 15\n\t}\n\n\tchain egress { # handle 2\n\t\tudp dport 53 drop # handle 16\n\t\ttcp dport 53 drop # handle 17\n\t\tip daddr 11.254.231.10 accept # handle 18\n\t}\n\n\tchain input { # handle 3\n\t\ttype filter hook input priority -20; policy drop;\n\t\tiifname \"lo\" accept # handle 19\n\t}\n\n\tchain output { # handle 4\n\t\ttype filter hook output priority -20; policy drop;\n\t\toifname \"lo\" accept # handle 20\n\t}\n}\n",
+    "stderr": ""
+  },
+  "namespace_links": {
+    "argv": [
+      "nsenter",
+      "-t",
+      "4814",
+      "-n",
+      "ip",
+      "-j",
+      "link"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"ifindex\":1,\"ifname\":\"lo\",\"flags\":[\"LOOPBACK\",\"UP\",\"LOWER_UP\"],\"mtu\":65536,\"qdisc\":\"noqueue\",\"operstate\":\"UNKNOWN\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"loopback\",\"address\":\"00:00:00:00:00:00\",\"broadcast\":\"00:00:00:00:00:00\"},{\"ifindex\":2,\"link_index\":20,\"ifname\":\"uplink0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"noqueue\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"0a:83:c1:98:28:cc\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\",\"link_netnsid\":0},{\"ifindex\":3,\"ifname\":\"tap0\",\"flags\":[\"BROADCAST\",\"MULTICAST\",\"UP\",\"LOWER_UP\"],\"mtu\":1500,\"qdisc\":\"fq_codel\",\"operstate\":\"UP\",\"linkmode\":\"DEFAULT\",\"group\":\"default\",\"txqlen\":1000,\"link_type\":\"ether\",\"address\":\"82:b1:cc:8a:3f:48\",\"broadcast\":\"ff:ff:ff:ff:ff:ff\"}]\n",
+    "stderr": ""
+  },
+  "namespace_routes": {
+    "argv": [
+      "nsenter",
+      "-t",
+      "4814",
+      "-n",
+      "ip",
+      "-j",
+      "-4",
+      "route"
+    ],
+    "exit_code": 0,
+    "stdout": "[{\"dst\":\"default\",\"gateway\":\"172.31.0.5\",\"dev\":\"uplink0\",\"flags\":[]},{\"dst\":\"172.30.0.4/30\",\"dev\":\"tap0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.30.0.5\",\"flags\":[]},{\"dst\":\"172.31.0.4/30\",\"dev\":\"uplink0\",\"protocol\":\"kernel\",\"scope\":\"link\",\"prefsrc\":\"172.31.0.6\",\"flags\":[]}]\n",
+    "stderr": ""
+  },
+  "conntrack": {
+    "argv": [
+      "conntrack",
+      "-L",
+      "-f",
+      "ipv4"
+    ],
+    "exit_code": 0,
+    "stdout": "tcp      6 431997 ESTABLISHED src=127.0.0.1 dst=127.0.0.1 sport=35338 dport=18443 src=127.0.0.1 dst=127.0.0.1 sport=18443 dport=35338 [ASSURED] mark=0 use=1\ntcp      6 8 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=57248 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=57248 [ASSURED] mark=0 use=1\ntcp      6 431954 ESTABLISHED src=NODE2_PRIVATE_IPV4 dst=16.16.109.248 sport=53474 dport=443 src=16.16.109.248 dst=NODE2_PRIVATE_IPV4 sport=443 dport=53474 [ASSURED] mark=0 use=1\ntcp      6 119 TIME_WAIT src=11.254.231.20 dst=11.254.231.1 sport=51574 dport=20000 src=172.30.0.6 dst=11.254.231.20 sport=8080 dport=51574 [ASSURED] mark=0 use=1\ntcp      6 80 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=34198 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=34198 [ASSURED] mark=0 use=1\ntcp      6 431997 ESTABLISHED src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=55834 src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=55834 dport=22 [ASSURED] mark=0 use=1\ntcp      6 80 TIME_WAIT src=13.60.218.170 dst=NODE2_PRIVATE_IPV4 sport=34184 dport=22 src=NODE2_PRIVATE_IPV4 dst=13.60.218.170 sport=22 dport=34184 [ASSURED] mark=0 use=1\n",
+    "stderr": "conntrack v1.4.8 (conntrack-tools): 7 flow entries have been shown.\n"
+  }
+}

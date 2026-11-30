@@ -5,12 +5,12 @@ import (
 	"net/http"
 	"strconv"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
-func (s Server) resizeDisk(w http.ResponseWriter, r *http.Request, tenant, id, key string) {
+func (s *Server) resizeDisk(w http.ResponseWriter, r *http.Request, tenant, id, key string) {
 	var request api.ResizeDiskRequest
 	if protocol.Decode(w, r, &request) != nil || request.DiskGB < 1 || request.DiskGB > 1024 {
 		fail(w, http.StatusBadRequest, "INVALID_DISK_ALLOCATION")
@@ -21,7 +21,7 @@ func (s Server) resizeDisk(w http.ResponseWriter, r *http.Request, tenant, id, k
 		fail(w, http.StatusInternalServerError, "ID_ALLOCATION_FAILED")
 		return
 	}
-	raw, err := s.DB.Query(r.Context(), `SELECT hosted_resize(:'tenant',:'machine',:'job',:'key',:'disk'::bigint);`,
+	raw, err := s.DB.Query(r.Context(), `SELECT hosted_resize(@tenant,@machine,@job,@key,@disk::bigint);`,
 		map[string]string{"tenant": tenant, "machine": id, "job": job, "key": key, "disk": strconv.Itoa(request.DiskGB)})
 	var result placement
 	if err == nil {

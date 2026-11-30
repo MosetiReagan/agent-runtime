@@ -1,5 +1,5 @@
 [Unit]
-Description=Experimental agent computer runtime host
+Description=Experimental Runstead host
 After=local-fs.target
 ConditionPathExists=/dev/kvm
 

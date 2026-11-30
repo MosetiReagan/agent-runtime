@@ -27,14 +27,18 @@ trap 'rm -rf -- "$staging"' EXIT
 root="$staging/root"
 install -d "$root/usr/bin" "$root/usr/lib/agent-runtime" "$root/usr/lib/systemd/system" "$root/usr/lib/sysusers.d" \
   "$root/usr/share/doc/agent-runtime/examples" "$root/usr/share/doc/agent-runtime/migrations"
+install -m 0755 bin/runstead "$root/usr/bin/runstead"
 install -m 0755 bin/agent-runtime "$root/usr/bin/agent-runtime"
 install -m 0755 scripts/{migrate,upgrade}.sh "$root/usr/lib/agent-runtime/"
+install -m 0755 scripts/database_backup.py "$root/usr/lib/agent-runtime/"
 for binary in host-agent guest-agent runtime control-plane; do
   install -m 0755 "bin/$binary" "$root/usr/lib/agent-runtime/$binary"
 done
 install -m 0644 deployments/systemd/agent-runtime-{host,api,control-plane}.service "$root/usr/lib/systemd/system/"
 install -m 0644 deployments/systemd/agent-runtime.conf "$root/usr/lib/sysusers.d/"
 install -m 0644 deployments/systemd/agent-runtime-guest.service configs/*.json "$root/usr/share/doc/agent-runtime/examples/"
+install -d "$root/usr/share/doc/agent-runtime/examples/profiles"
+install -m 0644 deployments/systemd/profiles/* "$root/usr/share/doc/agent-runtime/examples/profiles/"
 install -m 0644 scripts/build_guest_rootfs.sh "$root/usr/share/doc/agent-runtime/examples/"
 install -m 0644 control-plane/migrations/*.sql "$root/usr/share/doc/agent-runtime/migrations/"
 install -m 0644 LICENSE README.md "$root/usr/share/doc/agent-runtime/"
@@ -45,18 +49,21 @@ if [[ "$format" == deb ]]; then
   if [[ "$version" == *-* ]]; then
     deb_version="${version%%-*}~${version#*-}"
   fi
-  name="agent-runtime_${deb_version}_amd64.deb"
+  name="runstead_${deb_version}_amd64.deb"
   install -d "$root/DEBIAN"
   cat > "$root/DEBIAN/control" <<CONTROL
-Package: agent-runtime
+Package: runstead
+Provides: agent-runtime
+Conflicts: agent-runtime
+Replaces: agent-runtime
 Version: $deb_version
 Architecture: amd64
 Section: admin
 Priority: optional
-Maintainer: Agent Runtime Contributors <contributors@localhost>
+Maintainer: Runstead Contributors <contributors@localhost>
 Recommends: iproute2, nftables, conntrack
 Suggests: postgresql-client
-Description: Experimental Firecracker agent runtime
+Description: Runstead experimental Firecracker microVM runtime
  Local runtime, host and guest agents, and optional PostgreSQL control plane.
  Firecracker, Jailer, a compatible kernel, and a trusted image are supplied by the operator.
 CONTROL
@@ -68,7 +75,7 @@ else
     mkdir -p "$staging/rpm/$dir"
   done
   tar --sort=name --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 --numeric-owner \
-    -cf - -C "$root" usr | gzip -n > "$staging/rpm/SOURCES/agent-runtime-files.tar.gz"
+    -cf - -C "$root" usr | gzip -n > "$staging/rpm/SOURCES/runstead-files.tar.gz"
   numeric_version=${version%%-*}
   rpm_release=1
   if [[ "$version" == *-* ]]; then
@@ -77,8 +84,8 @@ else
   fi
   rpmbuild -bb --target x86_64 --define "_topdir $staging/rpm" \
     --define "runtime_version $numeric_version" --define "runtime_release $rpm_release" \
-    deployments/packages/agent-runtime.spec
-  name="agent-runtime-$numeric_version-$rpm_release.x86_64.rpm"
+    deployments/packages/runstead.spec
+  name="runstead-$numeric_version-$rpm_release.x86_64.rpm"
   package="$staging/rpm/RPMS/x86_64/$name"
 fi
 ln -- "$package" "$output/$name"

@@ -1,24 +1,27 @@
 # Known limitations
 
-The current software verification, supply-chain and infrastructure status
-is tracked in the [final known limitations](audits/FINAL_KNOWN_LIMITATIONS.md).
+Current software, supply-chain, and infrastructure results are summarized in
+the [final known limitations](audits/FINAL_KNOWN_LIMITATIONS.md) and
+[release readiness](RELEASE_READINESS.md).
 
-- The recorded host audit could not open KVM for guest provisioning. Real guest
-  boot, network enforcement, backup recovery, and multi-node qualification
-  remain open. [Host audit](architecture/INITIAL_ENVIRONMENT_AUDIT.md)
-- Live adoption requires a durable process receipt. Drain older unjournaled
-  jails before switching supervisors. A boot with rotating tokens needs the
-  current guest agent and synchronized guest UTC. [Lifecycle](architecture/MACHINE_LIFECYCLE.md)
-- The supported loadout uses IPv4. Port publication requires a dedicated
-  operator address, range and source prefixes. Shared IPAM directories must
-  remain stable while active connections hold leases. [Networking](architecture/NETWORK_IMPLEMENTATION.md)
-- Hosted recovery is cold and operator-fenced. It restores from the selected
-  backup, so it can lose work created after the last completed replica.
-  Reintroduce a fenced node with a new identity after decommissioning its stale
-  guests. [Control plane](deployment/CONTROL_PLANE.md)
-- Memory/device-state snapshots remain an advanced feature. This release uses
-  stopped disk checkpoints and encrypted backup files. [Storage design](architecture/STORAGE_DESIGN.md)
-- Build, package installation and dependency qualification are separate gates.
-  The Firecracker lock records the upstream review date. Publisher trust and
-  package activation depend on keys approved for the deployment.
+- Dedicated dev.5.2 KVM qualification passed for single-node, routed, two-node
+  hosted placement, direct private TLS, off-host encrypted restore, and
+  same-machine recovery after externally verified EC2 fencing. The two
+  qualification hosts shared one availability zone. Cross-zone disaster
+  recovery and production availability are not established.
+  [Fenced recovery](audits/FENCED_RECOVERY_2026-11-29.md)
+- Hosted recovery is cold and operator-fenced. It restores the most recent
+  completed backup, so data written afterward can be lost. Reintroduce a
+  stopped source only after decommissioning its old ownership state and
+  protecting it from automatic service rejoin. [Control plane](deployment/CONTROL_PLANE.md)
+- The supported loadout uses IPv4. Port publication requires an operator
+  address, range, and source prefixes. Shared IPAM directories must remain
+  stable while active connections hold leases.
+  [Networking](architecture/NETWORK_IMPLEMENTATION.md)
+- Memory and device-state snapshots remain separate from stopped-disk
+  checkpoints. Legacy VMMs without process receipts need operator
+  reconciliation before adoption. [Lifecycle](architecture/MACHINE_LIFECYCLE.md)
+- Independent security and license review, trusted production signing keys,
+  independent install/upgrade acceptance, and guest/storage/concurrency
+  performance targets remain release-owner tasks.
   [Release readiness](RELEASE_READINESS.md)

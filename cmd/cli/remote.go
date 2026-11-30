@@ -20,13 +20,18 @@ import (
 	"strings"
 	"time"
 
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 // The CLI defaults to the restricted local Unix socket. Remote credentials are
 // accepted only over TLS or explicit loopback for a local TLS-terminating proxy.
 func remoteClient() (*http.Client, string, error) {
-	endpoint := os.Getenv("AGENT_RUNTIME_URL")
+	endpoint := os.Getenv("RUNSTEAD_URL")
+	if endpoint == "" {
+		endpoint = os.Getenv("AGENT_RUNTIME_URL")
+	}
 	if endpoint == "" {
 		endpoint = "unix:///run/agent-runtime/host.sock"
 	}
@@ -54,9 +59,12 @@ func remoteRequest(method, path string, body any, key string) (*http.Response, e
 	if e != nil {
 		return nil, e
 	}
-	token := os.Getenv("AGENT_RUNTIME_API_KEY")
+	token := os.Getenv("RUNSTEAD_API_KEY")
+	if token == "" {
+		token = os.Getenv("AGENT_RUNTIME_API_KEY")
+	}
 	if len(token) < 32 {
-		return nil, errors.New("AGENT_RUNTIME_API_KEY must contain at least 32 characters")
+		return nil, errors.New("RUNSTEAD_API_KEY must contain at least 32 characters")
 	}
 	var reader io.Reader
 	if body != nil {
@@ -136,7 +144,7 @@ func printMachines(out io.Writer) error {
 	}
 }
 func remoteUsage(out io.Writer) {
-	fmt.Fprintln(out, `runtime commands:
+	fmt.Fprintln(out, `runstead commands:
   machines create TEMPLATE [CPU MEMORY_MB DISK_GB] [--port tcp:HOST:GUEST] [--idempotency-key KEY] [--discard-disk-on-stop]
   machines list | inspect ID | start ID | stop ID | restart ID | delete ID
   machines operations ID | resize-disk ID DISK_GB
@@ -149,7 +157,8 @@ func remoteUsage(out io.Writer) {
   checkpoints create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID CHECKPOINT_ID | delete MACHINE_ID CHECKPOINT_ID
   backups create MACHINE_ID | list MACHINE_ID | restore MACHINE_ID BACKUP_ID [SOURCE_MACHINE_ID]
   nodes list
-Environment: AGENT_RUNTIME_API_KEY, AGENT_RUNTIME_URL (Unix socket by default).`)
+Environment: RUNSTEAD_API_KEY, RUNSTEAD_URL (Unix socket by default).
+Legacy AGENT_RUNTIME_API_KEY and AGENT_RUNTIME_URL are fallback aliases.`)
 }
 func runRemote(args []string, out, errOut io.Writer) int {
 	fail := func(e error) int { fmt.Fprintln(errOut, e); return 1 }
@@ -277,30 +286,42 @@ func runRemote(args []string, out, errOut io.Writer) int {
 		if e != nil {
 			return fail(e)
 		}
+		if !security.ID(execution.ID) {
+			return fail(errors.New("execution response has no valid ID"))
+		}
 		resp, e = remoteRequest("GET", path+"/executions/"+escape(execution.ID)+"/stream", nil, "")
 		if e != nil {
 			return fail(e)
 		}
 		defer resp.Body.Close()
 		scanner := bufio.NewScanner(resp.Body)
-		scanner.Buffer(make([]byte, 4096), 4<<20)
+		scanner.Buffer(make([]byte, 4096), protocol.MaxBody+1)
+		scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+			if i := bytes.IndexByte(data, '\n'); i >= 0 {
+				return i + 1, data[:i], nil
+			}
+			if atEOF && len(data) > 0 {
+				return 0, nil, io.ErrUnexpectedEOF
+			}
+			return 0, nil, nil
+		})
 		exit := 0
 		finished := false
 		for scanner.Scan() {
-			var event struct {
-				Type     string `json:"type"`
-				Stdout   string `json:"stdout"`
-				Stderr   string `json:"stderr"`
-				ExitCode int    `json:"exit_code"`
-			}
-			if e = json.Unmarshal(scanner.Bytes(), &event); e != nil {
+			event, e := protocol.DecodeExecutionEvent(scanner.Bytes())
+			if e != nil {
 				return fail(e)
 			}
-			fmt.Fprint(out, event.Stdout)
-			fmt.Fprint(errOut, event.Stderr)
+			if _, e = fmt.Fprint(out, event.Stdout); e != nil {
+				return fail(e)
+			}
+			if _, e = fmt.Fprint(errOut, event.Stderr); e != nil {
+				return fail(e)
+			}
 			if event.Type == "exit" {
-				exit = event.ExitCode
+				exit = *event.ExitCode
 				finished = true
+				break
 			}
 		}
 		if e = scanner.Err(); e != nil {
@@ -353,13 +374,19 @@ func runRemote(args []string, out, errOut io.Writer) int {
 			if e != nil {
 				return fail(e)
 			}
-			_, e = io.Copy(f, io.LimitReader(resp.Body, (8<<20)+1))
+			written, e := io.Copy(f, io.LimitReader(resp.Body, (8<<20)+1))
 			ce := f.Close()
 			if e != nil {
+				_ = os.Remove(args[4])
 				return fail(e)
 			}
 			if ce != nil {
+				_ = os.Remove(args[4])
 				return fail(ce)
+			}
+			if written > 8<<20 {
+				_ = os.Remove(args[4])
+				return fail(errors.New("download exceeds 8 MiB"))
 			}
 			return 0
 		case "list":

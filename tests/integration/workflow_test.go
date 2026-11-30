@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -19,14 +20,14 @@ import (
 	"testing"
 	"time"
 
-	"example.org/agent-runtime/internal/execution"
-	"example.org/agent-runtime/internal/machine"
-	"example.org/agent-runtime/internal/observability"
-	rt "example.org/agent-runtime/internal/runtime"
-	"example.org/agent-runtime/internal/server"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
-	"example.org/agent-runtime/pkg/protocol"
+	"github.com/MosetiReagan/runstead/internal/execution"
+	"github.com/MosetiReagan/runstead/internal/machine"
+	"github.com/MosetiReagan/runstead/internal/observability"
+	rt "github.com/MosetiReagan/runstead/internal/runtime"
+	"github.com/MosetiReagan/runstead/internal/server"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 const fixtureKey = "fixture-only-tenant-key-one-0000000"
@@ -54,6 +55,12 @@ func (b *simulatedBackend) Start(_ context.Context, m api.Machine) (*protocol.Cl
 	workspace := filepath.Join(b.root, m.ID)
 	if err := os.MkdirAll(workspace, 0700); err != nil {
 		return nil, err
+	}
+	if m.Template == "failed-create-fixture" {
+		if err := os.WriteFile(filepath.Join(workspace, "disk.bin"), []byte("failed guest disk"), 0600); err != nil {
+			return nil, err
+		}
+		return nil, errors.New("fixture provisioning failure")
 	}
 	handler, err := execution.NewGuest(fixtureGuestKey, workspace, false, nil)
 	if err != nil {
@@ -186,7 +193,7 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	cli := filepath.Join(dir, "agent-runtime")
+	cli := filepath.Join(dir, "runstead")
 	build := exec.CommandContext(ctx, "go", "build", "-o", cli, "./cmd/cli")
 	build.Dir = repo
 	if result, err := build.CombinedOutput(); err != nil {
@@ -195,14 +202,47 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 	workflow := exec.CommandContext(ctx, "python3", "-B", "tests/integration/workflow.py", cli)
 	workflow.Dir = repo
 	workflow.Env = append(os.Environ(), "PYTHONPATH="+filepath.Join(repo, "sdk/python"),
-		"AGENT_RUNTIME_URL=unix://"+socket, "AGENT_RUNTIME_API_KEY="+fixtureKey, "AGENT_RUNTIME_TEST_OTHER_KEY="+otherKey)
+		"RUNSTEAD_URL=unix://"+socket, "RUNSTEAD_API_KEY="+fixtureKey, "RUNSTEAD_TEST_OTHER_KEY="+otherKey)
 	if result, err := workflow.CombinedOutput(); err != nil {
 		t.Fatalf("SDK/CLI workflow: %v\n%s", err, result)
 	} else {
 		t.Logf("%s", result)
 	}
-	items, err := store.List("tenant-one")
-	if err != nil || len(items) != 3 {
+	// Compile the actual SDK in a disposable directory and exercise its fetch
+	// transport against the same production API over explicit loopback HTTP.
+	typescript := filepath.Join(dir, "typescript")
+	if err := os.MkdirAll(filepath.Join(typescript, "src"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"package.json", "package-lock.json", "tsconfig.json", "src/index.ts"} {
+		data, err := os.ReadFile(filepath.Join(repo, "sdk/typescript", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(typescript, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"ci", "--ignore-scripts", "--no-audit"}, {"run", "build"}} {
+		command := exec.CommandContext(ctx, "npm", args...)
+		command.Dir = typescript
+		if data, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("TypeScript fixture build: %v\n%s", err, data)
+		}
+	}
+	tcp := httptest.NewServer(metrics.Observe(h))
+	defer tcp.Close()
+	tsWorkflow := exec.CommandContext(ctx, "node", "tests/integration/typescript_workflow.mjs")
+	tsWorkflow.Dir = repo
+	tsWorkflow.Env = append(os.Environ(), "RUNSTEAD_URL="+tcp.URL, "RUNSTEAD_API_KEY="+fixtureKey, "RUNSTEAD_TEST_OTHER_KEY="+otherKey,
+		"RUNSTEAD_TS_MODULE="+filepath.Join(typescript, "dist/index.js"))
+	if data, err := tsWorkflow.CombinedOutput(); err != nil {
+		t.Fatalf("TypeScript workflow: %v\n%s", err, data)
+	} else {
+		t.Logf("%s", data)
+	}
+	items, err := store.List(ctx, "tenant-one")
+	if err != nil || len(items) != 5 {
 		t.Fatalf("metadata = %v, %v", items, err)
 	}
 	for _, item := range items {

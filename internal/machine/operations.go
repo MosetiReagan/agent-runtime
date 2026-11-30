@@ -1,6 +1,7 @@
 package machine
 
 import (
+	"context"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -9,9 +10,9 @@ import (
 	"slices"
 	"strings"
 
-	"example.org/agent-runtime/internal/security"
-	"example.org/agent-runtime/internal/storage"
-	"example.org/agent-runtime/pkg/api"
+	"github.com/MosetiReagan/runstead/internal/security"
+	"github.com/MosetiReagan/runstead/internal/storage"
+	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
 var ErrOperationNotFound = errors.New("operation not found")
@@ -25,7 +26,7 @@ func (s *Store) operationPath(id, key string) string {
 	return filepath.Join(s.root, "operations", id, key+".json")
 }
 
-func (s *Store) Operation(id, keyHash string) (api.Operation, error) {
+func (s *Store) Operation(ctx context.Context, id, keyHash string) (api.Operation, error) {
 	var op api.Operation
 	if !security.ID(id) || !validOperationKey(keyHash) {
 		return op, ErrOperationNotFound
@@ -46,7 +47,7 @@ func (s *Store) Operation(id, keyHash string) (api.Operation, error) {
 	return op, nil
 }
 
-func (s *Store) SaveOperation(id string, op api.Operation) error {
+func (s *Store) SaveOperation(ctx context.Context, id string, op api.Operation) error {
 	if !security.ID(id) || !validOperationKey(op.KeyHash) || !security.ID(op.ID) ||
 		(op.Status != "SUCCEEDED" && op.Status != "FAILED") {
 		return errors.New("invalid completed operation")
@@ -69,7 +70,7 @@ func (s *Store) SaveOperation(id string, op api.Operation) error {
 	return storage.WritePrivateFile(s.operationPath(id, op.KeyHash), data)
 }
 
-func (s *Store) Operations(id string, limit int) ([]api.Operation, error) {
+func (s *Store) Operations(ctx context.Context, id string, limit int) ([]api.Operation, error) {
 	result := []api.Operation{}
 	if !security.ID(id) || limit < 1 || limit > 500 {
 		return nil, errors.New("invalid operation history request")
@@ -86,7 +87,7 @@ func (s *Store) Operations(id string, limit int) ([]api.Operation, error) {
 		if !ok {
 			continue
 		}
-		op, err := s.Operation(id, key)
+		op, err := s.Operation(ctx, id, key)
 		if err != nil {
 			return nil, err
 		}

@@ -6,7 +6,7 @@ and atomically updates the `current` symlink. Keep the signing verification
 keyring in a root-owned protected directory and protect the installation prefix.
 
 ```sh
-AGENT_RUNTIME_SIGNING_KEY=SIGNING_FINGERPRINT bash scripts/release.sh 0.1.0-dev
+RUNSTEAD_SIGNING_KEY=SIGNING_FINGERPRINT bash scripts/release.sh 0.1.0-dev
 ```
 
 On the qualified installation host, supply the archive, manifest, signature
@@ -14,7 +14,7 @@ and approved public keyring. Run the activation script as the host operator.
 
 ```sh
 bash scripts/upgrade.sh install 0.1.0-dev \
-  agent-runtime-0.1.0-dev-linux-amd64.tar.gz SHA256SUMS SHA256SUMS.asc \
+  runstead-0.1.0-dev-linux-amd64.tar.gz SHA256SUMS SHA256SUMS.asc \
   /etc/agent-runtime/trusted-signing.gpg
 ```
 
@@ -29,7 +29,7 @@ bash scripts/upgrade.sh rollback PREVIOUS_VERSION
 ```
 
 The version switch changes binaries. Before activating a new version that uses
-PostgreSQL, back up the database and plan and apply the version's migrations
+PostgreSQL, [back up and restore-test the database](CONTROL_PLANE_RECOVERY.md) and plan and apply the version's migrations
 with scripts/migrate.sh. The runner serializes migrations and rejects changed
 digests for versions it previously recorded. Plan schema and disk compatibility
 before rolling binaries back. The installer uses the

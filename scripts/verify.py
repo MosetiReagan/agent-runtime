@@ -24,6 +24,7 @@ class Verification:
         base.mkdir(parents=True, exist_ok=True)
         self.directory = Path(tempfile.mkdtemp(prefix=f"{group}-", dir=base))
         self.checks = []
+        self.require_infra = False
 
     def record(self, name, status, **details):
         self.checks.append(dict(name=name, status=status, **details))
@@ -53,17 +54,26 @@ class Verification:
             print(log.read_text(errors="replace")[-4000:], flush=True)
 
     def report(self):
-        report = {"started_at": self.started, "group": self.group, "checks": self.checks}
+        incomplete = [item for item in self.checks if item["status"] in ("BLOCKED_INFRASTRUCTURE", "NOT_RUN")]
+        failed = any(item["status"] == "FAILED" for item in self.checks)
+        blocked = any(item["status"] == "BLOCKED" for item in self.checks)
+        code = 1 if failed else 2 if blocked or ((self.require_infra or self.group == "infrastructure") and incomplete) else 0
+        scope = "infrastructure" if self.group == "infrastructure" else "software"
+        if self.require_infra:
+            scope = "release-qualification"
+        status = "FAILED" if code == 1 else "INCOMPLETE" if code else {
+            "software": "SOFTWARE_VERIFIED", "infrastructure": "INFRASTRUCTURE_CHECKS_PASSED",
+            "release-qualification": "QUALIFIED",
+        }[scope]
+        report = {"started_at": self.started, "group": self.group, "scope": scope, "status": status,
+                  "infrastructure_required": self.require_infra, "infrastructure_incomplete": len(incomplete), "checks": self.checks}
         path = self.directory / "report.json"
         path.write_text(json.dumps(report, indent=2) + "\n")
         print(f"Verification report {path}", flush=True)
-        if any(item["status"] == "FAILED" for item in self.checks):
-            return 1
-        if any(item["status"] == "BLOCKED" for item in self.checks):
-            return 2
-        if self.group == "infrastructure" and any(item["status"] in ("BLOCKED_INFRASTRUCTURE", "NOT_RUN") for item in self.checks):
-            return 2
-        return 0
+        print(f"VERDICT: {status}; scope={scope}; incomplete infrastructure checks={len(incomplete)}", flush=True)
+        if scope == "software":
+            print("Software verification does not qualify release artifacts or establish KVM isolation.", flush=True)
+        return code
 
 
 def unit(report):
@@ -77,20 +87,28 @@ def unit(report):
     with tempfile.TemporaryDirectory(prefix="runtime-ts-") as tmp:
         target = Path(tmp) / "sdk"
         shutil.copytree(ROOT / "sdk/typescript", target, ignore=shutil.ignore_patterns("node_modules", "dist"))
-        report.run("typescript", ["bash", "-ec", "npm ci --ignore-scripts --no-audit && npm run build"],
-                   cwd=target, required=("npm",))
+        report.run("typescript", ["bash", "-ec", "npm ci --ignore-scripts --no-audit && npm test"],
+                   cwd=target, required=("npm",), env=dict(os.environ, RUNSTEAD_CONTRACT_FIXTURES=str(ROOT / "sdk/contracts/behavior.json")))
 
 
 def integration(report):
     report.run("sdk-cli-workflow", ["go", "test", "-race", "-count=1", "-tags", "integration",
                                    "./tests/integration", "-run", "^TestSimulatedDeveloperWorkflow$", "-v"],
-               required=("go", "python3"))
+               required=("go", "python3", "node", "npm"))
     report.run("postgres-migrations-hosted", ["python3", "scripts/verify_database.py"], required=("go",), timeout=200)
+    report.run("postgres-restore-drill", ["python3", "scripts/verify_database_restore.py", "--output", str(report.directory / "restore-drill.json")],
+               required=("go",), timeout=240)
     report.run("guest-image-tooling", ["python3", "-m", "unittest", "discover", "-s", "tests/integration", "-p", "test_guest_image.py", "-v"],
                required=("mkfs.ext4", "e2fsck", "debugfs", "dumpe2fs"))
 
 
 def security(report):
+    for package, target in (("internal/artifacts", "FuzzManifestDecode"), ("internal/relay", "FuzzCapabilityDecode"),
+                            ("pkg/protocol", "FuzzBootstrapDecode"), ("pkg/protocol", "FuzzExecutionFrame"), ("internal/execution", "FuzzGuestPath"),
+                            ("internal/execution", "FuzzStreamUTF8")):
+        report.run("fuzz-" + target, ["go", "test", "./" + package, "-run", "^$", "-fuzz", "^" + target + "$",
+                   "-fuzztime", "3s", "-parallel", "2"], required=("go",), timeout=60)
+
     report.run("go-vulnerabilities", ["govulncheck", "./..."], required=("go", "govulncheck"))
     report.run("npm-audit", ["npm", "audit", "--package-lock-only", "--ignore-scripts", "--json"],
                cwd=ROOT / "sdk/typescript", required=("npm",))
@@ -127,11 +145,18 @@ def infrastructure(report, opt_in):
         command.extend(shlex.split(os.environ["RUNTIME_VERIFY_ARGS"]))
     report.run("firecracker-jailer-guest", command, timeout=1800)
     if output.exists():
-        evidence = json.loads(output.read_text())
-        network = [item for item in evidence["measurements"] if item["gate"] == "network_fixture"]
+        try:
+            evidence = json.loads(output.read_text())
+            rows = evidence["measurements"]
+            if not isinstance(rows, list) or any(not isinstance(item, dict) or "gate" not in item or "status" not in item for item in rows):
+                raise ValueError("malformed measurements")
+            network = [item for item in rows if item["gate"] == "network_fixture"]
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            report.record("guest-network-enforcement", "FAILED", reason="Malformed guest evidence: " + str(error))
+            network = None
         if network:
             report.record("guest-network-enforcement", "PASSED" if all(x["status"] == "PASSED" for x in network) else "FAILED")
-        else:
+        elif network is not None:
             report.record("guest-network-enforcement", "NOT_RUN", reason="No approved network fixture was exercised.")
     else:
         report.record("guest-network-enforcement", "NOT_RUN", reason="The guest workload produced no network evidence.")
@@ -142,23 +167,39 @@ def infrastructure(report, opt_in):
             continue
         report.run(name, ["python3", "scripts/qualify_host.py", mode, "--jail-root", jail, "--socket", socket,
                           "--template", os.environ.get("RUNTIME_VERIFY_TEMPLATE", "default"),
-                          "--disk", os.environ.get("RUNTIME_VERIFY_DISK", "2")], timeout=600)
+                          "--disk", os.environ.get("RUNTIME_VERIFY_DISK", "2"), "--output", str(report.directory / (mode + ".json"))], timeout=600)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("group", choices=("all", "unit", "integration", "security", "release", "infrastructure"))
+    parser.add_argument("--require-infra", action="store_true", help="require fresh profile evidence bound to release artifact hashes")
     args = parser.parse_args()
     report = Verification(args.group)
+    report.require_infra = args.require_infra or os.environ.get("RUNTIME_VERIFY_REQUIRE_INFRA") == "1"
     if args.group == "all":
         for group in (unit, integration, security, release):
             group(report)
         report.run("docs-openapi-syntax", ["python3", "scripts/verify_source.py", "contracts"], required=("git",))
-        infrastructure(report, False)
+        if not report.require_infra:
+            infrastructure(report, False)
     elif args.group == "infrastructure":
         infrastructure(report, True)
     else:
         globals()[args.group](report)
+    if report.require_infra:
+        evidence = os.environ.get("RUNTIME_VERIFY_EVIDENCE")
+        manifest = os.environ.get("RUNTIME_VERIFY_MANIFEST")
+        profile = os.environ.get("RUNTIME_VERIFY_PROFILE")
+        binary = os.environ.get("RUNTIME_VERIFY_RELEASE_BINARY")
+        if not all((evidence, manifest, profile, binary)):
+            report.record("release-profile-qualification", "BLOCKED_INFRASTRUCTURE",
+                          reason="Set RUNTIME_VERIFY_EVIDENCE, RUNTIME_VERIFY_MANIFEST, RUNTIME_VERIFY_PROFILE and RUNTIME_VERIFY_RELEASE_BINARY.")
+        else:
+            report.run("release-profile-qualification", ["python3", "scripts/qualification.py", "--evidence", evidence,
+                       "--manifest", manifest, "--profile", profile, "--runtime-binary", binary,
+                       "--source-commit", subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip(),
+                       "--output", str(report.directory / "qualification.json")])
     return report.report()
 
 

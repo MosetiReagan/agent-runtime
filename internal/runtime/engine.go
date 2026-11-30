@@ -45,7 +45,7 @@ var (
 	ErrProvisioning     = errors.New("machine provisioning failed")
 )
 
-func (e *Engine) save(m *api.Machine) error {
+func (e *Engine) save(ctx context.Context, m *api.Machine) error {
 	next := *m
 	if next.State == api.Running && next.RunStartedAt == nil {
 		// Preserve the first running timestamp when upgrading old metadata.
@@ -54,14 +54,14 @@ func (e *Engine) save(m *api.Machine) error {
 	}
 	next.Generation++
 	next.UpdatedAt = time.Now().UTC()
-	if err := e.Store.Save(next); err != nil {
+	if err := e.Store.Save(ctx, next); err != nil {
 		return err
 	}
 	*m = next
 	return nil
 }
 
-func (e *Engine) transition(m *api.Machine, state api.State) error {
+func (e *Engine) transition(ctx context.Context, m *api.Machine, state api.State) error {
 	if err := lifecycle.Validate(m.State, state); err != nil {
 		return fmt.Errorf("%w: %v", errLifecycle, err)
 	}
@@ -81,7 +81,7 @@ func (e *Engine) transition(m *api.Machine, state api.State) error {
 	if state != api.Failed {
 		next.LastError = ""
 	}
-	if err := e.save(&next); err != nil {
+	if err := e.save(ctx, &next); err != nil {
 		return err
 	}
 	*m = next
@@ -91,10 +91,10 @@ func (e *Engine) transition(m *api.Machine, state api.State) error {
 	return nil
 }
 
-func (e *Engine) fail(m *api.Machine, cause error) error {
+func (e *Engine) fail(ctx context.Context, m *api.Machine, cause error) error {
 	m.LastError = "machine operation failed"
 	slog.Warn("runtime backend operation failed", "machine", m.ID, "state", m.State, "error", cause)
-	return errors.Join(cause, e.transition(m, api.Failed))
+	return errors.Join(cause, e.transition(ctx, m, api.Failed))
 }
 
 func (e *Engine) Create(ctx context.Context, tenant, key string, req api.CreateRequest) (api.Machine, error) {
@@ -128,7 +128,7 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 			return m, err
 		}
 		defer unlock()
-		m, err = e.Store.Get(m.ID, tenant)
+		m, err = e.Store.Get(ctx, m.ID, tenant)
 		if err != nil {
 			return m, err
 		}
@@ -163,7 +163,7 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	data, _ := json.Marshal(req)
 	sum := sha256.Sum256(data)
 	digest := hex.EncodeToString(sum[:])
-	list, err := e.Store.List("")
+	list, err := e.Store.List(ctx, "")
 	if err != nil {
 		return api.Machine{}, nil, err
 	}
@@ -203,7 +203,7 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	m := api.Machine{ID: id, Tenant: tenant, Template: req.Template, Resources: req.Resources, Persistence: req.Persistence, Ports: req.Ports,
 		DiscardDiskOnStop: req.DiscardDiskOnStop,
 		State:             api.Creating, Generation: 1, CreatedAt: now, UpdatedAt: now, IdempotencyKey: key, RequestDigest: digest, ActiveOperation: op}
-	if err := e.Store.Save(m); err != nil {
+	if err := e.Store.Save(ctx, m); err != nil {
 		unlock()
 		return m, nil, err
 	}
@@ -255,7 +255,7 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 				return err
 			}
 			if ready {
-				return e.transition(m, target)
+				return e.transition(ctx, m, target)
 			}
 			// A recorded but unfinished boot is owned by this supervisor.
 			// Stop it before retrying so the machine has a single VMM.
@@ -263,7 +263,7 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 				return err
 			}
 		}
-	} else if err := e.transition(m, interim); err != nil {
+	} else if err := e.transition(ctx, m, interim); err != nil {
 		return err
 	}
 	if err := operate(); err != nil {
@@ -277,13 +277,13 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 		if cleanupErr := e.Backend.Stop(cleanup, m.ID); cleanupErr != nil {
 			return errors.Join(err, cleanupErr)
 		}
-		return e.fail(m, err)
+		return e.fail(ctx, m, err)
 	}
-	return e.transition(m, target)
+	return e.transition(ctx, m, target)
 }
 
-func (e *Engine) Guest(id, tenant string) (*protocol.Client, error) {
-	m, err := e.Store.Get(id, tenant)
+func (e *Engine) Guest(ctx context.Context, id, tenant string) (*protocol.Client, error) {
+	m, err := e.Store.Get(ctx, id, tenant)
 	if err != nil {
 		return nil, err
 	}
@@ -298,7 +298,7 @@ func (e *Engine) Guest(id, tenant string) (*protocol.Client, error) {
 }
 
 func (e *Engine) Reconcile(ctx context.Context) {
-	list, err := e.Store.List("")
+	list, err := e.Store.List(ctx, "")
 	if err != nil {
 		slog.Error("list machines for reconciliation", "error", err)
 		return
@@ -329,7 +329,7 @@ func (e *Engine) Reconcile(ctx context.Context) {
 			defer workers.Done()
 			defer func() { <-slots }()
 			defer unlock()
-			m, err := e.Store.Get(id, "")
+			m, err := e.Store.Get(ctx, id, "")
 			if err == nil {
 				err = e.reconcileMachine(ctx, &m)
 			}
@@ -363,17 +363,17 @@ func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
 		}
 		if ready {
 			if m.State != api.Running {
-				return e.transition(m, api.Running)
+				return e.transition(ctx, m, api.Running)
 			}
 			return nil
 		}
 		if err := e.Backend.Stop(ctx, m.ID); err != nil {
 			if m.State == api.Running {
-				return errors.Join(err, e.transition(m, api.Recovering))
+				return errors.Join(err, e.transition(ctx, m, api.Recovering))
 			}
 			return err
 		}
-		return e.fail(m, errors.New("authenticated VMM unavailable"))
+		return e.fail(ctx, m, errors.New("authenticated VMM unavailable"))
 	case api.Stopping:
 		return e.perform(ctx, m, "stop")
 	case api.Destroying:
@@ -388,7 +388,7 @@ func (e *Engine) WithStopped(ctx context.Context, id, tenant string, fn func(api
 		return err
 	}
 	defer unlock()
-	m, err := e.Store.Get(id, tenant)
+	m, err := e.Store.Get(ctx, id, tenant)
 	if err != nil {
 		return err
 	}

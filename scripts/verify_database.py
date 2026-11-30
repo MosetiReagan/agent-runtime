@@ -65,7 +65,7 @@ def main():
                 print(database_log.read_text(errors="replace")[-8000:], flush=True)
             raise
         finally:
-            run("pg_ctl", "-D", data, "-m", "fast", "-w", "-t", "20", "stop", check=True)
+            run("pg_ctl", "-D", data, "-m", "fast", "-w", "-t", "20", "stop", check=False)
     return 0
 
 

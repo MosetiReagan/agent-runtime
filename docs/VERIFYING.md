@@ -13,9 +13,9 @@ make verify
 
 | Target | Coverage |
 |---|---|
-| `make verify-unit` | Formatting, Go build and vet, race-enabled unit tests, Python tests and wheel installation, TypeScript compilation |
-| `make verify-integration` | Python and CLI over a private Unix socket, a fresh PostgreSQL database, and ext4 guest image construction |
-| `make verify-security` | Go vulnerability and npm lockfile scans |
+| `make verify-unit` | Formatting, Go build and vet, race-enabled unit tests, Python tests and wheel installation, TypeScript build and behavioral contracts |
+| `make verify-integration` | Python and CLI over a private Unix socket, a fresh PostgreSQL database, a separate restore drill, TypeScript fetch workflow, and ext4 guest image construction |
+| `make verify-security` | Go vulnerability/npm scans and parser fuzz smoke tests |
 | `make verify-release` | Clean-checkout signing and reproduction, bundle and SBOM checks, Debian and RPM metadata |
 | `make verify-infrastructure` | Host capability check and opted-in qualification workload |
 
@@ -37,3 +37,16 @@ The database test starts a fresh instance on a private Unix socket, applies
 migrations twice, checks that altered applied migrations are rejected, runs
 the hosted suite, and stops the instance. Wheel installation and release signing
 use temporary targets and keys.
+
+
+The verdict names distinguish `SOFTWARE_VERIFIED`, narrow boot/transport proof,
+and `QUALIFIED` profile evidence. Require a fresh exact-artifact report with
+`RUNTIME_VERIFY_REQUIRE_INFRA=1`; absence or malformed evidence is nonzero.
+[Qualification schema and commands](QUALIFICATION.md)
+
+The security target fuzzes manifest, signed capability, bootstrap, execution
+frame, path and UTF-8 boundary decoders. Shared stream fixtures under
+`sdk/contracts` run through Python, TypeScript and the CLI. The TypeScript tests
+also bound JSON/error/download handling and exercise safe read retries,
+pagination and cancellation. The test-only integration backend covers SDK
+behavior, not a VM isolation or hardware performance claim.

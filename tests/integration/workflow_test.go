@@ -12,6 +12,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -207,8 +208,41 @@ func TestSimulatedDeveloperWorkflow(t *testing.T) {
 	} else {
 		t.Logf("%s", result)
 	}
-	items, err := store.List("tenant-one")
-	if err != nil || len(items) != 4 {
+	// Compile the actual SDK in a disposable directory and exercise its fetch
+	// transport against the same production API over explicit loopback HTTP.
+	typescript := filepath.Join(dir, "typescript")
+	if err := os.MkdirAll(filepath.Join(typescript, "src"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"package.json", "package-lock.json", "tsconfig.json", "src/index.ts"} {
+		data, err := os.ReadFile(filepath.Join(repo, "sdk/typescript", name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(typescript, name), data, 0600); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, args := range [][]string{{"ci", "--ignore-scripts", "--no-audit"}, {"run", "build"}} {
+		command := exec.CommandContext(ctx, "npm", args...)
+		command.Dir = typescript
+		if data, err := command.CombinedOutput(); err != nil {
+			t.Fatalf("TypeScript fixture build: %v\n%s", err, data)
+		}
+	}
+	tcp := httptest.NewServer(metrics.Observe(h))
+	defer tcp.Close()
+	tsWorkflow := exec.CommandContext(ctx, "node", "tests/integration/typescript_workflow.mjs")
+	tsWorkflow.Dir = repo
+	tsWorkflow.Env = append(os.Environ(), "RUNSTEAD_URL="+tcp.URL, "RUNSTEAD_API_KEY="+fixtureKey, "RUNSTEAD_TEST_OTHER_KEY="+otherKey,
+		"RUNSTEAD_TS_MODULE="+filepath.Join(typescript, "dist/index.js"))
+	if data, err := tsWorkflow.CombinedOutput(); err != nil {
+		t.Fatalf("TypeScript workflow: %v\n%s", err, data)
+	} else {
+		t.Logf("%s", data)
+	}
+	items, err := store.List(ctx, "tenant-one")
+	if err != nil || len(items) != 5 {
 		t.Fatalf("metadata = %v, %v", items, err)
 	}
 	for _, item := range items {

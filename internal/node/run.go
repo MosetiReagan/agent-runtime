@@ -281,13 +281,28 @@ func openRepository(c Config) (machine.Repository, error) {
 		}
 		return local, nil
 	}
-	db := controlplane.Postgres{Service: c.MetadataPostgres.Service}
-	repository, err := machine.OpenPostgres(local, db.Query, c.MetadataPostgres.Namespace, c.MetadataPostgres.ImportFiles)
+	db, err := controlplane.OpenPostgres(context.Background(), c.MetadataPostgres.Service)
 	if err != nil {
 		local.Close()
 		return nil, err
 	}
-	return repository, nil
+	repository, err := machine.OpenPostgres(context.Background(), local, db.Query, c.MetadataPostgres.Namespace, c.MetadataPostgres.ImportFiles)
+	if err != nil {
+		db.Close()
+		local.Close()
+		return nil, err
+	}
+	return &ownedPostgresRepository{Repository: repository, database: db}, nil
+}
+
+type ownedPostgresRepository struct {
+	machine.Repository
+	database controlplane.Postgres
+}
+
+func (p *ownedPostgresRepository) Close() error {
+	p.database.Close()
+	return p.Repository.Close()
 }
 
 func replicateBackups(ctx context.Context, backups *storage.Backups) {
@@ -306,7 +321,7 @@ func replicateBackups(ctx context.Context, backups *storage.Backups) {
 }
 
 func fleet(store machine.Repository) (observability.Fleet, error) {
-	list, err := store.List("")
+	list, err := store.List(context.Background(), "")
 	if err != nil {
 		return observability.Fleet{}, err
 	}

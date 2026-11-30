@@ -8,7 +8,7 @@ import (
 
 // Administrative attempts are durably recorded before a mutation. Avoid
 // storing request bodies, query parameters, or authentication material.
-func (s Server) recordAdministration(w http.ResponseWriter, r *http.Request, tenant, actor string, parts []string) bool {
+func (s *Server) recordAdministration(w http.ResponseWriter, r *http.Request, tenant, actor string, parts []string) bool {
 	if len(parts) < 2 || (r.Method != http.MethodPost && r.Method != http.MethodPut && r.Method != http.MethodDelete) {
 		return true
 	}
@@ -29,8 +29,8 @@ func (s Server) recordAdministration(w http.ResponseWriter, r *http.Request, ten
 	}
 	_, err := s.DB.Query(r.Context(), `WITH recorded AS (
  INSERT INTO audit_events(organization_id,actor_id,action,resource_id,request_id,details)
- VALUES(NULLIF(:'tenant',''),:'actor',:'action',NULLIF(:'resource',''),:'request',
- jsonb_build_object('stage','requested','method',:'method'::text)) RETURNING sequence
+ VALUES(NULLIF(@tenant,''),@actor,@action,NULLIF(@resource,''),@request,
+ jsonb_build_object('stage','requested','method',@method::text)) RETURNING sequence
  ) SELECT to_json(sequence) FROM recorded;`, map[string]string{
 		"tenant": tenant, "actor": actor, "action": action, "resource": resource,
 		"request": w.Header().Get("X-Request-ID"), "method": r.Method,

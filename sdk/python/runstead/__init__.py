@@ -57,7 +57,7 @@ class Client:
         self.read_retries = read_retries
         self.api_key = (api_key or os.environ.get("RUNSTEAD_API_KEY")
                         or os.environ.get("AGENT_RUNTIME_API_KEY", ""))
-        if not self.api_key:
+        if not self.api_key or len(self.api_key) > 256 or "\r" in self.api_key or "\n" in self.api_key:
             raise ValueError("api_key required")
         parsed = urllib.parse.urlparse(base_url)
         if parsed.username is not None or parsed.query or parsed.fragment:
@@ -116,7 +116,8 @@ class Client:
         for attempt in range(retries + 1):
             try:
                 with self._response(method, path, payload, key) as response:
-                    body = response.read(_MAX_RESPONSE + 1)
+                    maximum = 8 * 1024 * 1024 if raw else _MAX_RESPONSE
+                    body = response.read(maximum + 1)
                 break
             except RuntimeErrorResponse as error:
                 if attempt == retries or error.status not in (502, 503, 504):
@@ -125,9 +126,15 @@ class Client:
                 if attempt == retries:
                     raise
             time.sleep(0.1 * 2 ** attempt)
-        if len(body) > _MAX_RESPONSE:
+        if len(body) > maximum:
             raise ValueError("response exceeds SDK limit")
-        return body if raw else json.loads(body)
+        return body if raw else json.loads(body) if body else None
+
+    def images(self):
+        return self.request("GET", "/images")
+
+    def usage(self):
+        return self.request("GET", "/usage")
 
     def _stream(self, path):
         with self._response("GET", path) as response:
@@ -140,6 +147,16 @@ class Client:
                 event = json.loads(line)
                 if not isinstance(event, dict) or event.get("type") not in ("output", "exit"):
                     raise ValueError("invalid execution stream event")
+                if event["type"] == "output":
+                    if not any(isinstance(event.get(name), str) for name in ("stdout", "stderr")) or any(
+                        name in event and not isinstance(event[name], str) for name in ("stdout", "stderr")
+                    ):
+                        raise ValueError("invalid execution output event")
+                    event.setdefault("stdout", "")
+                    event.setdefault("stderr", "")
+                elif (event.get("state") not in ("COMPLETED", "CANCELLED")
+                      or type(event.get("exit_code")) is not int or type(event.get("truncated")) is not bool):
+                    raise ValueError("invalid execution exit event")
                 yield event
                 if event["type"] == "exit":
                     return
@@ -222,8 +239,8 @@ class Machine:
     def operations(self):
         return self.client.request("GET", self.path + "/operations")["operations"]
 
-    def resize_disk(self, disk_gb):
-        return self.client.request("PATCH", self.path + "/disk", {"disk_gb": disk_gb})
+    def resize_disk(self, disk_gb, idempotency_key=None):
+        return self.client.request("PATCH", self.path + "/disk", {"disk_gb": disk_gb}, key=idempotency_key)
 
     def wait_for_state(self, state, timeout=115):
         deadline = time.monotonic() + timeout

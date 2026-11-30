@@ -67,7 +67,7 @@ func (b *Billing) claim(ctx context.Context, lease string) (*delivery, error) {
  AND (lease_until IS NULL OR lease_until<=clock_timestamp())
  ORDER BY id LIMIT 1 FOR UPDATE SKIP LOCKED
  ), claimed AS (
- UPDATE billing_outbox SET lease_id=:'lease',lease_until=clock_timestamp()+interval '1 minute',
+ UPDATE billing_outbox SET lease_id=@lease,lease_until=clock_timestamp()+interval '1 minute',
  attempts=attempts+1 WHERE id=(SELECT id FROM selected) RETURNING *
  )
  SELECT jsonb_build_object('id',c.id,'payload',c.payload || jsonb_build_object('tariff',(
@@ -87,10 +87,10 @@ func (b *Billing) claim(ctx context.Context, lease string) (*delivery, error) {
 func (b *Billing) complete(ctx context.Context, id int64, lease string, delivered bool) error {
 	outcome := `UPDATE billing_outbox SET lease_id=NULL,lease_until=NULL,
  available_at=clock_timestamp()+make_interval(secs => LEAST(900,(1 << LEAST(attempts,9))))
- WHERE id=:'id'::bigint AND lease_id=:'lease' AND delivered_at IS NULL`
+ WHERE id=@id::bigint AND lease_id=@lease AND delivered_at IS NULL`
 	if delivered {
 		outcome = `UPDATE billing_outbox SET lease_id=NULL, lease_until=NULL, delivered_at=clock_timestamp()
- WHERE id=:'id'::bigint AND lease_id=:'lease' AND delivered_at IS NULL`
+ WHERE id=@id::bigint AND lease_id=@lease AND delivered_at IS NULL`
 	}
 	_, err := b.DB.Query(ctx, "WITH updated AS ("+outcome+` RETURNING id) SELECT to_json(EXISTS(SELECT 1 FROM updated));`,
 		map[string]string{"id": strconv.FormatInt(id, 10), "lease": lease})
@@ -158,7 +158,7 @@ func (b *Billing) deliver(ctx context.Context) (bool, error) {
 	return true, errors.Join(err, b.complete(ctx, event.ID, lease, err == nil))
 }
 
-func (s Server) organizationUsage(w http.ResponseWriter, r *http.Request, actor principal) {
+func (s *Server) organizationUsage(w http.ResponseWriter, r *http.Request, actor principal) {
 	if actor.Role == "member" {
 		fail(w, http.StatusForbidden, "FORBIDDEN")
 		return
@@ -191,18 +191,18 @@ func (s Server) organizationUsage(w http.ResponseWriter, r *http.Request, actor 
  SELECT currency,cpu_hour_micros,memory_gib_hour_micros FROM billing_tariffs
  WHERE organization_id=u.organization_id AND effective_at<=u.period_end
  ORDER BY effective_at DESC LIMIT 1
- ) t ON true WHERE u.organization_id=:'tenant' AND u.period_end>=:'from'::timestamptz AND u.period_end<:'to'::timestamptz
+ ) t ON true WHERE u.organization_id=@tenant AND u.period_end>=@from::timestamptz AND u.period_end<@to::timestamptz
  ), totals AS (
  SELECT currency,sum(cpu_ms) AS cpu_milliseconds,sum(memory_ms) AS memory_mb_milliseconds,
  round(sum(cpu_ms * cpu_hour_micros / 3600000 + memory_ms * memory_gib_hour_micros / 3686400000)) AS charge_micros
  FROM rated GROUP BY currency
  )
- SELECT jsonb_build_object('from',:'from','to',:'to','totals',COALESCE(jsonb_agg(to_jsonb(totals)), '[]'::jsonb)) FROM totals;`,
+ SELECT jsonb_build_object('from',@from,'to',@to,'totals',COALESCE(jsonb_agg(to_jsonb(totals)), '[]'::jsonb)) FROM totals;`,
 		map[string]string{"tenant": actor.Tenant, "from": lower.UTC().Format(time.RFC3339), "to": upper.UTC().Format(time.RFC3339)})
 	output(w, result, err, http.StatusOK)
 }
 
-func (s Server) setTariff(w http.ResponseWriter, r *http.Request, tenant string) {
+func (s *Server) setTariff(w http.ResponseWriter, r *http.Request, tenant string) {
 	var value struct {
 		Effective time.Time `json:"effective_at"`
 		Currency  string    `json:"currency"`
@@ -222,12 +222,12 @@ func (s Server) setTariff(w http.ResponseWriter, r *http.Request, tenant string)
 	}
 	result, err := s.DB.Query(r.Context(), `WITH added AS (
  INSERT INTO billing_tariffs(organization_id,effective_at,currency,cpu_hour_micros,memory_gib_hour_micros)
- SELECT id,:'date'::timestamptz,:'currency',:'cpu'::bigint,:'memory'::bigint
- FROM organizations WHERE id=:'tenant' AND :'date'::timestamptz>clock_timestamp()
+ SELECT id,@date::timestamptz,@currency,@cpu::bigint,@memory::bigint
+ FROM organizations WHERE id=@tenant AND @date::timestamptz>clock_timestamp()
  ON CONFLICT DO NOTHING RETURNING *
  ), audit AS (
  INSERT INTO audit_events(organization_id,actor_id,action,resource_id,request_id)
- SELECT organization_id,'admin','tariff-add',organization_id,:'request' FROM added
+ SELECT organization_id,'admin','tariff-add',organization_id,@request FROM added
  ) SELECT to_jsonb(added) FROM added;`,
 		map[string]string{"tenant": tenant, "date": value.Effective.UTC().Format(time.RFC3339Nano), "currency": value.Currency,
 			"cpu": strconv.FormatInt(value.CPU, 10), "memory": strconv.FormatInt(value.Memory, 10), "request": w.Header().Get("X-Request-ID")})

@@ -1,6 +1,30 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-dev.6 — software hardening candidate
+
+- Separate software, boot/transport and artifact-bound profile verdicts; reject
+  incomplete, stale, malformed and mismatched release evidence.
+- Bound tenant/node/admin admission and replace per-query psql processes with
+  separate parameterized pgx pools; propagate cancellation and typed errors.
+- Add forward migration 010 for confirmed disk size and conservative resize
+  reconciliation, with crash-phase and real-PostgreSQL regression coverage.
+- Add private database backup/restore tooling, an isolated data-equality restore
+  drill, credential rotation endpoint/runbooks and private vulnerability reporting.
+- Add shared Python/TypeScript/CLI contracts, TypeScript integration and bounded
+  responses, parser fuzzing, immutable workflow/Compose inputs and signed-by-default
+  archives. Add explicitly unqualified hardening profiles and benchmark tooling.
+- Unify source versions. Historical hardware results remain attached to their
+  original binaries; dev.6 has no inherited KVM qualification.
+
+## 0.1.0-dev.5 / dev.5.2 — historical qualified artifacts
+
+- Correct restart supervision, process/cgroup draining, Jailer PID-file cleanup
+  and owned conntrack cleanup after failures discovered in real host runs.
+- Retain passing single-node, routed, two-node and externally fenced recovery
+  evidence from November 29, 2026. Exact runtime/guest hashes and scope are in
+  [release readiness](docs/RELEASE_READINESS.md); later rebuilds are separate.
+
+## Runstead rename (included in the reconciled development history)
 
 - Rename the project to Runstead, with a `runstead` CLI, `runstead` Python
   distribution, `@runstead/client` TypeScript package, Runstead release archives
@@ -17,8 +41,8 @@
 - Return the allocated machine ID after local provisioning failure. The
   qualification harness destroys the identified failed guest and checks that
   live disk expansion increases the filesystem size.
-- Preserve the dev.3 KVM failure evidence. The corrected guest awaits a fresh
-  qualification run. [Dev.3 findings](docs/audits/KVM_QUALIFICATION_2026-11-29.md)
+- Preserve the dev.3 KVM failure evidence. The subsequent dev.4 retest failed persistent restart; the dev.5 corrective
+  run and its distinct artifacts passed. Keep both outcomes as historical evidence. [Dev.3 findings](docs/audits/KVM_QUALIFICATION_2026-11-29.md)
 
 ## 0.1.0-dev.3
 

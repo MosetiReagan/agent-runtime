@@ -20,7 +20,9 @@ import (
 	"strings"
 	"time"
 
+	"github.com/MosetiReagan/runstead/internal/security"
 	"github.com/MosetiReagan/runstead/pkg/api"
+	"github.com/MosetiReagan/runstead/pkg/protocol"
 )
 
 // The CLI defaults to the restricted local Unix socket. Remote credentials are
@@ -284,30 +286,42 @@ func runRemote(args []string, out, errOut io.Writer) int {
 		if e != nil {
 			return fail(e)
 		}
+		if !security.ID(execution.ID) {
+			return fail(errors.New("execution response has no valid ID"))
+		}
 		resp, e = remoteRequest("GET", path+"/executions/"+escape(execution.ID)+"/stream", nil, "")
 		if e != nil {
 			return fail(e)
 		}
 		defer resp.Body.Close()
 		scanner := bufio.NewScanner(resp.Body)
-		scanner.Buffer(make([]byte, 4096), 4<<20)
+		scanner.Buffer(make([]byte, 4096), protocol.MaxBody+1)
+		scanner.Split(func(data []byte, atEOF bool) (int, []byte, error) {
+			if i := bytes.IndexByte(data, '\n'); i >= 0 {
+				return i + 1, data[:i], nil
+			}
+			if atEOF && len(data) > 0 {
+				return 0, nil, io.ErrUnexpectedEOF
+			}
+			return 0, nil, nil
+		})
 		exit := 0
 		finished := false
 		for scanner.Scan() {
-			var event struct {
-				Type     string `json:"type"`
-				Stdout   string `json:"stdout"`
-				Stderr   string `json:"stderr"`
-				ExitCode int    `json:"exit_code"`
-			}
-			if e = json.Unmarshal(scanner.Bytes(), &event); e != nil {
+			event, e := protocol.DecodeExecutionEvent(scanner.Bytes())
+			if e != nil {
 				return fail(e)
 			}
-			fmt.Fprint(out, event.Stdout)
-			fmt.Fprint(errOut, event.Stderr)
+			if _, e = fmt.Fprint(out, event.Stdout); e != nil {
+				return fail(e)
+			}
+			if _, e = fmt.Fprint(errOut, event.Stderr); e != nil {
+				return fail(e)
+			}
 			if event.Type == "exit" {
-				exit = event.ExitCode
+				exit = *event.ExitCode
 				finished = true
+				break
 			}
 		}
 		if e = scanner.Err(); e != nil {

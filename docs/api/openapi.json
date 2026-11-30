@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Runstead API (development preview)",
-    "version": "0.1.0-dev",
+    "version": "0.1.0-dev.6",
     "description": "Source contract, not deployment or security qualification."
   },
   "paths": {
@@ -4062,6 +4062,9 @@
           "run_started_at": {
             "type": "string",
             "format": "date-time"
+          },
+          "disk": {
+            "$ref": "#/components/schemas/DiskAllocation"
           }
         }
       },
@@ -4656,6 +4659,40 @@
           "tenant",
           "request"
         ]
+      },
+      "DiskAllocation": {
+        "type": "object",
+        "required": [
+          "requested_gb",
+          "reserved_gb",
+          "confirmed_gb",
+          "resize_state"
+        ],
+        "properties": {
+          "requested_gb": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "reserved_gb": {
+            "type": "integer",
+            "minimum": 0
+          },
+          "confirmed_gb": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "Last successfully confirmed size; null if unknown."
+          },
+          "resize_state": {
+            "type": "string",
+            "enum": [
+              "IDLE",
+              "PENDING",
+              "RECONCILIATION_REQUIRED"
+            ]
+          }
+        }
       }
     },
     "responses": {

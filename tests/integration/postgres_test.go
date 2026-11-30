@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http/httptest"
 	"os"
 	"strings"
@@ -24,7 +25,11 @@ func TestHostedDatabase(t *testing.T) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 35*time.Second)
 	defer cancel()
-	db := controlplane.Postgres{Service: service}
+	db, err := controlplane.OpenPostgres(ctx, service)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
 	admin := strings.Repeat("A", 40)
 	memberKey := strings.Repeat("M", 40)
 	handler := controlplane.Server{DB: db, AdminDigest: keyDigest(admin)}
@@ -184,21 +189,112 @@ func TestHostedDatabase(t *testing.T) {
 	}
 	defer local.Close()
 	m := api.Machine{ID: "test-machine", Tenant: "tenant-one", Generation: 1, State: api.Stopped}
-	if err := local.Save(m); err != nil {
+	if err := local.Save(ctx, m); err != nil {
 		t.Fatal(err)
 	}
-	metadata, err := machine.OpenPostgres(local, db.Query, "fixture-node", true)
+	metadata, err := machine.OpenPostgres(ctx, local, db.Query, "fixture-node", true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got, err := metadata.Get(m.ID, m.Tenant); err != nil || got.ID != m.ID {
+	if got, err := metadata.Get(ctx, m.ID, m.Tenant); err != nil || got.ID != m.ID {
 		t.Fatalf("imported machine: %+v, %v", got, err)
 	}
 	m.Generation++
-	if err := metadata.Save(m); err != nil {
+	if err := metadata.Save(ctx, m); err != nil {
 		t.Fatal(err)
 	}
-	if items, err := metadata.ListPage(m.Tenant, "", 2); err != nil || len(items) != 1 || items[0].Generation != 2 {
+	if items, err := metadata.ListPage(ctx, m.Tenant, "", 2); err != nil || len(items) != 1 || items[0].Generation != 2 {
 		t.Fatalf("PostgreSQL runtime metadata page: %+v, %v", items, err)
+	}
+	cancelled, cancelQuery := context.WithCancel(ctx)
+	cancelQuery()
+	if _, err := metadata.Get(cancelled, m.ID, m.Tenant); !errors.Is(err, context.Canceled) {
+		t.Fatalf("metadata ignored request cancellation: %v", err)
+	}
+	value := "'; SELECT pg_sleep(10); --"
+	if raw, err := db.Query(ctx, `SELECT to_json(@value::text);`, map[string]string{"value": value}); err != nil || string(raw) != `"'; SELECT pg_sleep(10); --"` {
+		t.Fatalf("parameterized SQL changed value: %s %v", raw, err)
+	}
+	short, cancelQuery := context.WithTimeout(ctx, 30*time.Millisecond)
+	defer cancelQuery()
+	if _, err := db.Query(short, `SELECT to_json(pg_sleep(3));`, nil); err == nil {
+		t.Fatal("database ignored deadline")
+	}
+	call("POST", "/admin/organizations", admin, map[string]any{"id": "tenant-one", "name": "duplicate"}, 409)
+	request("PATCH", "/v1/machines/"+moved.ID+"/disk", fixtureKey, "grow", map[string]int{"disk_gb": 2}, 409)
+	call("PUT", "/admin/organizations/tenant-one/quota", admin,
+		map[string]int{"max_cpu": 2, "max_memory_mb": 512, "max_machines": 2, "max_disk_gb": 4}, 200)
+	call("POST", "/admin/nodes", admin, map[string]any{"id": target, "sha256": keyDigest(targetKey),
+		"total_cpu": 1, "total_memory_mb": 256, "total_disk_gb": 3}, 201)
+	call("POST", path+"/heartbeat", targetKey, nil, 204)
+	request("PATCH", "/v1/machines/"+moved.ID+"/disk", fixtureKey, "grow", map[string]int{"disk_gb": 3}, 202)
+	var resizeJob controlplane.Job
+	decode(call("POST", path+"/jobs/claim", targetKey, nil, 200), &resizeJob)
+	call("POST", path+"/jobs/"+resizeJob.ID+"/complete", targetKey,
+		controlplane.JobResult{Lease: resizeJob.Lease, State: api.Failed, Generation: 5, DiskConfirmedGB: 1, DiskResizePending: true}, 204)
+	var resized struct {
+		Disk  api.DiskAllocation
+		State api.State
+	}
+	decode(call("GET", "/v1/machines/"+moved.ID, fixtureKey, nil, 200), &resized)
+	if resized.Disk.ReservedGB != 3 || resized.Disk.ConfirmedGB == nil || *resized.Disk.ConfirmedGB != 1 || resized.Disk.ResizeState != "RECONCILIATION_REQUIRED" || resized.State != api.Running {
+		t.Fatalf("ambiguous resize released capacity or claimed success: %+v", resized)
+	}
+	call("POST", path+"/observations", targetKey, []controlplane.Observation{{MachineID: moved.ID, Generation: 6, State: api.Running, DiskConfirmedGB: 3}}, 204)
+	decode(call("GET", "/v1/machines/"+moved.ID, fixtureKey, nil, 200), &resized)
+	if resized.Disk.ResizeState != "IDLE" || resized.Disk.ConfirmedGB == nil || *resized.Disk.ConfirmedGB != 3 {
+		t.Fatalf("resize observation did not reconcile: %+v", resized)
+	}
+	rotatedKey := strings.Repeat("R", 40)
+	call("POST", "/admin/nodes/"+target+"/credentials", admin, map[string]string{"previous_sha256": keyDigest(targetKey), "sha256": keyDigest(rotatedKey)}, 200)
+	call("POST", path+"/heartbeat", targetKey, nil, 401)
+	call("POST", path+"/heartbeat", rotatedKey, nil, 204)
+	// A public caller cannot obtain reserved node capacity merely by choosing
+	// an internal path. Rejected public requests also leave coordination usable.
+	for index := 0; index < 100; index++ {
+		for _, route := range []string{"/v1/machines", path + "/heartbeat"} {
+			r := httptest.NewRequest("POST", route, nil).WithContext(ctx)
+			r.Header.Set("Authorization", "Bearer "+strings.Repeat("Q", 40))
+			w := httptest.NewRecorder()
+			handler.ServeHTTP(w, r)
+			if w.Code != 401 && w.Code != 429 && w.Code != 503 {
+				t.Fatalf("unexpected flood rejection: %d", w.Code)
+			}
+		}
+	}
+	call("POST", path+"/heartbeat", rotatedKey, nil, 204)
+}
+
+func TestHostedRestoredDatabase(t *testing.T) {
+	if os.Getenv("RUNTIME_TEST_RESTORE") != "1" {
+		t.Skip("isolated restore drill only")
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	db, err := controlplane.OpenPostgres(ctx, os.Getenv("RUNTIME_TEST_PG_SERVICE"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer db.Close()
+	if !db.Ready(ctx) {
+		t.Fatal("restored schema unavailable")
+	}
+	handler := controlplane.Server{DB: db}
+	for _, test := range []struct {
+		key  string
+		want int
+	}{{fixtureKey, 200}, {strings.Repeat("M", 40), 401}} {
+		r := httptest.NewRequest("GET", "/v1/version", nil).WithContext(ctx)
+		r.Header.Set("Authorization", "Bearer "+test.key)
+		w := httptest.NewRecorder()
+		handler.ServeHTTP(w, r)
+		if w.Code != test.want {
+			t.Fatalf("restored authorization: want %d got %d", test.want, w.Code)
+		}
+	}
+	raw, err := db.Query(ctx, `SELECT to_json((SELECT count(*) FROM billing_outbox)=2 AND
+ (SELECT count(*) FROM nodes WHERE NOT enabled)>=1 AND (SELECT count(*) FROM audit_events)>10);`, nil)
+	if err != nil || string(raw) != "true" {
+		t.Fatalf("restored billing/fencing/audit invariants: %s %v", raw, err)
 	}
 }

@@ -3,6 +3,7 @@ package runtime
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/MosetiReagan/runstead/internal/machine"
 	"github.com/MosetiReagan/runstead/internal/security"
@@ -43,7 +44,7 @@ func (e *Engine) reserveDiskGrowth(ctx context.Context, id, tenant string, size 
 		unlock()
 		return m, nil, err
 	}
-	m, err := e.Store.Get(id, tenant)
+	m, err := e.Store.Get(ctx, id, tenant)
 	if err != nil {
 		return fail(m, err)
 	}
@@ -62,7 +63,7 @@ func (e *Engine) reserveDiskGrowth(ctx context.Context, id, tenant string, size 
 		return fail(m, err)
 	}
 	if e.MaxDiskGB > 0 {
-		list, err := e.Store.List("")
+		list, err := e.Store.List(ctx, "")
 		if err != nil {
 			return fail(m, err)
 		}
@@ -76,8 +77,11 @@ func (e *Engine) reserveDiskGrowth(ctx context.Context, id, tenant string, size 
 			return fail(m, errors.New("node disk capacity exceeded"))
 		}
 	}
-	m.Resources.DiskGB, m.DiskResizePending = size, true
-	if err := e.save(&m); err != nil {
+	if m.DiskConfirmedGB == 0 {
+		m.DiskConfirmedGB = m.Resources.DiskGB
+	}
+	m.Resources.DiskGB, m.DiskResizePending, m.DiskResizeState = size, true, "PENDING"
+	if err := e.save(ctx, &m); err != nil {
 		return fail(m, err)
 	}
 	return m, unlock, nil
@@ -89,8 +93,11 @@ func (e *Engine) finishDiskGrowth(ctx context.Context, m *api.Machine) error {
 		return errors.New("backend lacks disk growth support")
 	}
 	if err := backend.ResizeDisk(ctx, *m); err != nil {
-		return err
+		m.DiskResizeState = "RECONCILIATION_REQUIRED"
+		persist, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
+		defer cancel()
+		return errors.Join(err, e.save(persist, m))
 	}
-	m.DiskResizePending = false
-	return e.save(m)
+	m.DiskResizePending, m.DiskConfirmedGB, m.DiskResizeState = false, m.Resources.DiskGB, "IDLE"
+	return e.save(ctx, m)
 }

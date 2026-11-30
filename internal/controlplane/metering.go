@@ -15,7 +15,7 @@ func validObservations(observations []Observation) bool {
 	}
 	for _, entry := range observations {
 		if !security.ID(entry.MachineID) || entry.Generation == 0 || entry.Generation > math.MaxInt64 ||
-			entry.RuntimeMilliseconds < 0 || entry.RuntimeMilliseconds > math.MaxInt64/(128*1024) {
+			entry.RuntimeMilliseconds < 0 || entry.RuntimeMilliseconds > math.MaxInt64/(128*1024) || entry.DiskConfirmedGB < 0 || entry.DiskConfirmedGB > 1024 {
 			return false
 		}
 		switch entry.State {
@@ -32,7 +32,7 @@ func (p Postgres) Observe(ctx context.Context, node, digest string, entries []Ob
 	if err != nil {
 		return false, err
 	}
-	result, err := p.Query(ctx, `SELECT to_json(hosted_observe(:'node', :'digest', :'observations'::jsonb));`,
+	result, err := p.Query(ctx, `SELECT to_json(hosted_observe(@node, @digest, @observations::jsonb));`,
 		map[string]string{"node": node, "digest": digest, "observations": string(data)})
 	return string(result) == "true", err
 }

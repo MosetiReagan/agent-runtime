@@ -32,6 +32,18 @@ def format_go():
 
 def check_contracts():
     errors = []
+    version = (ROOT / "VERSION").read_text().strip()
+    python_version = version.replace("-dev.", ".dev")
+    sources = {
+        "pkg/api/types.go": 'var Version = "' + version + '"',
+        "sdk/python/pyproject.toml": 'version = "' + python_version + '"',
+    }
+    for source, marker in sources.items():
+        if marker not in (ROOT / source).read_text():
+            errors.append("Version differs from VERSION: " + source)
+    for source in ("sdk/typescript/package.json", "sdk/typescript/package-lock.json"):
+        if json.loads((ROOT / source).read_text())["version"] != version:
+            errors.append("Version differs from VERSION: " + source)
     for path in files("*.md"):
         prose = re.sub(r"^\s*```[^\n]*\n.*?^\s*```\s*$", "", path.read_text(), flags=re.M | re.S)
         for raw in re.findall(r"\]\(([^) \n]+)\)", prose):
@@ -45,6 +57,8 @@ def check_contracts():
     for source in files("*.py"):
         compile(source.read_bytes(), str(source), "exec")
     document = json.loads((ROOT / "docs/api/openapi.json").read_text())
+    if document["info"]["version"] != version:
+        errors.append("OpenAPI version differs from VERSION")
     work = [document]
     ref_count = 0
     while work:

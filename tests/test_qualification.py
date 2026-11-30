@@ -4,6 +4,8 @@ import socket
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
+from types import SimpleNamespace
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 
@@ -16,6 +18,29 @@ def module(name):
 
 
 class ProofUnitTests(unittest.TestCase):
+    def test_boot_success_is_narrow_and_hashes_actual_jail_paths(self):
+        proof = module("firecracker_proof")
+        with tempfile.TemporaryDirectory() as tmp:
+            jail = pathlib.Path(tmp)
+            for name in ("kernel", "rootfs.ext4"):
+                (jail / name).write_bytes(b"artifact")
+            args = SimpleNamespace(boot=True, api_socket=str(jail / "api.sock"), vsock_socket=str(jail / "vsock.sock"),
+                staged_kernel=str(jail / "kernel"), staged_rootfs=str(jail / "rootfs.ext4"),
+                kernel_sha256=proof.sha256(jail / "kernel"), rootfs_sha256=proof.sha256(jail / "rootfs.ext4"),
+                confirm_dedicated_jailed_vmm=True, jail_root=str(jail), timeout=1)
+            with patch.object(proof, "kvm_probe"), patch.object(proof.shutil, "which", return_value="/tool"), patch.object(proof, "put"), \
+                    patch.object(proof.socket, "socket"), patch.object(proof, "read_line", return_value=b"OK 1024\n"), \
+                    patch.object(proof.secrets, "token_hex", return_value="a" * 32), \
+                    patch.object(proof, "exact_read", return_value=b"agent-runtime-proof-v1 " + b"a" * 32 + b"\n"):
+                report = proof.prove(args)
+                self.assertEqual(report["status"], "BOOT_AND_TRANSPORT_VERIFIED")
+                self.assertEqual(report["jailer_enforcement"], "BLOCKED")
+                self.assertEqual(report["network_isolation"], "NOT_RUN")
+                outside = jail / "different-kernel"
+                outside.write_bytes(b"artifact")
+                args.staged_kernel = str(outside)
+                self.assertEqual(proof.prove(args)["status"], "FAILED")
+
     def test_hash_known_vector(self):
         with tempfile.TemporaryDirectory() as d:
             p = pathlib.Path(d) / "artifact"

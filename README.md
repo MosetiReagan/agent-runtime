@@ -49,14 +49,19 @@ A standalone node uses file metadata by default and can optionally use
 PostgreSQL. It does not require the control plane. See the
 [system architecture](docs/architecture/SYSTEM_ARCHITECTURE.md) and
 [security boundaries](docs/security/SECURITY_BOUNDARIES.md).
+Hosted operation also needs [database recovery](docs/deployment/CONTROL_PLANE_RECOVERY.md),
+[credential rotation](docs/operations/CREDENTIAL_ROTATION.md),
+and [profile qualification](docs/QUALIFICATION.md).
 
 ## Requirements
 
-To build the binaries, install Git, Make, Bash, and Go 1.22 or later. Use a
+To build the binaries, install Git, Make, Bash, and Go 1.25 or later. Use a
 complete Go distribution containing `LICENSE` and `PATENTS`; the build bundles
 these files as redistribution notices. The build script targets **Linux amd64**.
 The recorded verification environment uses Go 1.27.4; see the
 [verification guide](docs/VERIFYING.md) for the complete toolchain.
+The current source increment is **0.1.0-dev.6**. Its software checks and new
+qualification gates do not extend dev.5 hardware results to rebuilt binaries.
 
 To run microVMs, prepare a dedicated Linux x86-64 host with:
 

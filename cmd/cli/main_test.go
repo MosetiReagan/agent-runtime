@@ -26,6 +26,44 @@ func TestUsage(t *testing.T) {
 	}
 }
 
+func TestSharedStreamContracts(t *testing.T) {
+	data, err := os.ReadFile("../../sdk/contracts/behavior.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var fixture struct {
+		Streams []struct {
+			Name, Data, Stdout string
+			Valid              bool
+		}
+	}
+	if err := json.Unmarshal(data, &fixture); err != nil {
+		t.Fatal(err)
+	}
+	for _, scenario := range fixture.Streams {
+		t.Run(scenario.Name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if r.Method == "POST" {
+					fmt.Fprint(w, `{"id":"job"}`)
+					return
+				}
+				fmt.Fprint(w, scenario.Data)
+			}))
+			defer server.Close()
+			t.Setenv("RUNSTEAD_URL", server.URL)
+			t.Setenv("RUNSTEAD_API_KEY", strings.Repeat("k", 40))
+			var out, errOut bytes.Buffer
+			code := run([]string{"exec", "workspace", "command"}, &out, &errOut, neverCollect)
+			if scenario.Valid && (code != 0 || out.String() != scenario.Stdout) {
+				t.Fatalf("code=%d output=%q error=%s", code, out.String(), errOut.String())
+			}
+			if !scenario.Valid && code == 0 {
+				t.Fatal("invalid stream accepted")
+			}
+		})
+	}
+}
+
 func TestRemoteDownloadRejectsOversizedFileAndRemovesPartialOutput(t *testing.T) {
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != http.MethodGet || r.URL.Path != "/v1/machines/machine/files" || r.URL.Query().Get("path") != "large.bin" {

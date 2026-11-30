@@ -136,7 +136,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 	slog.Info("api request", "request_id", request, "tenant", tenant, "method", r.Method, "path", r.URL.Path)
 	if r.URL.Path == "/v1/version" && r.Method == "GET" {
-		protocol.JSON(w, 200, map[string]string{"version": api.Version})
+		protocol.JSON(w, 200, api.BuildIdentity())
 		return
 	}
 	if r.URL.Path == "/metrics" && r.Method == http.MethodGet {
@@ -164,7 +164,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 				s.fail(w, http.StatusBadRequest, "INVALID_PAGINATION", request)
 				return
 			}
-			list, e := s.Engine.Store.ListPage(tenant, after, limit+1)
+			list, e := s.Engine.Store.ListPage(r.Context(), tenant, after, limit+1)
 			if e != nil {
 				s.fail(w, 500, "STORE_ERROR", request)
 				return
@@ -211,7 +211,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	id := parts[2]
-	m, e := s.Engine.Store.Get(id, tenant)
+	m, e := s.Engine.Store.Get(r.Context(), id, tenant)
 	if e != nil {
 		if errors.Is(e, machine.ErrNotFound) {
 			s.fail(w, 404, "NOT_FOUND", request)
@@ -261,7 +261,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if len(parts) == 4 && action == "operations" && r.Method == http.MethodGet {
-		history, err := s.Engine.Store.Operations(id, 100)
+		history, err := s.Engine.Store.Operations(r.Context(), id, 100)
 		if err != nil {
 			s.fail(w, http.StatusInternalServerError, "STORE_ERROR", request)
 			return
@@ -357,7 +357,7 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.fail(w, http.StatusNotFound, "NOT_FOUND", request)
 		return
 	}
-	g, e := s.Engine.Guest(id, tenant)
+	g, e := s.Engine.Guest(r.Context(), id, tenant)
 	if e != nil {
 		s.fail(w, 409, "GUEST_UNAVAILABLE", request)
 		return

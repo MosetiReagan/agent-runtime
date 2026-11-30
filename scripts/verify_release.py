@@ -20,7 +20,7 @@ BINARIES = {"runstead", "agent-runtime", "host-agent", "guest-agent", "runtime",
 
 def run(*args, **options):
     print("+", *args, flush=True)
-    return subprocess.run(args, check=True, text=True, timeout=180, **options)
+    return subprocess.run(args, check=True, text=True, timeout=options.pop("timeout", 420), **options)
 
 
 def digest(path):

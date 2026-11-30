@@ -11,8 +11,9 @@
 - Add private database backup/restore tooling, an isolated data-equality restore
   drill, credential rotation endpoint/runbooks and private vulnerability reporting.
 - Add shared Python/TypeScript/CLI contracts, TypeScript integration and bounded
-  responses, parser fuzzing, prepared workflow SHA pins, immutable Compose inputs and signed-by-default
-  archives. Add explicitly unqualified hardening profiles and benchmark tooling.
+  responses, parser fuzzing, workflow SHA pins, immutable Compose inputs and
+  signed-by-default archives. Add explicitly unqualified hardening profiles and
+  benchmark tooling.
 - Unify source versions. Historical hardware results remain attached to their
   original binaries; dev.6 has no inherited KVM qualification.
 

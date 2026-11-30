@@ -43,14 +43,14 @@ explicitly unqualified candidates. They are not installed as live defaults.
 Promote them only after the documented real lifecycle/network/resize measurements.
 
 
-## Publication constraint
+## Publication constraint resolved
 
-GitHub rejected publication of the active workflow SHA pins because the available
-OAuth token lacks `workflow` scope. The complete change remains on the local
-`hardening/dev6-workflow-pins` branch; the publishable core branch carries an exact
-workflow patch for a maintainer with that scope. This permission limit is not a
-passing supply-chain gate. The other implementation changes can be reviewed and
-reconciled into the default branch without granting additional credentials.
+GitHub initially rejected publication of the active workflow SHA pins because
+the OAuth token lacked `workflow` scope. The core change preserved the exact
+patch and the prepared `hardening/dev6-workflow-pins` branch. The user subsequently
+authorized the required scope through GitHub's device flow. The follow-up CI
+change applies the reviewed immutable action references and resolves this
+publication constraint; the original patch remains as a historical change record.
 
 The first clean packaging attempt also found notices referring to test-only Go
 modules. The inventory was corrected to modules actually linked into shipped
@@ -81,8 +81,8 @@ scanned [raw evidence](evidence/dev6-local-20261130/README.md) records the exact
 runtime/guest hashes, probe correction and all scope limitations. These results
 do not qualify rebuilt current-head binaries or any routed/hosted/hardened profile.
 
-PR #2 provides the reviewable history reconciliation. The workflow-scope
-publication limit remains explicit; the exact patch and a local ready-to-publish
-branch preserve the requested CI change. Independent security/licensing review,
+PR #2 merged the implementation history into the default branch. The follow-up
+CI change applies the prepared workflow SHA pins after the required authorization.
+Independent security/licensing review,
 independent install/recovery adoption, representative performance reproduction
 and promotion of hardening candidates remain external acceptance gates.

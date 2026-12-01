@@ -1,179 +1,270 @@
 # Runstead
 
-**Self-hosted microVM infrastructure for agent workloads.**
+**Self-hosted infrastructure for running AI agents in Firecracker microVMs.**
 
-Runstead manages Linux guest machines backed by Firecracker on
-operator-managed KVM hosts. An agent can use a machine as a task environment
-or persistent workspace, accessing it through the command-line client, HTTP
-API, Python SDK, or TypeScript SDK.
+Runstead gives agent workloads their own Linux machines on infrastructure you
+operate. It manages the work around the virtual machine: provisioning resources,
+running commands, exchanging files, preserving workspaces, and recovering saved
+disk state. Applications use a command-line client, HTTP API, Python SDK, or
+TypeScript SDK instead of managing Firecracker processes directly.
 
-Run a standalone node for local execution. Add the optional PostgreSQL control
-plane to coordinate tenant access and placement across multiple compute nodes.
+Start with a standalone Linux/KVM node. Add the optional PostgreSQL control plane
+when you need organizations, quotas, and machine placement across multiple nodes.
+Both deployment models are self-hosted.
 
-## Runtime capabilities
+[Documentation](docs/README.md) · [Installation](docs/deployment/INSTALLATION.md) ·
+[API reference](docs/api/API_REFERENCE.md) · [Contributing](CONTRIBUTING.md) ·
+[Security](SECURITY.md)
 
-- **Machine lifecycle and capacity:** allocate CPU, memory, and disk; start,
-  stop, inspect, resize disks, and delete machines.
-- **Execution and file exchange:** run guest commands with streamed output and
-  exit status; upload and download files through the tenant API.
-- **Workspace persistence:** preserve disks across restarts and create or
-  restore filesystem checkpoints while a machine is stopped.
-- **Deployment options:** configure routed IPv4 networking, encrypted backups,
-  signed image distribution, and multi-node management through the control plane.
-- **Operations:** inspect request and machine metrics; verify software and
-  qualify the exact host and artifact set used by a deployment.
+> Runstead 0.1.0 is an early community release. The multi-node control plane is
+> experimental, and interfaces may change before 1.0. Review the
+> [known limitations](docs/KNOWN_LIMITATIONS.md) when evaluating a deployment.
 
-Checkpoints and backups preserve filesystem state. They do not live-migrate a
-running process or its memory. Cross-node recovery requires an available backup
-and external fencing of the source host.
+## What Runstead provides
 
-## Deployment models
+- **An execution environment for each workload.** Create Linux microVMs with
+  explicit CPU, memory, and disk allocations. Start, stop, restart, inspect, and
+  delete machines through the API.
+- **Commands and files through the same client.** Execute guest commands, stream
+  output, inspect exit status, and upload or download files without configuring
+  SSH inside each guest.
+- **Workspaces that survive a stop.** Keep a machine's disk between sessions,
+  grow its disk allocation, and create or restore filesystem checkpoints while
+  it is stopped.
+- **Optional fleet coordination.** Add tenant organizations, roles, quotas,
+  node placement, leased lifecycle jobs, and usage delivery through the
+  PostgreSQL control plane.
+- **Operator-controlled deployment.** Choose and verify the hypervisor, kernel,
+  and guest image. Configure routed networking, encrypted backups, and signed
+  image distribution for the deployment that needs them.
 
-| Topology | Components | Operating scope |
+Typical uses include executing agent-generated commands, running automation jobs
+in separate guests, and retaining a working directory across agent sessions.
+Runstead supplies the execution infrastructure; your application supplies the
+agent, model integration, and workload software.
+
+## Deployment options
+
+| | Standalone node | Multi-node deployment |
 | --- | --- | --- |
-| Standalone node | API gateway, host supervisor, Firecracker/Jailer, guest agent | Run machines on one self-hosted Linux/KVM host. Local file metadata is the default; PostgreSQL metadata is optional. |
-| Multi-node deployment | Standalone node components plus the PostgreSQL control plane | Add organizations, roles, quotas, placement, leased jobs, usage delivery, and coordinated recovery across nodes. |
+| Use it for | Running machines on one Linux/KVM host | Coordinating tenant workloads across compute nodes |
+| Services | Node API gateway, host supervisor, Firecracker/Jailer, and guest agent | The same node services, plus the control-plane service and PostgreSQL |
+| Metadata | Local files by default; node PostgreSQL metadata is optional | PostgreSQL for organizations, quotas, placement, and lifecycle jobs, plus each node's runtime metadata |
+| Client access | Local Unix socket | Control-plane HTTPS API |
+| Setup | [Self-hosted node guide](docs/deployment/SELF_HOSTED.md) | [Experimental control-plane guide](docs/deployment/CONTROL_PLANE.md) |
 
-Both topologies are self-hosted. Networking, backup, image distribution, and
-recovery are optional and require deployment-specific configuration and validation.
+A standalone node does not need the control plane or a database. In a multi-node
+deployment, compute nodes poll lifecycle jobs over outbound HTTPS. Guest execution
+and file access also require an HTTPS route from the control plane to the enrolled
+node gateway; the deployment is not an outbound-only network topology.
+
+## Get started
+
+### 1. Install the runtime
+
+Use the [installation guide](docs/deployment/INSTALLATION.md) for signed release
+downloads, signature verification, and package installation. To build from source:
+
+```sh
+git clone https://github.com/MosetiReagan/runstead.git
+cd runstead
+make build
+./bin/runstead version
+```
+
+Building requires **Go 1.25 or later**, Git, Bash, and Make. Use a complete Go
+distribution containing `LICENSE` and `PATENTS`; the build collects these for
+redistribution notices. Binaries target **Linux amd64**. To reproduce a release,
+check out its version tag and use the toolchain specified in the installation
+guide.
+
+### 2. Prepare a compute node
+
+Running machines requires a **Linux x86-64 host with usable KVM**, cgroup v2, and
+kernel pidfd support. The packaged services require **systemd 254 or later**.
+See the [hardware requirements](docs/deployment/HARDWARE_REQUIREMENTS.md) before
+selecting a host.
+
+Follow the [self-hosted deployment guide](docs/deployment/SELF_HOSTED.md) to:
+
+1. Supply a verified, matching Firecracker/Jailer pair, a guest kernel, and a
+   guest root filesystem containing Runstead's guest agent.
+2. Configure trusted artifacts, storage, capacity, cgroup delegation, and tenant
+   credentials on the node.
+3. Run the host preflight checks and start the supervisor and API gateway.
+
+A source build or SDK installation does not prepare a host or supply a ready-to-run
+guest image. The [guest image guide](images/base/README.md) describes the image
+inputs and guest service configuration.
+
+### 3. Create a machine and run a command
+
+The following example uses a configured **standalone node** with the `default`
+template. Run it on that node as a user permitted to access the API socket,
+normally through the `agent-runtime-api` group. Make the node's tenant token
+available as `RUNSTEAD_API_KEY` through protected runtime configuration. There is
+no built-in default token; do not put credentials in source code.
+
+Install the Python SDK from the repository root using Python 3.10 or later:
+
+```sh
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install ./sdk/python
+```
+
+Create a machine, wait for the guest to be ready, run a command, and remove the
+machine when finished:
+
+```python
+from runstead import Client
+
+client = Client()
+machine = client.machines.create(
+    template="default",
+    resources={"cpu": 1, "memory_mb": 512, "disk_gb": 2},
+    persistence=True,
+)
+
+try:
+    machine.wait_for_state("RUNNING")
+    result = machine.exec("uname -m")
+    print(result.stdout, end="")
+    if result.exit_code != 0:
+        raise RuntimeError(result.stderr)
+finally:
+    machine.destroy()
+```
+
+`Client()` reads `RUNSTEAD_API_KEY` and connects to
+`unix:///run/agent-runtime/host.sock`. The `default` template uses the guest image
+configured on the node. This example deletes the machine and its disk; to retain
+a workspace, stop the machine and keep its ID instead of destroying it.
+
+For a multi-node deployment, pass the control-plane origin explicitly, for
+example `Client(base_url="https://control.example.org")`, and use an organization
+tenant token. Do not append `/v1`; the SDK adds the API prefix. Guest operations
+also require the node gateway and relay keys described in the
+[control-plane setup](docs/deployment/CONTROL_PLANE.md#hosted-guest-access).
+
+### Other interfaces
+
+| Interface | Use it for | Reference |
+| --- | --- | --- |
+| `runstead` CLI | Interactive machine administration and operator workflows | [CLI reference](docs/api/RUNTIME_CLI.md) |
+| HTTP API | Direct application integrations | [API reference](docs/api/API_REFERENCE.md) · [OpenAPI](docs/api/openapi.json) |
+| Python SDK | Python applications and local Unix-socket access | [Python guide](sdk/python/README.md) |
+| TypeScript SDK | Node.js applications using an HTTPS API | [TypeScript guide](sdk/typescript/README.md) |
 
 ## Architecture
 
-The request path separates tenant-facing API access from host-level VM
-management:
+Runstead separates tenant API access, host supervision, and guest execution.
+Standalone and multi-node deployments use the same compute-node runtime.
 
-~~~mermaid
+```mermaid
 flowchart LR
-    Client["Tenant CLI or SDK"]
-    Gateway["Node API gateway<br/>unprivileged"]
-    Supervisor["Host supervisor<br/>host-level authority"]
-    Jailer["Jailer + Firecracker"]
-    Guest["Linux microVM<br/>guest agent"]
+    Client["CLI / SDK / HTTP client"]
     Control["Optional control-plane service"]
     Database[("PostgreSQL")]
-    Worker["Compute node hosted worker"]
 
-    Client -->|standalone requests| Gateway
-    Gateway --> Supervisor
-    Client -->|hosted requests| Control
+    subgraph Node["Compute node"]
+        Gateway["Unprivileged API gateway"]
+        Supervisor["Host supervisor<br/>includes hosted worker"]
+        VMM["Jailer + Firecracker"]
+        Guest["Linux microVM<br/>guest agent"]
+        Gateway -->|protected Unix socket| Supervisor
+        Supervisor --> VMM --> Guest
+    end
+
+    Client -->|standalone: local Unix socket| Gateway
+    Client -->|multi-node: HTTPS| Control
     Control <--> Database
-    Worker -->|outbound HTTPS: poll jobs and report state| Control
-    Control -->|HTTPS guest relay with scoped capability| Gateway
-    Supervisor --> Jailer --> Guest
-~~~
+    Supervisor -->|HTTPS: poll jobs and report state| Control
+    Control -->|HTTPS: scoped guest relay| Gateway
+```
 
-In standalone mode, tenant requests pass through the unprivileged node API
-gateway to the supervisor over a protected Unix socket. The gateway is a
-reverse proxy; the supervisor authenticates tenant keys, checks machine
-ownership, records lifecycle operations, and enforces host policy.
-
-In a multi-node deployment, tenant API requests go to the control-plane service,
-which stores organization, quota, and placement state in PostgreSQL. Compute
-nodes make outbound HTTPS requests to poll jobs and report state. Hosted guest
-operations are relayed to the enrolled node gateway over HTTPS; the supervisor
-verifies the short-lived, scoped capability before dispatching work to a guest.
-The supervisor starts Firecracker through Jailer with per-machine identities
-and resource limits. The guest agent handles authenticated execution and file
+**On a standalone node**, the unprivileged gateway forwards requests over a
+protected Unix socket. The supervisor authenticates the tenant, checks machine
+ownership, records lifecycle intent, and applies host policy before changing
+resources. It launches Firecracker through Jailer with per-machine identities
+and cgroup limits. The guest agent handles authenticated command and file
 operations over vsock.
 
-## Security and trust boundaries
+**Across multiple nodes**, the control plane authorizes tenant requests, stores
+coordination state in PostgreSQL, and places lifecycle jobs on the selected node.
+The hosted worker runs inside the supervisor process and polls for work. Guest
+operations take a separate path: the control plane relays them to the node gateway
+with a short-lived, request-scoped capability that the supervisor verifies.
 
-Runstead is designed to run on a host controlled by the operator. The host
-administrator, Linux kernel, supervisor configuration, and artifact trust
-keys are trusted parts of the system. The supervisor has host-level authority;
-the gateway runs as a separate unprivileged service.
+The packaged node gateway's TCP/TLS listener is for hosted relay traffic. To
+expose a standalone tenant API remotely, an operator must provide an appropriate
+authenticated HTTPS proxy to its local socket.
 
-Firecracker, Jailer, the guest kernel, and guest root filesystem are supplied
-and verified by the operator. Guest commands run as root inside the microVM
-unless a restricted workload identity is configured. Guest networking is
-disabled unless the operator configures the routed networking backend.
+See the [system architecture](docs/architecture/SYSTEM_ARCHITECTURE.md),
+[machine lifecycle](docs/architecture/MACHINE_LIFECYCLE.md), and
+[host/guest protocol](docs/architecture/HOST_GUEST_PROTOCOL.md) for details.
 
-A microVM is an isolation layer, not a guarantee against every hypervisor,
-kernel, or host compromise. Software tests and preflight checks do not qualify
-a host or prove workload isolation. Review the [threat model](docs/security/THREAT_MODEL.md),
+## Security and operating boundaries
+
+Runstead assumes an operator-controlled host. The host administrator, Linux
+kernel, supervisor, configuration, and artifact trust keys are trusted parts of
+the system. The supervisor has host-level authority; the tenant-facing gateway
+runs as a separate unprivileged service.
+
+- **Artifact trust is explicit.** Operators supply and verify Firecracker,
+  Jailer, the guest kernel, and guest filesystem before admitting workloads.
+- **Guest policy needs configuration.** Commands run as root inside the microVM
+  unless a restricted workload identity is configured. Guest networking is
+  disabled unless the routed networking backend is configured.
+- **Persistence is disk-based.** Checkpoints and backups preserve filesystem
+  state, not running process memory. Creating or restoring checkpoints and
+  backups requires a stopped machine. Cross-node recovery needs a usable backup
+  and external fencing of the source host; writes after the last backup can be
+  lost.
+- **Qualification belongs to the deployment.** Software tests and preflight
+  checks do not prove workload isolation or qualify a host. Validate the exact
+  hardware, artifacts, network, and configuration you intend to operate.
+
+Review the [threat model](docs/security/THREAT_MODEL.md),
 [security boundaries](docs/security/SECURITY_BOUNDARIES.md), and
-[known limitations](docs/KNOWN_LIMITATIONS.md) before running untrusted
-workloads or important data.
+[qualification guide](docs/QUALIFICATION.md). Report vulnerabilities through the
+[security policy](SECURITY.md).
 
-## Requirements
+## Documentation
 
-Building from source requires Go 1.25 or later, Git, Bash, and Make. Use a
-complete Go distribution that includes LICENSE and PATENTS so the build can
-collect redistribution notices. The build produces Linux amd64 binaries.
-
-Running machines requires a Linux x86-64 host with usable KVM, cgroup v2,
-kernel pidfd support, and compatible host services. The packaged systemd
-service requires systemd 254 or later. Routed networking additionally
-requires host networking tools and access to /dev/net/tun.
-
-Runstead does not bundle or automatically trust guest images. Operators
-provide the matching Firecracker/Jailer binaries, kernel, and guest root
-filesystem, then qualify the exact host and artifact set they intend to operate.
-
-## Build and create a machine
-
-Build the binaries:
-
-    git clone https://github.com/MosetiReagan/runstead.git
-    cd runstead
-    make build
-    ./bin/runstead version
-
-A source build does not install services or prepare a KVM host. Follow the
-[hardware requirements](docs/deployment/HARDWARE_REQUIREMENTS.md), the
-[installation guide](docs/deployment/INSTALLATION.md), and the
-[self-hosted deployment walkthrough](docs/deployment/SELF_HOSTED.md) before
-creating machines. The [guest image guide](images/base/README.md) describes
-the image inputs.
-
-After the node is configured and running, provide RUNSTEAD_API_KEY through a
-secret manager or another protected environment. It must be the tenant key
-configured on the host and contain at least 32 characters. The CLI uses the
-local Unix socket by default; remote API endpoints require HTTPS.
-
-    ./bin/runstead machines create default 1 512 2
-    ./bin/runstead machines list
-    ./bin/runstead exec MACHINE_ID uname -a
-
-The create command returns a machine ID. Substitute that ID in later
-commands. The default template uses the guest image configured on the node.
-See the [CLI reference](docs/api/RUNTIME_CLI.md) for file transfer,
-checkpoints, backups, and other operations.
-
-## Interfaces
-
-| Interface | Reference |
+| Task | Guide |
 | --- | --- |
-| Command-line client | [CLI reference](docs/api/RUNTIME_CLI.md) |
-| HTTP API | [API reference](docs/api/API_REFERENCE.md) · [OpenAPI schema](docs/api/openapi.json) |
-| Python SDK | [SDK guide](sdk/python/README.md) |
-| TypeScript SDK | [SDK guide](sdk/typescript/README.md) |
+| Install and configure a node | [Installation](docs/deployment/INSTALLATION.md) · [Self-hosted deployment](docs/deployment/SELF_HOSTED.md) |
+| Add organizations and compute nodes | [Experimental control plane](docs/deployment/CONTROL_PLANE.md) |
+| Configure guest networking | [Routed networking](docs/architecture/NETWORK_IMPLEMENTATION.md) · [Network policies](docs/security/NETWORK_POLICIES.md) |
+| Protect and recover workspaces | [Backup and restore](docs/deployment/BACKUP_RESTORE.md) · [Control-plane recovery](docs/deployment/CONTROL_PLANE_RECOVERY.md) |
+| Operate and upgrade a deployment | [Monitoring](docs/operations/MONITORING.md) · [Troubleshooting](docs/operations/TROUBLESHOOTING.md) · [Upgrades](docs/deployment/UPGRADE.md) |
+| Find all guides and references | [Documentation index](docs/README.md) |
 
-## Operations and verification
+## Development and contribution
 
-Run core tests and static analysis with:
+Run the core tests and static analysis from the repository root:
 
-    make test vet
+```sh
+make test vet
+```
 
-Run the broader software, SDK, packaging, and security checks with:
+For the broader software, SDK, packaging, and security verification suite:
 
-    make verify
+```sh
+make verify
+```
 
-See the [verification guide](docs/VERIFYING.md) for prerequisites and test
-scope. Software verification is separate from qualification on the target
-host.
+The [verification guide](docs/VERIFYING.md) lists prerequisites and distinguishes
+software checks from Firecracker/KVM qualification. See
+[CONTRIBUTING.md](CONTRIBUTING.md) for contribution guidelines and
+[CHANGELOG.md](CHANGELOG.md) for release history.
 
-For deployment procedures, monitoring, backup and recovery, networking, and
-credential rotation, use the [documentation index](docs/README.md).
-
-## Release status
-
-Runstead 0.1.0 is an early community release. Interfaces and deployment
-configuration may change before 1.0. Runstead does not provide a managed
-service, commercial support, or a published service-level agreement.
+Runstead is community maintained. It does not provide a managed service,
+commercial support, or an availability or response-time SLA.
 
 ## License
 
-Runstead is open-source software licensed under the [Apache License 2.0](LICENSE). Guest images,
-kernels, Firecracker, and other third-party components have separate license
-and redistribution terms; see [distribution licensing](docs/DISTRIBUTION_LICENSING.md).
+Runstead is licensed under the [Apache License 2.0](LICENSE). Firecracker, guest
+kernels, images, and other third-party components have their own licensing and
+redistribution requirements. See [distribution licensing](docs/DISTRIBUTION_LICENSING.md).

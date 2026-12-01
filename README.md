@@ -11,10 +11,12 @@ are included.
 
 > **Development preview.** Before the Runstead rename, the dev.5.2 runtime and
 > signed dev.4 guest passed single-node and two-node KVM qualification on
-> November 29, 2026. Production
-> release remains blocked by independent security and licensing review, trusted
-> production signing keys, independent install/upgrade acceptance, and full
-> performance qualification. See [release readiness](docs/RELEASE_READINESS.md).
+> November 29, 2026. Later exact dev.6 artifacts passed local-profile qualification.
+> A [second independent review](docs/audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+> reports no Critical or High security/licensing findings. Production release
+> still requires its installation and capacity findings to be resolved, production
+> signing ownership, independent install/upgrade acceptance, and performance
+> qualification. See [release readiness](docs/RELEASE_READINESS.md).
 
 ## What you can build
 
@@ -256,6 +258,11 @@ evidence. See [project status](docs/PROJECT_STATUS.md),
 [test evidence](docs/TEST_EVIDENCE.md), and
 [release readiness](docs/RELEASE_READINESS.md) for scope and outstanding gates.
 
+The dev.6 local profile also passed for the exact host-agent artifact built from
+`1d00750`; this used a network-disabled profile and same-host test replica. See
+[its evidence record](docs/audits/evidence/dev6-local-20261130-1d00750/README.md).
+It does not extend routed or hosted results to that artifact.
+
 ## Compatibility and naming
 
 Runstead was previously named Agent Computer Runtime. New builds use the
@@ -290,9 +297,9 @@ run the relevant checks, and include actual results and limitations in your
 pull request. Report ordinary bugs through the repository's issue tracker with
 reproduction steps, tool versions, and sanitized logs.
 
-For security-sensitive findings, read [SECURITY.md](SECURITY.md) first. A private
-vulnerability reporting channel and response SLA are not yet configured; do not
-post secrets or exploit details in public issues.
+For security-sensitive findings, read [SECURITY.md](SECURITY.md) first. Private
+vulnerability reporting is enabled; no response SLA is declared. Do not post
+secrets or exploit details in public issues.
 
 ## License
 

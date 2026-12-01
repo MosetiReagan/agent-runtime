@@ -94,6 +94,7 @@ def main():
                 backup = measure(index, "encrypted_backup", machine.backup, lambda value: value["size_bytes"])
                 measure(index, "backup_restore", lambda: machine.restore_backup(backup["id"]), backup["size_bytes"])
             measure(index, "checkpoint_restore", lambda: machine.restore(checkpoint["id"]), checkpoint["size"])
+            measure(index, "checkpoint_delete", lambda: machine.delete_checkpoint(checkpoint["id"]))
             measure(index, "persistent_start", lambda: (machine.start(), machine.wait_for_state("RUNNING", timeout=180)))
             measure(index, "restored_data", verify_data, len(payload))
         except Exception as error:

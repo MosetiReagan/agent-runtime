@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"sync"
 	"time"
 
@@ -71,10 +72,19 @@ func New(c Config) (*Backend, error) {
 		return nil, errors.New("Jailer provisioning requires linux/amd64 and authorized root context")
 	}
 	maxIdentityBase := int64(1<<32 - 1 - identityCount)
-	if !filepath.IsAbs(c.Root) || filepath.Clean(c.Root) != c.Root || c.UID < 1 || c.GID < 1 ||
-		int64(c.UID) > maxIdentityBase || int64(c.GID) > maxIdentityBase || !validCgroupParent(c.CgroupParent) {
-		return nil, errors.New("invalid isolated backend config")
+	if !filepath.IsAbs(c.Root) || filepath.Clean(c.Root) != c.Root {
+		return nil, errors.New("backend.root must be an absolute, clean directory")
 	}
+	if c.UID < 1 || int64(c.UID) > maxIdentityBase {
+		return nil, errors.New("backend.uid must reserve a nonzero 65536-ID range")
+	}
+	if c.GID < 1 || int64(c.GID) > maxIdentityBase {
+		return nil, errors.New("backend.gid must reserve a nonzero 65536-ID range")
+	}
+	if !validCgroupParent(c.CgroupParent) {
+		return nil, errors.New("backend.cgroup_parent must identify a delegated relative cgroup")
+	}
+
 	m, templates, images, e := loadTemplates(c)
 	if e != nil {
 		return nil, e
@@ -93,6 +103,9 @@ func New(c Config) (*Backend, error) {
 	}
 	if !validBinary(filepath.Base(m.Artifacts["firecracker"].Path)) {
 		return nil, errors.New("Firecracker executable name collides with a jail path")
+	}
+	if err := validateSocketPaths(c.Root, filepath.Base(m.Artifacts["firecracker"].Path), strings.Repeat("0", 32)); err != nil {
+		return nil, err
 	}
 	stateDirectory := filepath.Join(c.Root, ".host-state")
 	network, err := networking.NewManager(filepath.Join(stateDirectory, "network"), c.Network)
@@ -146,6 +159,9 @@ func copyFile(src, dst string, mode os.FileMode) error {
 func (b *Backend) Start(ctx context.Context, m api.Machine) (guest *protocol.Client, err error) {
 	if !security.ID(m.ID) {
 		return nil, errors.New("invalid machine ID")
+	}
+	if err := validateSocketPaths(b.cfg.Root, b.binary(), m.ID); err != nil {
+		return nil, err
 	}
 	release, err := b.operations.Lock(ctx, m.ID)
 	if err != nil {
@@ -591,4 +607,11 @@ func (b *Backend) Disk(id string) string {
 		}
 	}
 	return filepath.Join(b.jail(id), "rootfs.ext4")
+}
+
+func validateSocketPaths(root, binary, id string) error {
+	if !security.UnixSocketPath(filepath.Join(root, binary, id, "root", "vsock.sock")) {
+		return errors.New("backend.root is too long for jailed API/vsock Unix socket paths; use a shorter protected directory")
+	}
+	return nil
 }

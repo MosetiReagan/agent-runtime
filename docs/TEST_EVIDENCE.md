@@ -188,3 +188,69 @@ do not publish a production release or install services. No new KVM host run,
 production activation, or independent security review was performed for this
 rename. The earlier dedicated-host reports remain the hardware evidence for
 their exact pre-rename binaries. [Naming and migration](RENAMING.md)
+
+## Current-source local KVM profile — 2026-11-30
+
+The exact dev.6 host-agent artifact built from `1d00750` passed a fresh local
+profile on the provisioned KVM host. Two concurrent guests passed all 41
+lifecycle measurements; resource enforcement, process recovery, exact-artifact
+qualification, and the two-guest benchmark smoke run passed. The negative
+source-mismatch check failed closed as expected. Both test machines were
+destroyed and no jail, receipt, or transient supervisor remained. The profile
+was network-disabled and used a same-host replica; it does not qualify routed,
+hosted, cross-zone, or hardened profiles. Raw, hashed evidence is in
+[the current-source local-profile record](audits/evidence/dev6-local-20261130-1d00750/README.md).
+
+## Review follow-up artifact qualification — 2026-12-01
+
+Clean source `df5863c6a3d880648a505f3c2c150e0135b06403`, built with Go 1.27.4,
+passed fresh local-profile qualification with the reused signed dev.4 guest.
+All 41 lifecycle measurements passed with two concurrent guests, along with
+resource enforcement, owned-process recovery, strict evaluation and a negative
+wrong-source check. The two-guest benchmark smoke run passed with 1 MiB logical
+transfers and backup/restore. All six machines were destroyed and the test
+supervisor was stopped with no live jail or receipt remaining.
+
+The adapted packaged host unit passed its doctor startup gate. A deliberate
+20 GiB disk-budget configuration failed preflight with `MainPID=0`, confirming
+that the runtime did not start. The successful isolated fixture used a 6 GiB
+aggregate budget. The initial overlong-path/undersized-budget fixture failure
+and its correction are retained with the successful results.
+
+`python3 scripts/verify.py release` passed archive signing/reproduction and
+Debian/RPM package checks from the same committed source. Packaging ran
+concurrently with the guest checks on the same two-vCPU host, so timings remain
+smoke observations. This is network-disabled local evidence with a same-host
+replica; routed/hosted/hardened profiles, independent installation, production
+signing ownership and concurrent/backlog performance acceptance remain open.
+[Raw follow-up evidence, logs and checksums](audits/evidence/dev6-local-20261201-df5863c/README.md).
+
+## Dev.7 completion and measured references — 2026-12-01
+
+Clean source `7532ae8a6394458c92b430ed2ee399afa853e52b` passed all 25 software
+checks, including race/fuzz/security scans, PostgreSQL restore/capacity, SDK
+publication contents and signed/reproducible archive/Debian/RPM checks. The
+separate exact-artifact local KVM run passed all 41 lifecycle measurements,
+resource enforcement, owned-process recovery and strict qualification. Negative
+wrong-source and systemd storage-gate checks passed. The host-agent SHA-256 is
+`38944bbf1682b8366579852d71577fb86c8acc8eff0d9a67677648536d0f636a`.
+
+The five-tenant/100-client HTTP/PostgreSQL fixture passed its explicit 250 ms
+warmed local p95 reference budget while holding four relays and draining
+100 dispatch jobs and 100 signed billing events. The cold phase and every raw
+request remain separate. Ten 10,000-node refreshes and 10,001-node rejection
+passed. Controlled node/billing fixtures do not establish VM or provider latency.
+
+Thirty-six real-guest iterations with 8 MiB logical file payloads passed at
+concurrency 1/2/4, including all predeclared reference budgets. Concurrency four
+used 2:1 declared CPU overcommit on the two-CPU host. A separate two-guest
+backup/restore smoke run also passed. Earlier checkpoint-order and overlapped
+load failures are retained alongside the corrected successful runs.
+
+All 42 successful-run machines were destroyed, with no live jail or process
+receipt. The test supervisor was stopped and its unit removed; only disposable
+destroyed-machine payloads were reclaimed. Networking was disabled and backups
+used a same-host replica. These results leave independent guided acceptance,
+production owner decisions/performance reproduction and other deployment
+profiles open. [Raw evidence and checksums](audits/evidence/dev7-local-20261201-7532ae8/README.md) ·
+[Engineering finding disposition](audits/DEV7_COMPLETION_2026-12-01.md).

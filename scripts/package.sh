@@ -12,6 +12,15 @@ if [[ $# -lt 2 || $# -gt 3 || ! "$format" =~ ^(deb|rpm)$ ||
   exit 2
 fi
 
+maintainer=${RUNSTEAD_PACKAGE_MAINTAINER:-'Runstead Contributors <noreply@github.com>'}
+maintainer_pattern='^[^<>]+ <[^[:space:]<>]+@[^[:space:]<>]+>$'
+[[ ${#maintainer} -le 256 && "$maintainer" != *$'\n'* && "$maintainer" != *$'\r'* && "$maintainer" != *%* && "$maintainer" =~ $maintainer_pattern ]] || {
+ echo 'RUNSTEAD_PACKAGE_MAINTAINER must be a single name/email field without RPM macros' >&2; exit 2;
+}
+if [[ "$version" != *-* && -z ${RUNSTEAD_PACKAGE_MAINTAINER:-} ]]; then
+ echo 'Stable packages require an explicitly verified RUNSTEAD_PACKAGE_MAINTAINER contact' >&2; exit 2
+fi
+
 if [[ "$format" == deb ]]; then
   command -v dpkg-deb >/dev/null
 else
@@ -41,7 +50,7 @@ install -d "$root/usr/share/doc/agent-runtime/examples/profiles"
 install -m 0644 deployments/systemd/profiles/* "$root/usr/share/doc/agent-runtime/examples/profiles/"
 install -m 0644 scripts/build_guest_rootfs.sh "$root/usr/share/doc/agent-runtime/examples/"
 install -m 0644 control-plane/migrations/*.sql "$root/usr/share/doc/agent-runtime/migrations/"
-install -m 0644 LICENSE README.md "$root/usr/share/doc/agent-runtime/"
+install -m 0644 LICENSE NOTICE README.md "$root/usr/share/doc/agent-runtime/"
 install -m 0644 bin/GO-NOTICES "$root/usr/share/doc/agent-runtime/"
 
 if [[ "$format" == deb ]]; then
@@ -58,15 +67,38 @@ Conflicts: agent-runtime
 Replaces: agent-runtime
 Version: $deb_version
 Architecture: amd64
+Depends: systemd (>= 254)
 Section: admin
 Priority: optional
-Maintainer: Runstead Contributors <contributors@localhost>
+Maintainer: $maintainer
+Homepage: https://github.com/MosetiReagan/runstead
 Recommends: iproute2, nftables, conntrack
 Suggests: postgresql-client
 Description: Runstead experimental Firecracker microVM runtime
  Local runtime, host and guest agents, and optional PostgreSQL control plane.
  Firecracker, Jailer, a compatible kernel, and a trusted image are supplied by the operator.
 CONTROL
+  cat > "$root/DEBIAN/postinst" <<'POSTINST'
+#!/bin/sh
+set -e
+if [ "$1" = configure ]; then
+ systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf
+ if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+fi
+POSTINST
+  cat > "$root/DEBIAN/prerm" <<'PRERM'
+#!/bin/sh
+set -e
+if [ "$1" = remove ] && [ -d /run/systemd/system ]; then
+ systemctl stop agent-runtime-api.service agent-runtime-host.service agent-runtime-control-plane.service || :
+fi
+PRERM
+  cat > "$root/DEBIAN/postrm" <<'POSTRM'
+#!/bin/sh
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+exit 0
+POSTRM
+  chmod 0755 "$root/DEBIAN/"{postinst,prerm,postrm}
   find "$root" -exec touch -h -d "@$SOURCE_DATE_EPOCH" {} +
   package="$staging/$name"
   dpkg-deb --build --root-owner-group --uniform-compression "$root" "$package"
@@ -83,7 +115,7 @@ else
     rpm_release=${rpm_release//-/.}
   fi
   rpmbuild -bb --target x86_64 --define "_topdir $staging/rpm" \
-    --define "runtime_version $numeric_version" --define "runtime_release $rpm_release" \
+    --define "runtime_maintainer $maintainer" --define "runtime_version $numeric_version" --define "runtime_release $rpm_release" \
     deployments/packages/runstead.spec
   name="runstead-$numeric_version-$rpm_release.x86_64.rpm"
   package="$staging/rpm/RPMS/x86_64/$name"

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"flag"
+	"fmt"
 	"io"
 	"log/slog"
 	"net"
@@ -25,17 +26,18 @@ import (
 )
 
 type config struct {
-	Socket          string                      `json:"socket"`
-	Listen          string                      `json:"listen"`
-	TLSCertificate  string                      `json:"tls_certificate"`
-	TLSKey          string                      `json:"tls_key"`
-	PostgresService string                      `json:"postgres_service"`
-	AdminSHA256     string                      `json:"admin_sha256"`
-	RelayKey        string                      `json:"relay_signing_key,omitempty"`
-	Billing         *controlplane.BillingConfig `json:"billing,omitempty"`
-	Images          *controlplane.ImageConfig   `json:"images,omitempty"`
-	Trace           *observability.TraceConfig  `json:"trace,omitempty"`
-	TrustedProxies  []string                    `json:"trusted_proxies,omitempty"`
+	Socket          string                       `json:"socket"`
+	Listen          string                       `json:"listen"`
+	TLSCertificate  string                       `json:"tls_certificate"`
+	TLSKey          string                       `json:"tls_key"`
+	PostgresService string                       `json:"postgres_service"`
+	AdminSHA256     string                       `json:"admin_sha256"`
+	RelayKey        string                       `json:"relay_signing_key,omitempty"`
+	Billing         *controlplane.BillingConfig  `json:"billing,omitempty"`
+	Images          *controlplane.ImageConfig    `json:"images,omitempty"`
+	Trace           *observability.TraceConfig   `json:"trace,omitempty"`
+	TrustedProxies  []string                     `json:"trusted_proxies,omitempty"`
+	Capacity        *controlplane.CapacityConfig `json:"capacity,omitempty"`
 }
 
 func main() { os.Exit(run()) }
@@ -63,18 +65,23 @@ func run() int {
 
 	ctx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
-	db, err := controlplane.OpenPostgres(ctx, c.PostgresService)
+	db, err := controlplane.OpenPostgresWithCapacity(ctx, c.PostgresService, c.Capacity)
 	if err != nil {
 		slog.Error("control plane database configuration unavailable", "error", err)
 		return 1
 	}
 	defer db.Close()
-	admission, err := controlplane.NewAdmission(c.TrustedProxies)
+	admission, err := controlplane.NewAdmissionWithCapacity(c.TrustedProxies, c.Capacity)
 	if err != nil {
 		slog.Error("control plane admission configuration", "error", err)
 		return 1
 	}
-	handler := controlplane.Server{DB: db, AdminDigest: strings.ToLower(c.AdminSHA256), Admission: admission}
+	capacity, err := controlplane.NormalizeCapacityConfig(c.Capacity)
+	if err != nil {
+		slog.Error("control plane capacity configuration", "error", err)
+		return 1
+	}
+	handler := controlplane.Server{DB: db, AdminDigest: strings.ToLower(c.AdminSHA256), Admission: admission, Capacity: capacity}
 	handler.StartAdmission(ctx)
 	if c.RelayKey != "" {
 		key, err := security.ReadEd25519Private(c.RelayKey)
@@ -149,8 +156,8 @@ func readConfig(path string) (config, error) {
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 {
-		return c, errors.New("control plane configuration must be a protected regular file")
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Size() > 1<<20 {
+		return c, errors.New("control plane configuration must be a protected regular file no larger than 1 MiB")
 	}
 	owner := int(info.Sys().(*syscall.Stat_t).Uid)
 	if owner != 0 && owner != os.Geteuid() {
@@ -158,19 +165,25 @@ func readConfig(path string) (config, error) {
 	}
 	decoder := json.NewDecoder(f)
 	decoder.DisallowUnknownFields()
-	if decoder.Decode(&c) != nil || decoder.Decode(new(any)) != io.EOF || !security.ID(c.PostgresService) {
-		return c, errors.New("invalid control plane configuration")
+	if err := decoder.Decode(&c); err != nil {
+		return c, fmt.Errorf("invalid control plane configuration: %w", err)
+	}
+	if err := decoder.Decode(new(any)); err != io.EOF {
+		return c, errors.New("invalid control plane configuration: multiple JSON values")
+	}
+	if !security.ID(c.PostgresService) {
+		return c, errors.New("invalid control plane configuration: postgres_service is required")
 	}
 	digest, err := hex.DecodeString(c.AdminSHA256)
 	if err != nil || len(digest) != 32 {
-		return c, errors.New("invalid control plane administrator digest")
+		return c, errors.New("admin_sha256 must be a 64-hex SHA-256 digest")
 	}
 	switch {
-	case c.Socket != "" && c.Listen == "" && filepath.IsAbs(c.Socket) && filepath.Clean(c.Socket) == c.Socket &&
+	case c.Socket != "" && c.Listen == "" && security.UnixSocketPath(c.Socket) &&
 		c.TLSCertificate == "" && c.TLSKey == "":
 	case c.Listen != "" && c.Socket == "" && filepath.IsAbs(c.TLSCertificate) && filepath.IsAbs(c.TLSKey):
 	default:
-		return c, errors.New("configure either a local socket or a TCP address with TLS")
+		return c, errors.New("configure socket as a clean Unix pathname of at most 107 bytes, or listen with absolute tls_certificate and tls_key paths")
 	}
 	return c, nil
 }

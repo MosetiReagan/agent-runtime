@@ -4,8 +4,11 @@
 
 - The pinned qualification guest has verified vendor signatures, a package
   copyright inventory, and reproduced disk bytes. Production redistribution
-  still requires independent license and corresponding-source review and a
-  trusted production publisher signature. [Qualification guest](../deployment/QUALIFICATION_GUEST.md)
+  still requires a trusted production publisher signature and confirmation that
+  the intended redistribution satisfies its corresponding-source obligations.
+  The supplied [second independent licensing review](SECOND_INDEPENDENT_REVIEW_DEV6.md)
+  reports no Critical/High findings and identifies first-party metadata and SBOM
+  follow-ups. [Qualification guest](../deployment/QUALIFICATION_GUEST.md)
 - Further acceptance still covers high concurrency and interrupted storage
   recovery, delivery to an independent OTLP collector, production publisher
   deployment, and production external billing delivery. The simulated CLI
@@ -15,9 +18,9 @@
   Current checkpoints capture the stopped root filesystem. Legacy VMMs without
   process receipts need an operator to identify and clean them up before
   adoption. [Machine lifecycle](../architecture/MACHINE_LIFECYCLE.md)
-- The Go module path and release branding are temporary. The local archive
-  uses checksums. Publishing and trusted production signing are release-owner
-  responsibilities. [Brand candidates](../BRAND_CANDIDATES.md)
+- Runstead is the current project name and Go module path. Production publishing
+  and trusted signing remain release-owner responsibilities. Historical branding
+  candidates are retained in [the naming record](../BRAND_CANDIDATES.md).
 
 ## Infrastructure and security
 
@@ -26,8 +29,10 @@
   the qualified hosts. The hosts were in one availability zone; cross-zone
   failure and production availability are not qualified.
 - Source-address and metadata filtering passed with controlled guest/network
-  observations. The Go and npm dependency scans passed. Independent security
-  and licensing reviews remain required. [Threat model](../security/THREAT_MODEL.md)
+  observations. The Go and npm dependency scans passed. The supplied
+  [second independent review](SECOND_INDEPENDENT_REVIEW_DEV6.md) reports no new
+  exploitable security finding; its availability, installation and operational
+  follow-ups remain open. [Threat model](../security/THREAT_MODEL.md)
 - Hosted recovery is cold and operator-fenced. It restores from the latest
   completed authenticated replica, so work after that backup may be lost.
   [Hosted recovery](../deployment/CONTROL_PLANE.md) ·

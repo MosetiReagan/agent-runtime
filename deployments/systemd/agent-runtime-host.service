@@ -1,10 +1,10 @@
 [Unit]
 Description=Experimental Runstead host
 After=local-fs.target
-ConditionPathExists=/dev/kvm
 
 [Service]
 Type=simple
+ExecStartPre=/usr/bin/runstead doctor --storage-path /var/lib/agent-runtime --host-config /etc/agent-runtime/host.json
 ExecStart=/usr/lib/agent-runtime/host-agent --config /etc/agent-runtime/host.json
 Restart=on-failure
 RestartSec=5

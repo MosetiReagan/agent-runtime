@@ -28,16 +28,22 @@ type Server struct {
 	Images        *Images
 	Metrics       *observability.Metrics
 	Admission     *Admission
+	Capacity      CapacityConfig
 	initialize    sync.Once
+	initErr       error
 	nodeAdmission nodeAdmission
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.initialize.Do(func() {
 		if s.Admission == nil {
-			s.Admission, _ = NewAdmission(nil)
+			s.Admission, s.initErr = NewAdmissionWithCapacity(nil, &s.Capacity)
 		}
 	})
+	if s.initErr != nil {
+		fail(w, http.StatusServiceUnavailable, "ADMISSION_UNAVAILABLE")
+		return
+	}
 	request, _ := security.RandomID()
 	w.Header().Set("X-Request-ID", request)
 	w.Header().Set("X-Content-Type-Options", "nosniff")
@@ -63,6 +69,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	digest := hex.EncodeToString(sum[:])
 	parts := strings.Split(strings.Trim(r.URL.Path, "/"), "/")
 	class := tenantTraffic
+	if relay.Machine(r.Method, r.URL) != "" {
+		class = relayTraffic
+	}
 	if strings.HasPrefix(r.URL.Path, "/internal/") {
 		if len(parts) < 4 || parts[1] != "v1" || parts[2] != "nodes" || !s.nodeAdmission.eligible(parts[3], digest) {
 			fail(w, http.StatusUnauthorized, "UNAUTHORIZED")

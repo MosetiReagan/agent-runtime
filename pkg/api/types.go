@@ -2,7 +2,7 @@ package api
 
 import "time"
 
-var Version = "0.1.0-dev.6"
+var Version = "0.1.0-dev.7"
 
 type State string
 

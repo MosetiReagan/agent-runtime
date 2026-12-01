@@ -30,6 +30,15 @@ func TestHostedDatabase(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer db.Close()
+	custom, err := controlplane.OpenPostgresWithCapacity(ctx, service, &controlplane.CapacityConfig{QueryTimeoutMS: 23000})
+	if err != nil {
+		t.Fatal(err)
+	}
+	rawTimeout, err := custom.Query(ctx, `SELECT to_json(current_setting('statement_timeout'));`, nil)
+	custom.Close()
+	if err != nil || string(rawTimeout) != `"23s"` {
+		t.Fatalf("configured SQL timeout was not applied: %s %v", rawTimeout, err)
+	}
 	admin := strings.Repeat("A", 40)
 	memberKey := strings.Repeat("M", 40)
 	handler := controlplane.Server{DB: db, AdminDigest: keyDigest(admin)}
@@ -63,6 +72,9 @@ func TestHostedDatabase(t *testing.T) {
 			map[string]int{"max_cpu": 2, "max_memory_mb": 512, "max_machines": 2, "max_disk_gb": 2}, 200)
 		call("POST", "/admin/organizations/"+org.name+"/keys", admin,
 			map[string]any{"id": org.name + "-key", "sha256": keyDigest(org.token), "expires_at": hour}, 201)
+	}
+	if value := call("GET", "/v1/organization", fixtureKey, nil, 200); !bytes.Contains(value, []byte(`"owner"`)) {
+		t.Fatalf("organization role missing: %s", value)
 	}
 	call("POST", "/admin/users", admin, map[string]string{"id": "member", "subject": "local-fixture-user"}, 201)
 	call("PUT", "/v1/organization/members/member", fixtureKey, map[string]string{"role": "member"}, 200)

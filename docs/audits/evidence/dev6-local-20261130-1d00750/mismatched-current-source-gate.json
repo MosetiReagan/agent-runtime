@@ -1,0 +1,7 @@
+{
+  "schema_version": 1,
+  "status": "FAILED",
+  "errors": [
+    "release manifest source differs from the source being verified"
+  ]
+}

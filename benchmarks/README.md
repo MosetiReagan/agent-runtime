@@ -69,3 +69,51 @@ passed against the exact `6c459ee` runtime, with a warmed host/image cache and
 1 MiB logical file payloads. Two samples do not establish stable percentiles,
 maximum density, or competitive performance. The raw report is a tool/workflow
 validation input for later representative, independently reproduced runs.
+
+## Concurrent control-plane and backlog fixture
+
+Run the actual HTTP/admission/SQL implementation against an isolated PostgreSQL
+cluster with `python3 scripts/benchmark_control_plane.py --p95-ms 250 --output /evidence/control-plane.json`. The caller
+must be unprivileged and have Go and PostgreSQL server/client tools installed.
+The tool binds PostgreSQL only to a private Unix directory, applies migrations,
+starts controlled local TLS relay/billing receivers, and removes its cluster.
+It never contacts a real compute node or billing provider.
+
+The reference configuration has 100 tenant slots, 16 node slots, independent
+relay/admin/background budgets, a 1000 ms pool-acquisition timeout, five tenants
+and 100 concurrent clients. It is explicitly different from shipped conservative
+defaults. Four real relayed streams occupy the complete relay lane while tenant
+routes are measured; a fifth stream is rejected without consuming tenant slots.
+The test then measures mixed traffic during a 100-job dispatch drain and a
+100-event signed billing-outbox drain, verifies signatures/deduplication counts,
+and records queue depth/age. Node results are controlled fixtures, not VM boots.
+It also measures ten complete refreshes at 10,000 nodes and rejects 10,001.
+
+Every request and nearest-rank p50/p95/p99 is retained, grouped by phase and
+by tenant. A fresh-pool cold phase is reported separately. `--p95-ms` explicitly
+selects the warmed local-reference budget; it is not a production SLO or an
+approval on behalf of the release owner. The 250 ms example is a local regression
+objective. Omitting it runs correctness-only checks for shared CI hardware.
+Raw cold-start results, errors and failed trials must be retained alongside
+passing trials; cold acquisition can be materially slower than warmed queries.
+
+`make verify` runs the correctness fixture and the npm publication-content dry
+run. Independently rerun representative production sizes, network paths and
+storage before accepting a production threshold. Use `BenchmarkObserveParallel`
+in `internal/observability` with `go test -run '^$' -bench BenchmarkObserveParallel
+-benchtime=2s -count=3 -cpu=1,2` to record request-metrics overhead separately.
+
+## Recorded dev.7 local reference — December 1, 2026
+
+Clean `7532ae8` passed the five-tenant/100-client controlled HTTP/PostgreSQL
+reference with warmed p95 latency of 75.961 ms under held relays, 99.962 ms
+during dispatch drain and 88.642 ms during billing drain. All warmed aggregate
+and per-tenant checks passed the explicit 250 ms local regression budget. The
+cold phase and predecessor failures remain in the evidence.
+
+Real guests completed 12 iterations at each concurrency 1/2/4 with 8 MiB logical
+payloads and no errors. First-command p95 was 4.930/9.382/19.890 s respectively;
+all predeclared budgets passed. Concurrency four used four declared vCPUs on two
+host CPUs. The small warmed samples are local regression observations, requiring
+independent representative reproduction before production acceptance.
+[Configuration, raw results, budgets, failures and cleanup](../docs/audits/evidence/dev7-local-20261201-7532ae8/README.md).

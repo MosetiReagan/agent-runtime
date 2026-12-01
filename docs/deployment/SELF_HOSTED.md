@@ -17,8 +17,12 @@ operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREME
    and keeps the service's parent free for guest cgroups. A manually launched
    daemon needs an operator-delegated cgroup path with the same controllers.
 4. Create the dedicated account from the packaged sysusers definition and
-   configure the API service from the gateway example. Start the supervisor and
-   then the unprivileged API service. The CLI uses the API service's Unix socket.
+   configure the API service from the gateway example. Validate the complete
+   startup gate, then enable both services so they return after reboot:
+   `sudo runstead doctor --storage-path /var/lib/agent-runtime --host-config /etc/agent-runtime/host.json`
+   and `sudo systemctl enable --now agent-runtime-host.service agent-runtime-api.service`.
+   The API is bound to the host service and will not remain up after a failed
+   host preflight. The CLI uses the API service's Unix socket.
    [Gateway configuration](../../configs/api.example.json)
 5. Set `RUNSTEAD_API_KEY` to the original tenant token before calling
    the CLI. Optional routed networking and backups have separate configuration.
@@ -60,3 +64,35 @@ Set the guest unit's `--workload-user` to run commands under an existing
 non-root account inside the guest. Current guest agents authenticate rotating
 per-boot credentials and grow ext4 through the mounted filesystem. Set a correctly
 synchronized UTC clock in the image before use.
+
+## First boot and protected prerequisites
+
+Before starting a packaged node, create `/etc/agent-runtime` owned by root, mode 0755, and runtime storage
+owned by root, mode 0700, and create the service accounts with
+`systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf`. Generate a tenant token
+in a new root-only file under `umask 077` and put only its SHA-256 in `api_keys`.
+Retain the plaintext privately for authorized clients; there is no built-in
+default token. Install and independently verify the manifest, signature and
+publisher public key with `runstead artifacts verify` before selecting them in
+`host.json`. A generated qualification publisher is a test trust root only.
+
+Doctor's Firecracker and Jailer lookups must resolve to the approved matching
+pair when systemd starts the host, not only in an interactive shell. If they are
+kept in a protected versioned artifact directory, create a host-unit drop-in:
+
+```ini
+[Service]
+Environment=PATH=/var/lib/agent-runtime/qualification/noble-20261124-dev.4:/usr/sbin:/usr/bin:/sbin:/bin
+```
+
+Use the actual approved directory, run `systemctl daemon-reload`, and execute
+the complete doctor gate under that same PATH. Keep `backend.root` short enough
+for jailed Unix socket paths; an overlong path is rejected before provisioning.
+Reserve `max_disk_gb` across simultaneous guests and plan additional checkpoint,
+backup and replica storage. After enablement, verify both units are enabled and
+active, perform a guest lifecycle, and repeat those checks after a maintenance
+reboot on the dedicated test host. A source-level unit check is not reboot evidence.
+
+The qualification CLI requires an explicit absolute supervisor socket, for example
+`python3 scripts/qualify_runtime.py --socket /run/agent-runtime-supervisor/host.sock --iterations 2 --parallel 2 --output qualification.json`; use the socket actually
+configured on the node, a private test tenant and an exclusive output path.

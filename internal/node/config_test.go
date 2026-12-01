@@ -25,3 +25,18 @@ func TestDecodeConfigScopedCredentials(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigErrorsIdentifyInvalidField(t *testing.T) {
+	raw := `{"socket":"/run/rs/api.sock","metadata":"/var/lib/rs","max_cpu":2,"max_memory_mb":256,"api_keys":[{"tenant":"one","sha256":"` + strings.Repeat("a", 64) + `"}]}`
+	for _, test := range []struct{ old, new, field string }{
+		{`"max_cpu":2`, `"max_cpu":0`, "max_cpu"},
+		{`"max_memory_mb":256`, `"max_memory_mb":1`, "max_memory_mb"},
+		{"/run/rs/api.sock", "/" + strings.Repeat("x", 107), "socket"},
+		{"/var/lib/rs", "relative", "metadata"},
+	} {
+		_, err := decodeConfig(strings.NewReader(strings.Replace(raw, test.old, test.new, 1)))
+		if err == nil || !strings.Contains(err.Error(), test.field) {
+			t.Fatalf("%s: %v", test.field, err)
+		}
+	}
+}

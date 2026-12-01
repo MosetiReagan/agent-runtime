@@ -1,0 +1,10 @@
+{
+  "source_commit": "1d0075089d0bf34664d20a6de904471c6c554225",
+  "artifacts": {
+    "runtime": "043f1c6dbd3d5f6f3662b5aa0e295fadd8bc7b0fe2e7bf68c96e5d60ecb61b12",
+    "guest_kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+    "guest_rootfs": "00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd",
+    "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+    "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "status": "PASSED",
+  "expected": "start fails at doctor preflight; runtime process never starts",
+  "configured_max_disk_gb": 20,
+  "systemctl_start_exit": 1,
+  "seconds": 0.119,
+  "properties": "MainPID=0\nExecStartPre={ path=/var/lib/rs7-7532ae8/bin/runstead ; argv[]=/var/lib/rs7-7532ae8/bin/runstead doctor --storage-path /var/lib/rs7-7532ae8 --host-config /var/lib/rs7-7532ae8/host.json ; ignore_errors=no ; start_time=[Tue 2026-12-01 15:52:57 UTC] ; stop_time=[Tue 2026-12-01 15:52:57 UTC] ; pid=193252 ; code=exited ; status=1 }\nActiveState=activating\nSubState=auto-restart\n",
+  "stderr": "Job for rs7-7532ae8.service failed because the control process exited with error code.\nSee \"systemctl status rs7-7532ae8.service\" and \"journalctl -xeu rs7-7532ae8.service\" for details.\n"
+}

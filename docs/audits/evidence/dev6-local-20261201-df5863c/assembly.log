@@ -1,0 +1,13 @@
+{
+  "schema_version": 1,
+  "status": "QUALIFIED",
+  "profile": "local",
+  "required_checks": [
+    "lifecycle",
+    "jailer_enforcement",
+    "cgroup_resources",
+    "process_recovery",
+    "cleanup"
+  ],
+  "errors": []
+}

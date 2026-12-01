@@ -1,0 +1,52 @@
+{
+  "schema_version": 1,
+  "profile": "local",
+  "subject": {
+    "source_commit": "df5863c6a3d880648a505f3c2c150e0135b06403",
+    "artifacts": {
+      "runtime": "6ca52dff186b04a80439605d149d247d49b1d971d846b7a1e36a087b4b02ad21",
+      "guest_kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+      "guest_rootfs": "00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd",
+      "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+      "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460"
+    }
+  },
+  "observed_at": "2026-12-01T14:07:59+00:00",
+  "host": {
+    "kernel": "7.0.0-1018-aws",
+    "architecture": "x86_64",
+    "profile": "local"
+  },
+  "tools": {
+    "firecracker": "Firecracker v1.18.0\n\n2026-12-01T14:08:25.545455794 [anonymous-instance:main] Firecracker exiting successfully. exit_code=0",
+    "jailer": "Jailer v1.18.0"
+  },
+  "checks": [
+    {
+      "name": "lifecycle",
+      "status": "PASSED",
+      "evidence": "/var/lib/rs6-df5863c/evidence/df5863c6a3d8-attempt2/qualified-runtime.json"
+    },
+    {
+      "name": "jailer_enforcement",
+      "status": "PASSED",
+      "evidence": "/var/lib/rs6-df5863c/evidence/df5863c6a3d8-attempt2/resources.json"
+    },
+    {
+      "name": "cgroup_resources",
+      "status": "PASSED",
+      "evidence": "/var/lib/rs6-df5863c/evidence/df5863c6a3d8-attempt2/resources.json"
+    },
+    {
+      "name": "process_recovery",
+      "status": "PASSED",
+      "evidence": "/var/lib/rs6-df5863c/evidence/df5863c6a3d8-attempt2/recovery.json"
+    },
+    {
+      "name": "cleanup",
+      "status": "PASSED",
+      "evidence": "/var/lib/rs6-df5863c/evidence/df5863c6a3d8-attempt2/qualified-runtime.json"
+    }
+  ],
+  "node_config_sha256": "329b4b3ad72489e94f526c1dd5496f065234b14687897b98d121dccd20b72fc6"
+}

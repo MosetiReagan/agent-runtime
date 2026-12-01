@@ -1,0 +1,31 @@
+{
+  "status": "PASSED",
+  "machine_id": "1b4949645c002682d0e098368fdd84a6",
+  "check": "recovery",
+  "cgroups": {
+    "cpu.max": "100000 100000",
+    "memory.max": "402653184",
+    "pids.max": "128"
+  },
+  "seccomp": "filter",
+  "chroot": "/var/lib/rs6-df5863c/jails/firecracker/1b4949645c002682d0e098368fdd84a6/root",
+  "firecracker_sha256": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+  "chroot_identity": {
+    "device": 66305,
+    "inode": 1348677
+  },
+  "harness_sha256": "4ca8e1ac7200fe07355e4d0ea8403e1105e00d8f7215afd1ac38aebc8eaf60a9",
+  "runtime_identity": {
+    "executable_sha256": "6ca52dff186b04a80439605d149d247d49b1d971d846b7a1e36a087b4b02ad21",
+    "go_toolchain": "go1.27.4",
+    "source_commit": "df5863c6a3d880648a505f3c2c150e0135b06403",
+    "source_dirty": "false",
+    "version": "0.1.0-dev.6"
+  },
+  "host": {
+    "kernel": "7.0.0-1018-aws",
+    "architecture": "x86_64"
+  },
+  "cleanup": "destroyed",
+  "observed_at": "2026-12-01T14:08:24Z"
+}

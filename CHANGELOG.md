@@ -1,7 +1,26 @@
 # Changelog
 
+## 0.1.0-dev.7
+
+- Finish installation/bootstrap, protected credential ownership, package service
+  hooks, SPDX dependency-license provenance and TypeScript publication checks.
+- Fix the organization read route's untyped SQL parameter, apply configured SQL
+  statement timeouts, validate migration version rows and report invalid config
+  fields including overlong jailed Unix socket paths before provisioning.
+- Add opt-in real PostgreSQL/HTTP mixed-route and dispatch/billing backlog
+  measurements, held-relay isolation, bounded 10,000-node refresh measurements,
+  request-metrics benchmarks and larger guest-tier measurement support.
+- Delete benchmark checkpoints while guests are stopped; retain fresh exact-artifact
+  local qualification and passing concurrency/backlog/guest-tier reference results.
+- Preserve exact-artifact qualification and independent release acceptance as
+  separate gates; no production approval is implied by a development version.
+
 ## 0.1.0-dev.6 — software hardening candidate
 
+- Record the supplied second independent review of `afacbe6`, its security and
+  licensing conclusions, open remediation and operational acceptance gates.
+  Retain fresh exact-artifact dev.6 local-profile qualification separately from
+  historical dev.5 hardware evidence.
 - Separate software, boot/transport and artifact-bound profile verdicts; reject
   incomplete, stale, malformed and mismatched release evidence.
 - Bound tenant/node/admin admission and replace per-query psql processes with
@@ -12,8 +31,9 @@
   drill, credential rotation endpoint/runbooks and private vulnerability reporting.
 - Add shared Python/TypeScript/CLI contracts, TypeScript integration and bounded
   responses, parser fuzzing, workflow SHA pins, immutable Compose inputs and
-  signed-by-default archives. Add explicitly unqualified hardening profiles and
-  benchmark tooling.
+  signed-by-default archives. Add weekly Dependabot updates for Go, npm, Docker,
+  and GitHub Actions. Add explicitly unqualified hardening profiles and benchmark
+  tooling.
 - Unify source versions. Historical hardware results remain attached to their
   original binaries; dev.6 has no inherited KVM qualification.
 

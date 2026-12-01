@@ -21,7 +21,9 @@ the [final known limitations](audits/FINAL_KNOWN_LIMITATIONS.md) and
 - Memory and device-state snapshots remain separate from stopped-disk
   checkpoints. Legacy VMMs without process receipts need operator
   reconciliation before adoption. [Lifecycle](architecture/MACHINE_LIFECYCLE.md)
-- Independent security and license review, trusted production signing keys,
-  independent install/upgrade acceptance, and guest/storage/concurrency
-  performance targets remain release-owner tasks.
+- The supplied [second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+  reports no Critical/High security/licensing findings. Installation startup,
+  stream admission fairness, capacity/performance acceptance, signing procedures
+  and licensing metadata remain open findings. Trusted production signing keys
+  and independent install/upgrade acceptance remain release-owner tasks.
   [Release readiness](RELEASE_READINESS.md)

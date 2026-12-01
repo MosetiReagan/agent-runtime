@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -111,6 +112,49 @@ func TestDatabaseErrorsAreTypedAndRedacted(t *testing.T) {
 		}
 		if contains := w.Body.String(); len(contains) == 0 {
 			t.Fatal("missing structured error")
+		}
+	}
+}
+
+func TestCapacityConfigurationIsBoundedAndApplied(t *testing.T) {
+	settings, err := NormalizeCapacityConfig(&CapacityConfig{TenantSlots: 32, RelaySlots: 7, RelayRPS: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if settings.TenantSlots != 32 || settings.RelaySlots != 7 || settings.RelayRPS != 3 || settings.NodeSlots != 8 {
+		t.Fatalf("unexpected normalized capacity: %+v", settings)
+	}
+	if _, err := NormalizeCapacityConfig(&CapacityConfig{TenantSlots: 0, RelaySlots: -1}); err == nil {
+		t.Fatal("invalid negative capacity accepted")
+	}
+	a, err := NewAdmissionWithCapacity(nil, &CapacityConfig{RelaySlots: 1})
+	if err != nil {
+		t.Fatal(err)
+	}
+	r := httptest.NewRequest("GET", "/v1/machines/machine/executions/exec/stream", nil)
+	first, status := a.enter(r, relayTraffic)
+	if status != 0 {
+		t.Fatal(status)
+	}
+	defer first()
+	if _, status := a.enter(r, relayTraffic); status != http.StatusServiceUnavailable {
+		t.Fatalf("relay lane did not enforce configured slot: %d", status)
+	}
+}
+
+func TestCapacityErrorsIdentifyFieldAndRejectNonfiniteRates(t *testing.T) {
+	for _, test := range []struct {
+		config CapacityConfig
+		field  string
+	}{
+		{CapacityConfig{RelaySlots: -1}, "capacity.relay_slots"},
+		{CapacityConfig{QueryTimeoutMS: 120001}, "capacity.query_timeout_ms"},
+		{CapacityConfig{TenantRPS: math.NaN()}, "capacity.tenant_rps"},
+		{CapacityConfig{NodeRPS: math.Inf(1)}, "capacity.node_rps"},
+	} {
+		_, err := NormalizeCapacityConfig(&test.config)
+		if err == nil || !strings.Contains(err.Error(), test.field) {
+			t.Fatalf("%s: %v", test.field, err)
 		}
 	}
 }

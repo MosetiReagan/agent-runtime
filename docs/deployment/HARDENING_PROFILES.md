@@ -38,3 +38,11 @@ resize and recovery case and retain the journal before selecting a bounding set.
 supported by those measurements. Keep rollback instructions and repeat the full
 host profile qualification after changing it. Do not claim host hardening from
 the presence of an example file.
+
+For the restricted profile, make `/etc/resolv.conf` an existing regular file in
+the image before systemd starts the service; the unit explicitly permits writes
+to that path for bootstrap DNS. A dangling systemd-resolved symlink is not a
+working resolver when systemd-resolved is disabled. Record `readlink`, ownership
+and mode in the image build inventory. Validate actual name resolution from the
+workload identity after bootstrap and after restart; `curl` against an IP literal
+is not a DNS test. Keep allowed/denied IP fixtures as a separate network check.

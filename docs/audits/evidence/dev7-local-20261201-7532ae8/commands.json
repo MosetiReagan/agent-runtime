@@ -1,0 +1,45 @@
+[
+  {
+    "name": "lifecycle",
+    "exit_code": 0,
+    "seconds": 86.704,
+    "log": "lifecycle.log"
+  },
+  {
+    "name": "resources",
+    "exit_code": 0,
+    "seconds": 9.493,
+    "log": "resources.log"
+  },
+  {
+    "name": "recovery",
+    "exit_code": 0,
+    "seconds": 13.204,
+    "log": "recovery.log"
+  },
+  {
+    "name": "assembly",
+    "exit_code": 0,
+    "seconds": 1.368,
+    "log": "assembly.log"
+  },
+  {
+    "name": "gate",
+    "exit_code": 0,
+    "seconds": 0.064,
+    "log": "gate.log"
+  },
+  {
+    "name": "benchmark",
+    "exit_code": 0,
+    "seconds": 64.07,
+    "log": "benchmark.log"
+  },
+  {
+    "name": "mismatched-source-gate",
+    "exit_code": 1,
+    "expected_exit": 1,
+    "seconds": 0.036,
+    "log": "mismatched-source-gate.log"
+  }
+]

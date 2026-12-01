@@ -26,10 +26,10 @@ trap 'rm -rf -- "$stage"' EXIT
 binaries=(bin/runstead bin/agent-runtime bin/host-agent bin/guest-agent bin/runtime bin/control-plane)
 archive="$stage/$name.tar"
 git -c tar.umask=0022 archive --format=tar --output="$archive" "$revision" \
-  LICENSE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md VERSION deployments configs docs images \
+  LICENSE NOTICE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md VERSION deployments configs docs images \
   control-plane/migrations scripts/{build_guest_rootfs,install,migrate,upgrade}.sh \
   scripts/{build_qualification_guest,collect_qualification,firecracker_proof,guest_vsock_echo,qualify_host,qualify_runtime,qualification,assemble_qualification,database_backup,benchmark_api,benchmark_runtime,storage_probe}.py \
-  sdk/python/pyproject.toml sdk/python/runstead/__init__.py sdk/python/agent_runtime/__init__.py
+  sdk/python/pyproject.toml sdk/python/runstead/__init__.py sdk/python/agent_runtime/__init__.py sdk/typescript
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
   --numeric-owner --mode=0755 "${binaries[@]}"
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \

@@ -66,3 +66,12 @@ func TestFirecrackerRejectsFailedConfigurationBeforeStart(t *testing.T) {
 		t.Fatalf("configuration error = %v after %d calls", err, calls)
 	}
 }
+
+func TestSocketPathsFailBeforeProvisioning(t *testing.T) {
+	if err := validateSocketPaths("/var/lib/rs/jails", "firecracker", "01234567890123456789012345678901"); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateSocketPaths("/var/lib/"+strings.Repeat("a", 80), "firecracker", "01234567890123456789012345678901"); err == nil {
+		t.Fatal("overlong Unix socket path accepted")
+	}
+}

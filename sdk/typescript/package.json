@@ -12,7 +12,7 @@
     "test": "npm run build && node --test tests/*.test.mjs"
   },
   "devDependencies": {
-    "typescript": "~5.7.3"
+    "typescript": "~7.0.2"
   },
   "license": "Apache-2.0"
 }

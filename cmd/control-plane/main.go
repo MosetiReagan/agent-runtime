@@ -156,8 +156,8 @@ func readConfig(path string) (config, error) {
 	}
 	defer f.Close()
 	info, err := f.Stat()
-	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 {
-		return c, errors.New("control plane configuration must be a protected regular file")
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0022 != 0 || info.Size() > 1<<20 {
+		return c, errors.New("control plane configuration must be a protected regular file no larger than 1 MiB")
 	}
 	owner := int(info.Sys().(*syscall.Stat_t).Uid)
 	if owner != 0 && owner != os.Geteuid() {
@@ -176,14 +176,14 @@ func readConfig(path string) (config, error) {
 	}
 	digest, err := hex.DecodeString(c.AdminSHA256)
 	if err != nil || len(digest) != 32 {
-		return c, errors.New("invalid control plane administrator digest")
+		return c, errors.New("admin_sha256 must be a 64-hex SHA-256 digest")
 	}
 	switch {
-	case c.Socket != "" && c.Listen == "" && filepath.IsAbs(c.Socket) && filepath.Clean(c.Socket) == c.Socket &&
+	case c.Socket != "" && c.Listen == "" && security.UnixSocketPath(c.Socket) &&
 		c.TLSCertificate == "" && c.TLSKey == "":
 	case c.Listen != "" && c.Socket == "" && filepath.IsAbs(c.TLSCertificate) && filepath.IsAbs(c.TLSKey):
 	default:
-		return c, errors.New("configure either a local socket or a TCP address with TLS")
+		return c, errors.New("configure socket as a clean Unix pathname of at most 107 bytes, or listen with absolute tls_certificate and tls_key paths")
 	}
 	return c, nil
 }

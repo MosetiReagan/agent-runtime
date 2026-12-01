@@ -58,6 +58,15 @@ def main():
                           text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             if changed.returncode == 0 or "migration digest mismatch" not in changed.stdout:
                 raise RuntimeError(f"applied digest change was not rejected: {changed.stdout}")
+            wrong_version = work / "wrong-version"
+            shutil.copytree(migrations, wrong_version)
+            first = sorted(wrong_version.glob("*.sql"))[0]
+            original = first.read_text()
+            first.write_text(original.replace("VALUES(1)", "VALUES(999)"))
+            invalid = run("bash", "scripts/migrate.sh", "apply", SERVICE, wrong_version,
+                          text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            if invalid.returncode == 0 or "must record schema_migrations version 1" not in invalid.stdout:
+                raise RuntimeError("a migration recording the wrong version was not rejected")
             run("go", "test", "-race", "-count=1", "-tags", "integration", "./tests/integration",
                 "-run", "^TestHostedDatabase$", "-v", check=True)
         except Exception:

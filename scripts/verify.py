@@ -89,6 +89,8 @@ def unit(report):
         shutil.copytree(ROOT / "sdk/typescript", target, ignore=shutil.ignore_patterns("node_modules", "dist"))
         report.run("typescript", ["bash", "-ec", "npm ci --ignore-scripts --no-audit && npm test"],
                    cwd=target, required=("npm",), env=dict(os.environ, RUNSTEAD_CONTRACT_FIXTURES=str(ROOT / "sdk/contracts/behavior.json")))
+        report.run("typescript-package", ["python3", str(ROOT / "scripts/verify_typescript_package.py")],
+                   cwd=target, required=("npm",))
 
 
 def integration(report):
@@ -97,6 +99,8 @@ def integration(report):
                required=("go", "python3", "node", "npm"))
     report.run("postgres-migrations-hosted", ["python3", "scripts/verify_database.py"], required=("go",), timeout=200)
     report.run("postgres-restore-drill", ["python3", "scripts/verify_database_restore.py", "--output", str(report.directory / "restore-drill.json")],
+               required=("go",), timeout=240)
+    report.run("control-plane-capacity", ["python3", "scripts/benchmark_control_plane.py", "--output", str(report.directory / "control-plane-capacity.json")],
                required=("go",), timeout=240)
     report.run("guest-image-tooling", ["python3", "-m", "unittest", "discover", "-s", "tests/integration", "-p", "test_guest_image.py", "-v"],
                required=("mkfs.ext4", "e2fsck", "debugfs", "dumpe2fs"))

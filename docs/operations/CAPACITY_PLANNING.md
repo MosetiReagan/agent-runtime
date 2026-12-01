@@ -14,7 +14,7 @@ persistent restart, checkpoint restore, optional backup recovery and live disk
 growth. Set a second authorized test tenant's key to check tenant scope.
 
 ```sh
-python3 scripts/qualify_runtime.py --iterations 5 --parallel 2 --output qualification.json
+python3 scripts/qualify_runtime.py --socket /run/agent-runtime-supervisor/host.sock --iterations 5 --parallel 2 --output qualification.json
 ```
 
 Increase concurrency within the node's configured capacity to measure admission,

@@ -34,3 +34,15 @@ func TestMetricsObserveHTTPAndFleet(t *testing.T) {
 		}
 	}
 }
+
+func BenchmarkObserveParallel(b *testing.B) {
+	metrics := New()
+	handler := metrics.Observe(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { w.WriteHeader(204) }))
+	b.ReportAllocs()
+	b.RunParallel(func(pb *testing.PB) {
+		r := httptest.NewRequest("GET", "/v1/health", nil)
+		for pb.Next() {
+			handler.ServeHTTP(httptest.NewRecorder(), r)
+		}
+	})
+}

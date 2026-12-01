@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -138,5 +139,22 @@ func TestCapacityConfigurationIsBoundedAndApplied(t *testing.T) {
 	defer first()
 	if _, status := a.enter(r, relayTraffic); status != http.StatusServiceUnavailable {
 		t.Fatalf("relay lane did not enforce configured slot: %d", status)
+	}
+}
+
+func TestCapacityErrorsIdentifyFieldAndRejectNonfiniteRates(t *testing.T) {
+	for _, test := range []struct {
+		config CapacityConfig
+		field  string
+	}{
+		{CapacityConfig{RelaySlots: -1}, "capacity.relay_slots"},
+		{CapacityConfig{QueryTimeoutMS: 120001}, "capacity.query_timeout_ms"},
+		{CapacityConfig{TenantRPS: math.NaN()}, "capacity.tenant_rps"},
+		{CapacityConfig{NodeRPS: math.Inf(1)}, "capacity.node_rps"},
+	} {
+		_, err := NormalizeCapacityConfig(&test.config)
+		if err == nil || !strings.Contains(err.Error(), test.field) {
+			t.Fatalf("%s: %v", test.field, err)
+		}
 	}
 }

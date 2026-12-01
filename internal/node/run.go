@@ -209,28 +209,41 @@ func decodeConfig(r io.Reader) (Config, error) {
 	if err := d.Decode(new(any)); err != io.EOF {
 		return Config{}, errors.New("invalid supervisor configuration: multiple JSON values")
 	}
-	if c.MaxCPU < 1 || c.MaxMemoryMB < 128 ||
-		c.MaxDiskGB < 0 || len(c.Keys) == 0 {
-		return Config{}, errors.New("invalid supervisor configuration")
-	}
-	paths := []string{c.Socket, c.Metadata}
-	if c.Checkpoints != "" {
-		paths = append(paths, c.Checkpoints)
-	}
-	for _, path := range paths {
-		if !filepath.IsAbs(path) || filepath.Clean(path) != path {
-			return Config{}, errors.New("supervisor paths must be absolute and clean")
+	for _, field := range []struct {
+		name    string
+		invalid bool
+		detail  string
+	}{
+		{"max_cpu", c.MaxCPU < 1, "must be positive"},
+		{"max_memory_mb", c.MaxMemoryMB < 128, "must be at least 128"},
+		{"max_disk_gb", c.MaxDiskGB < 0, "must be nonnegative"},
+		{"api_keys", len(c.Keys) == 0, "must contain at least one scoped key"},
+	} {
+		if field.invalid {
+			return Config{}, fmt.Errorf("%s %s", field.name, field.detail)
 		}
 	}
+	if !security.UnixSocketPath(c.Socket) {
+		return Config{}, errors.New("socket must be an absolute, clean Unix socket pathname of at most 107 bytes")
+	}
+	for _, field := range []struct{ name, path string }{{"metadata", c.Metadata}, {"checkpoints", c.Checkpoints}} {
+		if field.name == "checkpoints" && field.path == "" {
+			continue
+		}
+		if !filepath.IsAbs(field.path) || filepath.Clean(field.path) != field.path || strings.ContainsRune(field.path, 0) {
+			return Config{}, fmt.Errorf("%s must be an absolute, clean path", field.name)
+		}
+	}
+
 	seen := make(map[string]string)
 	for i, k := range c.Keys {
 		digest := strings.ToLower(k.SHA256)
 		_, hashErr := hex.DecodeString(digest)
 		if !security.ID(k.Tenant) || len(digest) != 64 || hashErr != nil {
-			return Config{}, errors.New("invalid tenant key mapping")
+			return Config{}, fmt.Errorf("api_keys[%d] requires a valid tenant and 64-hex SHA-256 digest", i)
 		}
 		if tenant, exists := seen[digest]; exists && tenant != k.Tenant {
-			return Config{}, errors.New("a credential digest must identify a single tenant")
+			return Config{}, fmt.Errorf("api_keys[%d].sha256 identifies more than one tenant", i)
 		}
 		seen[digest] = k.Tenant
 		c.Keys[i].SHA256 = digest

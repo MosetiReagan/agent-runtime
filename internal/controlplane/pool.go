@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
+	"strconv"
 	"sync/atomic"
 	"time"
 
@@ -64,43 +66,47 @@ func NormalizeCapacityConfig(input *CapacityConfig) (CapacityConfig, error) {
 		return defaults, nil
 	}
 	result := *input
-	intFields := []*int{
-		&result.TenantSlots, &result.NodeSlots, &result.AdminSlots, &result.RelaySlots, &result.BackgroundSlots,
-		&result.TenantBurst, &result.NodeBurst, &result.AdminBurst, &result.RelayBurst,
-		&result.PoolAcquireTimeoutMS, &result.QueryTimeoutMS, &result.NodeRefreshIntervalSecs,
-	}
-	defaultInts := []int{
-		defaults.TenantSlots, defaults.NodeSlots, defaults.AdminSlots, defaults.RelaySlots, defaults.BackgroundSlots,
-		defaults.TenantBurst, defaults.NodeBurst, defaults.AdminBurst, defaults.RelayBurst,
-		defaults.PoolAcquireTimeoutMS, defaults.QueryTimeoutMS, defaults.NodeRefreshIntervalSecs,
-	}
-	for i, field := range intFields {
-		if *field == 0 {
-			*field = defaultInts[i]
+	for _, field := range []struct {
+		name              string
+		value             *int
+		fallback, maximum int
+	}{
+		{"tenant_slots", &result.TenantSlots, defaults.TenantSlots, 512},
+		{"node_slots", &result.NodeSlots, defaults.NodeSlots, 512},
+		{"admin_slots", &result.AdminSlots, defaults.AdminSlots, 128},
+		{"relay_slots", &result.RelaySlots, defaults.RelaySlots, 512},
+		{"background_slots", &result.BackgroundSlots, defaults.BackgroundSlots, 64},
+		{"tenant_burst", &result.TenantBurst, defaults.TenantBurst, 10000},
+		{"node_burst", &result.NodeBurst, defaults.NodeBurst, 10000},
+		{"admin_burst", &result.AdminBurst, defaults.AdminBurst, 10000},
+		{"relay_burst", &result.RelayBurst, defaults.RelayBurst, 10000},
+		{"pool_acquire_timeout_ms", &result.PoolAcquireTimeoutMS, defaults.PoolAcquireTimeoutMS, 30000},
+		{"query_timeout_ms", &result.QueryTimeoutMS, defaults.QueryTimeoutMS, 120000},
+		{"node_refresh_interval_seconds", &result.NodeRefreshIntervalSecs, defaults.NodeRefreshIntervalSecs, 3600},
+	} {
+		if *field.value == 0 {
+			*field.value = field.fallback
+		}
+		if *field.value < 1 || *field.value > field.maximum {
+			return CapacityConfig{}, fmt.Errorf("capacity.%s must be 1..%d (zero selects the default)", field.name, field.maximum)
 		}
 	}
-	if result.TenantRPS == 0 {
-		result.TenantRPS = defaults.TenantRPS
+	for _, field := range []struct {
+		name     string
+		value    *float64
+		fallback float64
+	}{
+		{"tenant_rps", &result.TenantRPS, defaults.TenantRPS}, {"node_rps", &result.NodeRPS, defaults.NodeRPS},
+		{"admin_rps", &result.AdminRPS, defaults.AdminRPS}, {"relay_rps", &result.RelayRPS, defaults.RelayRPS},
+	} {
+		if *field.value == 0 {
+			*field.value = field.fallback
+		}
+		if math.IsNaN(*field.value) || math.IsInf(*field.value, 0) || *field.value < .1 || *field.value > 10000 {
+			return CapacityConfig{}, fmt.Errorf("capacity.%s must be finite and 0.1..10000 (zero selects the default)", field.name)
+		}
 	}
-	if result.NodeRPS == 0 {
-		result.NodeRPS = defaults.NodeRPS
-	}
-	if result.AdminRPS == 0 {
-		result.AdminRPS = defaults.AdminRPS
-	}
-	if result.RelayRPS == 0 {
-		result.RelayRPS = defaults.RelayRPS
-	}
-	if result.TenantSlots < 1 || result.TenantSlots > 512 || result.NodeSlots < 1 || result.NodeSlots > 512 ||
-		result.AdminSlots < 1 || result.AdminSlots > 128 || result.RelaySlots < 1 || result.RelaySlots > 512 ||
-		result.BackgroundSlots < 1 || result.BackgroundSlots > 64 || result.TenantBurst < 1 || result.TenantBurst > 10000 ||
-		result.NodeBurst < 1 || result.NodeBurst > 10000 || result.AdminBurst < 1 || result.AdminBurst > 10000 ||
-		result.RelayBurst < 1 || result.RelayBurst > 10000 || result.TenantRPS < 0.1 || result.TenantRPS > 10000 ||
-		result.NodeRPS < 0.1 || result.NodeRPS > 10000 || result.AdminRPS < 0.1 || result.AdminRPS > 10000 ||
-		result.RelayRPS < 0.1 || result.RelayRPS > 10000 || result.PoolAcquireTimeoutMS < 1 || result.PoolAcquireTimeoutMS > 30000 ||
-		result.QueryTimeoutMS < 1 || result.QueryTimeoutMS > 120000 || result.NodeRefreshIntervalSecs < 1 || result.NodeRefreshIntervalSecs > 3600 {
-		return CapacityConfig{}, errors.New("capacity settings are outside supported bounds")
-	}
+
 	return result, nil
 }
 
@@ -141,7 +147,7 @@ func OpenPostgresWithCapacity(ctx context.Context, service string, capacity *Cap
 		config.MaxConnLifetime, config.MaxConnIdleTime = 30*time.Minute, 5*time.Minute
 		config.ConnConfig.ConnectTimeout = 3 * time.Second
 		config.ConnConfig.RuntimeParams["application_name"] = "runstead-" + classNames[class]
-		config.ConnConfig.RuntimeParams["statement_timeout"] = "10000"
+		config.ConnConfig.RuntimeParams["statement_timeout"] = strconv.Itoa(settings.QueryTimeoutMS)
 		pool, err := pgxpool.NewWithConfig(ctx, config)
 		if err != nil {
 			db.Close()

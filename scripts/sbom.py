@@ -48,16 +48,28 @@ def package(identifier, name, version, checksum=None):
     return result
 
 
+def declared_module_license(module):
+    inventory = json.loads((Path(__file__).resolve().parents[1] / "configs/dependency-licenses.json").read_text())
+    approved = inventory.get(module["Path"], {})
+    source = Path(module.get("Dir", "")) / approved.get("license_file", "LICENSE")
+    if (module.get("Version") == approved.get("version") and source.is_file()
+            and file_sha256(source) == approved.get("sha256")):
+        return approved["license"], "Reviewed license file " + source.name + " SHA-256 " + approved["sha256"]
+    return "NOASSERTION", "Dependency license/version requires review against configs/dependency-licenses.json"
+
+
 def module_package(identifier, module):
     version = module.get("Version", "local")
     result = package(identifier, module["Path"], version)
     if version != "local":
-        result["downloadLocation"] = f"https://pkg.go.dev/{module['Path']}@{version}"
+        escaped = "".join("!" + char.lower() if char.isupper() else char for char in module["Path"])
+        result["downloadLocation"] = f"https://proxy.golang.org/{escaped}/@v/{version}.zip"
         result["externalRefs"] = [{
             "referenceCategory": "PACKAGE-MANAGER",
             "referenceType": "purl",
             "referenceLocator": f"pkg:golang/{module['Path']}@{version}",
         }]
+    result["licenseDeclared"], result["sourceInfo"] = declared_module_license(module)
     return result
 
 
@@ -72,12 +84,21 @@ def main():
     toolchain = subprocess.check_output(["go", "env", "GOVERSION"], text=True).strip()
     archive_id = "SPDXRef-Bundle"
     components = [package(archive_id, args.archive.name, args.version, archive_digest)]
-    components.append(package("SPDXRef-Go", "Go standard library and runtime", toolchain))
+    for component in components:
+        component["licenseDeclared"] = "Apache-2.0"
+        component["copyrightText"] = "Copyright 2026 Runstead Contributors"
+    standard = package("SPDXRef-Go", "Go standard library and runtime", toolchain)
+    standard["licenseDeclared"] = "BSD-3-Clause"
+    standard["downloadLocation"] = "https://go.dev/dl/"
+    components.append(standard)
     relationships = []
 
     for number, binary in enumerate(args.binaries, 1):
         identifier = f"SPDXRef-Binary-{number}"
-        components.append(package(identifier, binary.name, args.version, file_sha256(binary)))
+        binary_package = package(identifier, binary.name, args.version, file_sha256(binary))
+        binary_package["licenseDeclared"] = "Apache-2.0"
+        binary_package["copyrightText"] = "Copyright 2026 Runstead Contributors"
+        components.append(binary_package)
         relationships.append({
             "spdxElementId": archive_id, "relationshipType": "CONTAINS", "relatedSpdxElement": identifier,
         })

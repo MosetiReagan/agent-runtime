@@ -38,8 +38,8 @@ for path in "${migrations[@]}"; do
   [[ -f "$path" && ! -L "$path" ]]
   cp -- "$path" "$staging/migration-$version.sql"
   read -r hash _ < <(sha256sum "$staging/migration-$version.sql")
-  if [[ "$action" == apply ]] && ! grep -Eiq '^[[:space:]]*INSERT[[:space:]]+INTO[[:space:]]+schema_migrations[[:space:]]*\(' "$path"; then
-    echo "migration $file must record its own schema_migrations version row" >&2
+  if [[ "$action" == apply ]] && ! grep -Eiq "^[[:space:]]*INSERT[[:space:]]+INTO[[:space:]]+schema_migrations[[:space:]]*\([[:space:]]*version[[:space:]]*\)[[:space:]]+VALUES[[:space:]]*\([[:space:]]*$version[[:space:]]*\)" "$staging/migration-$version.sql"; then
+    echo "migration $file must record schema_migrations version $version on its INSERT line" >&2
     exit 1
   fi
   if [[ "$action" == plan ]]; then

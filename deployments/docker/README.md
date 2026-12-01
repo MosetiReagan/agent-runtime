@@ -23,3 +23,25 @@ backup/restore and credential-rotation procedures before hosted use.
 Update the reviewed image version and immutable digest together and rerun the
 application/restore checks. `restart: unless-stopped` is an availability aid,
 not a database backup. [Database recovery](../../docs/deployment/CONTROL_PLANE_RECOVERY.md)
+
+## Migration and verification from the host
+
+Wait for `docker compose ps` to report PostgreSQL healthy. Install host PostgreSQL
+client tools, then create owner-only libpq service/password files for
+`127.0.0.1:5432`, database/user `agent_runtime`, using the same private password
+file value. The Compose container has neither Runstead binaries nor its
+migration scripts. From the repository root, run:
+
+```sh
+PGSERVICEFILE=/protected/pg_service.conf PGPASSFILE=/protected/pgpass \
+  bash scripts/migrate.sh plan runstead-local
+PGSERVICEFILE=/protected/pg_service.conf PGPASSFILE=/protected/pgpass \
+  bash scripts/migrate.sh apply runstead-local
+make verify
+```
+
+`make verify` creates its own disposable PostgreSQL fixture for tests; it does
+not certify, migrate or erase the Compose database. Run the configured control
+plane and its authenticated readiness/tenant workflow separately against the
+Compose service. Stop it with `docker compose down`; adding `--volumes` destroys
+the database volume and is only appropriate after an explicit retention decision.

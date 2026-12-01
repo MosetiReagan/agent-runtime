@@ -1,9 +1,9 @@
 # Development versions and release maintenance
 
 `VERSION` is the canonical version. The current development increment is
-`0.1.0-dev.6`; the Go API, CLI default build, OpenAPI document and npm SDK use
-that SemVer spelling. Python uses its PEP 440 equivalent `0.1.0.dev6`. Debian
-packages map it to `0.1.0~dev.6`; RPM uses version `0.1.0` and release `0.dev.6`.
+`0.1.0-dev.7`; the Go API, CLI default build, OpenAPI document and npm SDK use
+that SemVer spelling. Python uses its PEP 440 equivalent `0.1.0.dev7`. Debian
+packages map it to `0.1.0~dev.7`; RPM uses version `0.1.0` and release `0.dev.7`.
 Verification packaging may use an explicit `dev.verify` version without changing
 the source increment. `verify_source.py contracts` checks source-version drift.
 

@@ -24,3 +24,13 @@ Metrics expose admission rejection/in-flight counts, database pool occupancy and
 HTTP duration histograms. Establish production thresholds from concurrent mixed
 route and backlog-drain measurements before making an availability or latency
 claim.
+
+
+[The concurrent reference fixture](../../benchmarks/README.md#concurrent-control-plane-and-backlog-fixture)
+measures five tenants at 100 concurrent requests with four held relay streams,
+dispatch/billing backlog drain, and 10,000-node refreshes. Its explicit
+100-slot/1000-ms acquisition configuration is a benchmark profile, not a change
+to shipped defaults. Query timeout settings are applied to both the Go deadline
+and PostgreSQL statement timeout. Invalid settings identify their JSON field;
+non-finite rates are rejected. Pool budgets must fit the database connection
+limit plus operator/recovery headroom across all replicas.

@@ -10,13 +10,19 @@ Version: %{runtime_version}
 Release: %{runtime_release}
 Provides: agent-runtime = %{version}-%{release}
 Obsoletes: agent-runtime < %{version}-%{release}
+Packager: %{runtime_maintainer}
 Summary: Runstead experimental Firecracker microVM runtime
 License: Apache-2.0
 Source0: runstead-files.tar.gz
 ExclusiveArch: x86_64
-Requires: systemd
+Requires: systemd >= 254
+Requires(post): systemd >= 254
+Requires(preun): systemd
+Requires(postun): systemd
 Recommends: iproute, nftables, conntrack-tools
-Suggests: postgresql-client
+Suggests: postgresql
+
+URL: https://github.com/MosetiReagan/runstead
 
 %description
 Local runtime, host and guest agents, and optional PostgreSQL control plane.
@@ -26,6 +32,18 @@ The operator supplies Firecracker, Jailer, a compatible kernel and a trusted ima
 mkdir -p %{buildroot}
 tar -xzf %{SOURCE0} -C %{buildroot}
 
+%post
+systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf || exit 1
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+
+%preun
+if [ "$1" -eq 0 ] && [ -d /run/systemd/system ]; then
+ systemctl stop agent-runtime-api.service agent-runtime-host.service agent-runtime-control-plane.service || :
+fi
+
+%postun
+if [ -d /run/systemd/system ]; then systemctl daemon-reload || :; fi
+
 %files
 %{_bindir}/runstead
 %{_bindir}/agent-runtime
@@ -34,4 +52,4 @@ tar -xzf %{SOURCE0} -C %{buildroot}
 /usr/lib/systemd/system/agent-runtime-api.service
 /usr/lib/systemd/system/agent-runtime-control-plane.service
 /usr/lib/sysusers.d/agent-runtime.conf
-%{_docdir}/agent-runtime
+%doc %{_docdir}/agent-runtime

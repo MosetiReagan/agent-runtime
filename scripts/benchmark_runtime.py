@@ -96,6 +96,7 @@ def main():
             measure(index, "checkpoint_restore", lambda: machine.restore(checkpoint["id"]), checkpoint["size"])
             measure(index, "persistent_start", lambda: (machine.start(), machine.wait_for_state("RUNNING", timeout=180)))
             measure(index, "restored_data", verify_data, len(payload))
+            measure(index, "checkpoint_delete", lambda: machine.delete_checkpoint(checkpoint["id"]))
         except Exception as error:
             if machine is None and isinstance(error, RuntimeErrorResponse):
                 try:

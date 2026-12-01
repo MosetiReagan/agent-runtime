@@ -1,6 +1,6 @@
 # Release readiness
 
-Current source increment: **0.1.0-dev.6**. Exact host-agent artifacts built
+Current source increment: **0.1.0-dev.7**. Historical dev.6 host-agent artifacts built
 from `1d00750` and the follow-up `df5863c` passed the local profile. The
 [December 1 follow-up](audits/evidence/dev6-local-20261201-df5863c/README.md) also
 records startup-gate and package checks. Routed, hosted, and hardened profiles,

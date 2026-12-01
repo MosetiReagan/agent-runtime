@@ -1,5 +1,10 @@
 # Project status
 
+Current development increment: **0.1.0-dev.7**. The new completion work adds
+measured control-plane workloads and closes configuration/distribution defects.
+Its software and hardware evidence is tracked separately from the historical
+dev.6 artifacts below; a rebuilt binary does not inherit their qualification.
+
 The project is now named **Runstead**. The qualification results below describe
 the exact pre-rename artifacts. New builds use Runstead's public names with
 legacy compatibility; see [naming details](RENAMING.md) and the November 30

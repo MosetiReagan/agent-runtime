@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0-dev.7
+
+- Finish installation/bootstrap, protected credential ownership, package service
+  hooks, SPDX dependency-license provenance and TypeScript publication checks.
+- Fix the organization read route's untyped SQL parameter, apply configured SQL
+  statement timeouts, validate migration version rows and report invalid config
+  fields including overlong jailed Unix socket paths before provisioning.
+- Add opt-in real PostgreSQL/HTTP mixed-route and dispatch/billing backlog
+  measurements, held-relay isolation, bounded 10,000-node refresh measurements,
+  request-metrics benchmarks and larger guest-tier measurement support.
+- Preserve exact-artifact qualification and independent release acceptance as
+  separate gates; no production approval is implied by a development version.
+
 ## 0.1.0-dev.6 — software hardening candidate
 
 - Record the supplied second independent review of `afacbe6`, its security and

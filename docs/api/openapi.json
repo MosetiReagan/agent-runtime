@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Runstead API (development preview)",
-    "version": "0.1.0-dev.6",
+    "version": "0.1.0-dev.7",
     "description": "Source contract, not deployment or security qualification."
   },
   "paths": {

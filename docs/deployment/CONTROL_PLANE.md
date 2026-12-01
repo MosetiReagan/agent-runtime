@@ -169,12 +169,13 @@ bash scripts/migrate.sh apply agent-runtime
 
 ## Admission, pools and revocation
 
-Tenant requests have 16 inflight slots, node coordination 8, administration 4;
+Tenant requests have 16 inflight slots, node coordination 8, administration 4
+and relayed guest traffic 4;
 there is no HTTP waiting queue. Per-source token buckets allow 10 requests/second
 with burst 40 for tenants, 100/400 for nodes and 20/100 for administrators. Each
 lane stores at most 4096 source buckets. `Retry-After: 1` accompanies 429/503
 admission rejection. The separate database pools permit 16 tenant, 8 node,
-4 admin and 4 background connections (32 total per control-plane process).
+4 admin, 4 relay and 4 background connections (36 total per control-plane process).
 Budget PostgreSQL capacity across **all** replicas, optional node metadata
 processes, maintenance and recovery clients. Node coordination capacity cannot be
 borrowed by invalid public-token floods.
@@ -220,28 +221,77 @@ confirming the requested size clears reconciliation. Retry the same target;
 changed targets conflict while reconciliation is pending. Deletion releases the
 reservation only after confirmed cleanup. Migration 010 preserves unknown legacy
 resize outcomes and never edits the applied migration files.
-## Bootstrap sequence
+## Worked local bootstrap
 
-Create the protected configuration and database service before starting the
-control plane. Generate credentials in owner-only files, apply migrations, then
-start and verify readiness:
+The following uses a packaged installation and an existing PostgreSQL service.
+Use a database administrator to create a dedicated `runstead` database owner
+and database, and configure the server for SCRAM or certificate authentication.
+The migration owner needs schema DDL privileges; the service identity must have
+only the runtime database privileges it needs. Run migrations with the approved
+migration identity before starting the service. Do not grant a global database
+superuser to the HTTP process.
 
-```sh
-umask 077
-admin_token=$(openssl rand -hex 32)
-printf '%s' "$admin_token" > /root/runstead-admin.token
-admin_sha256=$(sha256sum /root/runstead-admin.token | awk '{print $1}')
-# Write control-plane.example.json with admin_sha256, a protected libpq service,
-# and the desired capacity settings to /etc/agent-runtime/control-plane.json.
-bash /usr/lib/agent-runtime/migrate.sh apply runstead
-systemctl enable --now agent-runtime-control-plane.service
-curl --fail --unix-socket /run/agent-runtime-control/api.sock \
-  -H "Authorization: Bearer $(cat /root/runstead-admin.token)" \
-  http://localhost/v1/readiness
+Create `/etc/agent-runtime` root-owned and non-writable by service users
+(0755, with private permissions on individual files). Write these files with a protected editor rather
+than putting a password in a process argument or shell history:
+
+```ini
+# /etc/agent-runtime/pg_service.conf; root:agent-runtime-control, mode 0640
+[runstead]
+host=database.example.org
+port=5432
+dbname=runstead
+user=runstead
+sslmode=verify-full
+sslrootcert=/etc/agent-runtime/database-ca.pem
+passfile=/etc/agent-runtime/pgpass
 ```
 
-The `runstead` libpq service belongs in root-owned `/etc/postgresql-common/pg_service.conf`
-or the operator's protected `PGSERVICEFILE`; it must identify the intended
-database, TLS policy and credentials without embedding secrets in this repository.
-See the [capacity model](../operations/CAPACITY.md) before changing admission
-or pool budgets.
+The password file contains one libpq entry,
+`database.example.org:5432:runstead:runstead:YOUR_GENERATED_PASSWORD`.
+Make it owned by `agent-runtime-control`, mode 0600; its parent must not be
+writable by that service account. Escape colon/backslash characters using
+libpq's password-file convention. `verify-full` requires a matching server name
+and an operator-approved CA. For a private local Unix socket use an explicit
+`host=/var/run/postgresql`, matching peer/SCRAM policy and appropriate filesystem
+permissions; do not copy a remote TLS policy onto a Unix-socket connection.
+
+Generate the administrator token and JSON without exposing the token on command
+lines, and create a private curl header file:
+
+```sh
+sudo systemd-sysusers /usr/lib/sysusers.d/agent-runtime.conf
+sudo install -d -o root -g root -m 0755 /etc/agent-runtime
+sudo python3 - <<'BOOTSTRAP'
+import hashlib, json, os, pathlib, secrets
+os.umask(0o077)
+token = secrets.token_hex(32)
+root = pathlib.Path('/root')
+with (root/'runstead-admin.token').open('x') as file: file.write(token)
+with (root/'runstead-admin.headers').open('x') as file:
+    file.write('Authorization: Bearer '+token+'\n')
+config = {'socket':'/run/agent-runtime-control/api.sock',
+          'postgres_service':'runstead',
+          'admin_sha256':hashlib.sha256(token.encode()).hexdigest()}
+with pathlib.Path('/etc/agent-runtime/control-plane.json').open('x') as file:
+    json.dump(config,file,indent=2); file.write('\n')
+BOOTSTRAP
+sudo chown root:agent-runtime-control /etc/agent-runtime/control-plane.json
+sudo chmod 0640 /etc/agent-runtime/control-plane.json
+sudo -u agent-runtime-control env PGSERVICEFILE=/etc/agent-runtime/pg_service.conf \
+  PGPASSFILE=/etc/agent-runtime/pgpass \
+  bash /usr/lib/agent-runtime/migrate.sh apply runstead
+sudo systemctl enable --now agent-runtime-control-plane.service
+sudo curl --fail --unix-socket /run/agent-runtime-control/api.sock \
+  --header @/root/runstead-admin.headers http://localhost/v1/readiness
+```
+
+If the runtime role is separate from the migration owner, apply schema migrations
+with the protected migration service and verify the runtime grants before start.
+The shipped unit explicitly sets `PGSERVICEFILE` and `PGPASSFILE` to these paths.
+The daemon reads its JSON as the service user, so root-only 0600 JSON is not a
+working packaged configuration. Keep administrator and signing secrets readable
+only by their intended service/operator identity. Use protected JSON request
+files and the private header file with the API table above to create an
+organization, quota, expiring tenant key and enrolled node, then verify tenant
+isolation before exposing the listener. [Capacity](../operations/CAPACITY.md).

@@ -44,10 +44,10 @@ func NewAdmissionWithCapacity(trustedProxies []string, capacity *CapacityConfig)
 		return nil, err
 	}
 	a := &Admission{capacity: settings}
-	for _, raw := range trustedProxies {
+	for i, raw := range trustedProxies {
 		prefix, err := netip.ParsePrefix(raw)
 		if err != nil {
-			return nil, fmt.Errorf("invalid trusted proxy CIDR")
+			return nil, fmt.Errorf("trusted_proxies[%d] must be a valid CIDR", i)
 		}
 		a.proxies = append(a.proxies, prefix)
 	}

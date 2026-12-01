@@ -84,7 +84,7 @@ func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request, parts []stri
 func (s *Server) manageOrganization(w http.ResponseWriter, r *http.Request, parts []string, actor principal) {
 	ctx := r.Context()
 	if len(parts) == 2 && r.Method == http.MethodGet {
-		result, err := s.DB.Query(ctx, `SELECT jsonb_build_object('id',id,'name',name,'role',@role) FROM organizations WHERE id=@tenant;`,
+		result, err := s.DB.Query(ctx, `SELECT jsonb_build_object('id',id,'name',name,'role',@role::text) FROM organizations WHERE id=@tenant;`,
 			map[string]string{"tenant": actor.Tenant, "role": actor.Role})
 		output(w, result, err, http.StatusOK)
 		return

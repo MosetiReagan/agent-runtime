@@ -67,6 +67,18 @@ def main():
             for member in required:
                 if member not in files:
                     raise RuntimeError(f"{mode} package is missing {member}")
+            if mode == "deb":
+                control = work / "control"
+                run("dpkg-deb", "--control", artifact, control)
+                for name in ("postinst", "prerm", "postrm"):
+                    script = control / name
+                    if not script.is_file() or not os.access(script, os.X_OK):
+                        raise RuntimeError("package service hook missing: " + name)
+                    run("sh", "-n", script)
+            else:
+                hooks = run("rpm", "-qp", "--scripts", artifact, capture_output=True).stdout
+                if "systemd-sysusers" not in hooks or "daemon-reload" not in hooks:
+                    raise RuntimeError("RPM service-account/systemd hooks are missing")
             print(f"{digest(artifact)}  {artifact.name}")
             return 0
 
@@ -86,12 +98,15 @@ def main():
             run("sha256sum", "--check", "--strict", "SHA256SUMS", cwd=bundle)
             sbom = json.loads((bundle / f"{BUNDLE}.spdx.json").read_text())
             components = {item["name"]: item for item in sbom["packages"]}
+            if any(item["licenseDeclared"] == "NOASSERTION" for item in components.values()):
+                raise RuntimeError("current distributed component has an unreviewed declared license")
             with tarfile.open(bundle / f"{BUNDLE}.tar.gz", "r:gz") as archive:
                 if archive.pax_headers.get("comment") != revision:
                     raise RuntimeError("archive provenance does not match the source")
                 for member in ("scripts/build_qualification_guest.py", "images/qualification/inputs.lock.json",
                                "images/qualification/mke2fs.conf", "docs/deployment/QUALIFICATION_GUEST.md",
-                               "sdk/python/runstead/__init__.py", "sdk/python/agent_runtime/__init__.py"):
+                               "sdk/python/runstead/__init__.py", "sdk/python/agent_runtime/__init__.py",
+                               "sdk/typescript/src/index.ts", "sdk/typescript/package-lock.json", "sdk/typescript/LICENSE", "sdk/typescript/NOTICE"):
                     if not archive.getmember(member).isfile():
                         raise RuntimeError(f"archive qualification input is not a file: {member}")
                 go_root = Path(run("go", "env", "GOROOT", capture_output=True).stdout.strip())
@@ -103,6 +118,12 @@ def main():
                     with archive.extractfile("bin/" + name) as member:
                         if hashlib.file_digest(member, "sha256").hexdigest() != components[name]["checksums"][0]["checksumValue"]:
                             raise RuntimeError(f"SBOM digest mismatch for {name}")
+            prefix = work / "prefix"
+            run("bash", "scripts/install.sh", "--prefix", prefix, cwd=checkout, env=env)
+            for name in BINARIES:
+                installed = prefix / ("bin" if name in ("runstead", "agent-runtime") else "lib/agent-runtime") / name
+                if digest(installed) != digest(checkout / "bin" / name):
+                    raise RuntimeError("prefix installation changed binary: " + name)
             reproduced = run("bash", "scripts/reproduce.sh", VERSION, cwd=checkout, env=env, capture_output=True)
             print(reproduced.stdout, end="")
             if (bundle / "SHA256SUMS").read_text().splitlines() != reproduced.stdout.splitlines()[-3:]:

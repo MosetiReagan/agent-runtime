@@ -94,17 +94,26 @@ before deleting a key. See [backup recovery](../deployment/BACKUP_RESTORE.md).
 ## Relay and billing keys
 
 The control-plane relay signing key is an Ed25519 private key referenced by
-`relay_signing_key`. Generate a replacement offline, install it in a root-only
-file, restart each control-plane replica during a maintenance window, then
-exercise a guest relay request and inspect that the old key is no longer used.
+`relay_signing_key`. Generate a replacement offline. First stage its public key
+on every supervisor configured with `relay_public_key`, then restart those
+supervisors in a maintenance window and verify their trust configuration. Each
+verifier supports a single key: relay requests signed by the old control plane
+will fail during this bounded cutover. Install the private key owned by the
+control-plane service account, mode 0600, in a root-managed non-writable parent;
+then restart each control-plane replica and exercise a guest relay request.
+Confirm capabilities signed with the retired key fail. A root-owned 0600 file
+cannot be read by the packaged unprivileged control-plane service.
 Capabilities expire after 30 seconds, so do not assume old capabilities survive
 the cutover. Roll back only to a key that remains trusted and has not been
 exposed.
 
-The billing HMAC key is a 32-byte root-only file referenced by the billing
-`key_file`. Stage and permission-check the replacement, restart replicas one at
-a time, verify a signed usage delivery is accepted exactly once, then verify a
-replayed old delivery is rejected or deduplicated. Keep the prior key only for
+The billing HMAC key is a 32-byte, service-owned 0600 file referenced by the billing
+`key_file`. Coordinate the replacement with the receiver first. Stage it in a root-managed
+parent, make the private file readable only by the control-plane service account,
+and confirm the receiver's overlap/cutover policy. Restart replicas one at a time,
+verify a signed usage delivery is accepted exactly once, and confirm repeated
+idempotency keys are deduplicated. An old signature must be rejected once the
+receiver retires the old key; replay deduplication alone does not prove rotation. Keep the prior key only for
 the documented rollback window and remove it after the receiver confirms the
 cutover.
 

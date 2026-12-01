@@ -1,9 +1,8 @@
-# Development versions and release maintenance
+# Community releases and release maintenance
 
-`VERSION` is the canonical version. The current development increment is
-`0.1.0-dev.7`; the Go API, CLI default build, OpenAPI document and npm SDK use
-that SemVer spelling. Python uses its PEP 440 equivalent `0.1.0.dev7`. Debian
-packages map it to `0.1.0~dev.7`; RPM uses version `0.1.0` and release `0.dev.7`.
+`VERSION` is the canonical version. The current community version is
+`0.1.0`; the Go API, CLI default build, OpenAPI document and SDKs use that
+version. Debian packages use `0.1.0`; RPM uses version `0.1.0` and release `1`.
 Verification packaging may use an explicit `dev.verify` version without changing
 the source increment. `verify_source.py contracts` checks source-version drift.
 
@@ -11,8 +10,9 @@ Keep an authoritative default branch and review implementation changes through
 pull requests. Published qualification tags are immutable historical evidence,
 including failed tests. Keep dev.3/dev.4 failure records and identify newer
 passing artifacts in release notes; never delete or move a published tag to hide
-a failed qualification. A new implementation needs a new version and new
-artifact-bound qualification before claiming release readiness.
+a failed qualification. A new implementation needs a new version. Any
+hardware-qualified deployment claim requires evidence for that exact
+binary/guest/profile combination.
 
 Release archives require `RUNSTEAD_SIGNING_KEY` by default. The explicit
 `RUNSTEAD_ALLOW_UNSIGNED=1` escape hatch creates only local developer artifacts;
@@ -41,11 +41,34 @@ checks on ephemeral GitHub-hosted workers. Do not add `pull_request_target`
 execution of untrusted source or expose signing credentials to forked pull
 requests. See [private reporting](../SECURITY.md).
 
-Independent security review, independent installation/recovery and performance
-reproduction are release gates requiring other people. A maintainer cannot
-self-attest that those external reviews happened by running this repository's
-tests. Record reviewer identity, scope, revision, artifacts and outcomes before
-closing those gates.
+## Community publication checklist
+
+A stable community release needs a clean tagged candidate, passing software
+and packaging checks, an exercised installation/quickstart, applicable licenses
+and notices, signed checksums/public verification key, release notes and a
+private vulnerability-reporting route. Record final artifact hashes and actual
+command outcomes with the release. Publish SDK packages as GitHub assets unless
+registry publication is separately configured; a package-content dry-run does
+not publish to PyPI or npm.
+
+Community packages use project contributor metadata and the issue tracker for
+support. Downstream distributors may supply their own maintainer contact.
+Community publication does not require provisioning a hosted service, adopting
+commercial SLOs, an offline key ceremony, or independent operator acceptance.
+Keep the signing private key protected and publish only the verification key.
+
+Release notes must distinguish supported distribution platforms and tested
+configurations from unqualified optional profiles. Retain exact artifact
+identities and all relevant failed trials. No missing or failed hardware test
+may be relabelled as passing to simplify publication.
+
+Independent security review, guided installation/recovery and performance
+reproduction are deployment-assurance activities. They are not universal
+blockers for a community source/binary release. A maintainer still cannot
+self-attest that an independent review happened: record reviewer, scope,
+revision, artifacts and outcomes whenever making that claim. Operators offering
+production guarantees should complete the acceptance work applicable to their
+own deployment and objectives.
 
 The owner-supplied [second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
 is retained for `afacbe6`, with reviewer role, scope, verdict and open findings.

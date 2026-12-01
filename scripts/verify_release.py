@@ -106,6 +106,7 @@ def main():
                 for member in ("scripts/build_qualification_guest.py", "images/qualification/inputs.lock.json",
                                "images/qualification/mke2fs.conf", "docs/deployment/QUALIFICATION_GUEST.md",
                                "sdk/python/runstead/__init__.py", "sdk/python/agent_runtime/__init__.py",
+                               "sdk/python/LICENSE", "sdk/python/NOTICE",
                                "sdk/typescript/src/index.ts", "sdk/typescript/package-lock.json", "sdk/typescript/LICENSE", "sdk/typescript/NOTICE"):
                     if not archive.getmember(member).isfile():
                         raise RuntimeError(f"archive qualification input is not a file: {member}")

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Explicit operator-invoked experimental installation. Does not start services,
-# change networking or provision dependencies. Do not run on production yet.
+# Explicit operator-invoked binary installation. Does not start services,
+# change networking or provision dependencies. Configure a host before use.
 set -euo pipefail
 umask 077
 prefix=/usr/local
@@ -20,5 +20,5 @@ install -d -m 0755 "$prefix/bin" "$prefix/lib/agent-runtime"
 install -m 0755 bin/runstead "$prefix/bin/runstead"
 install -m 0755 bin/agent-runtime "$prefix/bin/agent-runtime"
 for binary in host-agent guest-agent runtime control-plane; do install -m 0755 "bin/$binary" "$prefix/lib/agent-runtime/$binary"; done
-printf 'Installed experimental binaries under %s. No services/network changes applied.\n' "$prefix"
+printf 'Installed binaries under %s. No services/network changes applied.\n' "$prefix"
 printf 'Systemd example paths must be adjusted to the selected prefix. Configure protected keys/artifacts manually.\n'

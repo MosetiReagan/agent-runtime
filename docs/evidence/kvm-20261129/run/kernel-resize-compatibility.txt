@@ -1,4 +1,0 @@
-895: # CONFIG_BLK_DEV_WRITE_MOUNTED is not set
-
-Pinned guest resize2fs 1.47.0 exits 1 with EBUSY before vsock listener initialization. See journal-diagnostic.serial.log.
-Original runtime source cmd/guest-agent/main.go:30-36 aborts guest service on resize failure.

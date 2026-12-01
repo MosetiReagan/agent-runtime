@@ -1,25 +1,7 @@
-# Runstead security policy
+# Security
 
-Runstead v0.1.0 is a community-maintained release. Security fixes target the
-latest published version; no commercial support or response SLA is declared.
-The [second independent review](docs/audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
-of `afacbe6` reports no new exploitable finding. Later remediation and measured
-results are recorded separately. That historical review is not a new audit of
-every subsequent build. See [release scope](docs/RELEASE_READINESS.md).
+Please report suspected vulnerabilities through [GitHub private vulnerability reporting](https://github.com/MosetiReagan/runstead/security/advisories/new). Do not publish exploit details or include live credentials, private keys, or customer data in a public issue.
 
-Use GitHub's enabled [private vulnerability reporting](https://github.com/MosetiReagan/runstead/security/advisories/new)
-for security defects. Include affected revision/artifact hashes, the relevant
-host/guest profile, a minimal reproduction and expected impact. Do not include
-live tokens, private keys or customer data. Do not publish exploit details in a
-public issue before coordinated disclosure.
+Include the affected release or source revision, a concise description of impact, and a minimal reproduction using sanitized inputs. The maintainers will use the report to assess affected versions and coordinate a fix and disclosure.
 
-The maintainer should triage privately, reproduce on a dedicated host, identify
-all affected artifacts, prepare a tested fix and migration/rotation guidance,
-and coordinate disclosure and new versioned qualification evidence. Published
-failure records and tags remain immutable. Dependency and trust-root maintenance
-are described in [release policy](docs/RELEASE_POLICY.md).
-
-Software tests and boot diagnostics alone do not establish malicious-workload
-isolation. See [threat model](docs/security/THREAT_MODEL.md),
-[qualification](docs/QUALIFICATION.md) and
-[hardening profiles](docs/deployment/HARDENING_PROFILES.md).
+Runstead is community maintained and does not publish a security response SLA. Security fixes target the latest release. Users should review the [threat model](docs/security/THREAT_MODEL.md), [security boundaries](docs/security/SECURITY_BOUNDARIES.md), and [known limitations](docs/KNOWN_LIMITATIONS.md) when evaluating a deployment. MicroVMs reduce risk but do not replace host security, patching, access controls, or deployment-specific validation.

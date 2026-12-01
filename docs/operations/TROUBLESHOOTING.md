@@ -21,7 +21,7 @@ in public issues. [Private reporting](../../SECURITY.md)
 | Fenced source cannot re-enroll/rotate | Node enabled state and hosted recovery history | Preserve fencing and investigate recovery ownership; do not bypass the guard with a new identity for the same live source |
 | Node credential stops working | Compare approved digest and local token deployment; check rotation record | Complete/roll back the compare-and-swap rotation using a trusted key; preserve endpoint, capacity and enabled state |
 | Stream ends without exit event | Structured error, request ID, client/guest logs | Treat as incomplete execution, inspect operation state and explicitly cancel if needed; do not infer exit 0 |
-| `SOFTWARE_VERIFIED` but no KVM evidence | Report scope, incomplete infrastructure count, expected manifest | Run the dedicated host profile and strict qualification gate; software green does not refresh historical evidence |
+| `SOFTWARE_VERIFIED` but no KVM evidence | Report scope, incomplete infrastructure count, expected manifest | Run the dedicated host profile and strict qualification gate; software tests do not qualify the host |
 | Database restored but billing/placement uncertain | Restored outbox, source identity, jobs, leases and post-backup changes | Keep services isolated, reapply revocations and reconcile nodes/receiver deduplication before activation |
 
 [Recovery procedure](../deployment/CONTROL_PLANE_RECOVERY.md) ·

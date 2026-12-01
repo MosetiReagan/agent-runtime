@@ -1,9 +1,0 @@
-Traceback (most recent call last):
-  File "/home/ubuntu/agent-runtime-dev4/scripts/qualify_host.py", line 138, in <module>
-    raise SystemExit(main())
-                     ^^^^^^
-  File "/home/ubuntu/agent-runtime-dev4/scripts/qualify_host.py", line 105, in main
-    require(Path(f"/proc/{pid}/root").resolve(strict=True) == expected_root, "VMM is not chrooted into its assigned jail")
-  File "/home/ubuntu/agent-runtime-dev4/scripts/qualify_host.py", line 25, in require
-    raise RuntimeError(message)
-RuntimeError: VMM is not chrooted into its assigned jail

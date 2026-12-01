@@ -1,37 +1,20 @@
 # Versioned installation and rollback
 
-The archive installer verifies a detached OpenPGP signature and the archive's
-SHA-256 digest. It copies the authenticated binaries into a versioned directory
-and atomically updates the `current` symlink. Keep the signing verification
-keyring in a root-owned protected directory and protect the installation prefix.
+The archive activation script verifies the detached signature and checksum manifest before installing binaries under a versioned release directory. It updates the current symlink atomically. Protect the installation prefix and the root-owned signing keyring.
 
-```sh
-RUNSTEAD_SIGNING_KEY=SIGNING_FINGERPRINT bash scripts/release.sh 0.1.0-dev
-```
+For a release archive, checksum manifest, signature, and trusted keyring already verified from the official release page, run the activation command as root:
 
-On the qualified installation host, supply the archive, manifest, signature
-and approved public keyring. Run the activation script as the host operator.
+    sudo bash scripts/upgrade.sh install 0.1.0 \
+      runstead-0.1.0-linux-amd64.tar.gz \
+      SHA256SUMS SHA256SUMS.asc \
+      /etc/agent-runtime/trusted-signing.gpg
 
-```sh
-bash scripts/upgrade.sh install 0.1.0-dev \
-  runstead-0.1.0-dev-linux-amd64.tar.gz SHA256SUMS SHA256SUMS.asc \
-  /etc/agent-runtime/trusted-signing.gpg
-```
+The default prefix is /opt/agent-runtime. The service configuration must point to the selected release, for example /opt/agent-runtime/current/bin/host-agent. Adjust the service unit to match the prefix and config path used by your deployment.
 
-For the archive layout, set the service's `ExecStart` to
-`/opt/agent-runtime/current/bin/host-agent --config /etc/agent-runtime/host.json`.
-Keep the selected version and the previous compatible version on disk. Stop or
-drain the node according to its workload and take a verified backup before
-restarting the service after activation.
+Keep the current and previous compatible versions on disk. Drain or stop workloads according to your operating procedure and take a verified backup before switching versions.
 
-```sh
-bash scripts/upgrade.sh rollback PREVIOUS_VERSION
-```
+To switch back to a previously installed version:
 
-The version switch changes binaries. Before activating a new version that uses
-PostgreSQL, [back up and restore-test the database](CONTROL_PLANE_RECOVERY.md) and plan and apply the version's migrations
-with scripts/migrate.sh. The runner serializes migrations and rejects changed
-digests for versions it previously recorded. Plan schema and disk compatibility
-before rolling binaries back. The installer uses the
-existing protected configuration and data paths. Package installation, signature
-activation and recovery after interruption still need independent qualification.
+    sudo bash scripts/upgrade.sh rollback PREVIOUS_VERSION
+
+The version switch changes binaries. Before activating a version that uses PostgreSQL migrations, back up and restore-test the database, review the migration plan, and apply required migrations with scripts/migrate.sh. Confirm schema and disk compatibility before rolling binaries back. The installer preserves configuration and data paths. Requalify the selected binary, guest image, and host profile after an upgrade.

@@ -1,29 +1,12 @@
 # Known limitations
 
-Current software, supply-chain, and infrastructure results are summarized in
-the [final known limitations](audits/FINAL_KNOWN_LIMITATIONS.md) and
-[release readiness](RELEASE_READINESS.md).
+Runstead is an early community release. Interfaces and deployment configuration may change before 1.0.
 
-- Dedicated dev.5.2 KVM qualification passed for single-node, routed, two-node
-  hosted placement, direct private TLS, off-host encrypted restore, and
-  same-machine recovery after externally verified EC2 fencing. The two
-  qualification hosts shared one availability zone. Cross-zone disaster
-  recovery and production availability are not established.
-  [Fenced recovery](audits/FENCED_RECOVERY_2026-11-29.md)
-- Hosted recovery is cold and operator-fenced. It restores the most recent
-  completed backup, so data written afterward can be lost. Reintroduce a
-  stopped source only after decommissioning its old ownership state and
-  protecting it from automatic service rejoin. [Control plane](deployment/CONTROL_PLANE.md)
-- The supported loadout uses IPv4. Port publication requires an operator
-  address, range, and source prefixes. Shared IPAM directories must remain
-  stable while active connections hold leases.
-  [Networking](architecture/NETWORK_IMPLEMENTATION.md)
-- Memory and device-state snapshots remain separate from stopped-disk
-  checkpoints. Legacy VMMs without process receipts need operator
-  reconciliation before adoption. [Lifecycle](architecture/MACHINE_LIFECYCLE.md)
-- The supplied [second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
-  reports no Critical/High security/licensing findings. Installation startup,
-  stream admission fairness, capacity/performance acceptance, signing procedures
-  and licensing metadata remain open findings. Trusted production signing keys
-  and independent install/upgrade acceptance remain release-owner tasks.
-  [Release readiness](RELEASE_READINESS.md)
+- Running machines requires a Linux x86-64 host with usable KVM, cgroup v2, and compatible host services. Software builds and simulated tests do not prove host compatibility or isolation.
+- Operators provide and verify Firecracker, Jailer, the guest kernel, and guest root filesystem. Review the artifact and guest-image guides before trusting inputs.
+- The PostgreSQL control plane, routed networking, backup and recovery, and hardening profiles are optional deployment paths. Validate the complete configuration on the hardware and network where it will run.
+- Checkpoints and backups restore saved filesystem state; they do not live-migrate a running process or its memory. Cross-node recovery requires the source node to be fenced and can lose writes made after the latest completed backup.
+- The host administrator remains trusted and can access or alter local workloads and data. A microVM is one layer of isolation, not a guarantee against every guest escape or host compromise.
+- Runstead does not provide a managed hosted service, commercial support, or an availability or response-time SLA.
+
+Read the [threat model](security/THREAT_MODEL.md), [security boundaries](security/SECURITY_BOUNDARIES.md), and deployment guides before using Runstead with untrusted workloads or important data.

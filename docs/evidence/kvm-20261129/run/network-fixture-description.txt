@@ -1,3 +1,0 @@
-Test-owned bridge and namespaces only. Globally classified IPv4 addresses exist exclusively on an isolated local fabric; endpoint and independent-client namespaces have no default routes. No deny test contacts an Internet or third-party endpoint.
-Allow server .10:8080; deny server .11:8080 in 11.254.231.0/24, served by qa-endpoints. Independent clients qa-client-allow (.20), qa-client-deny (.21). Published address .1:20000 allows source .20/32.
-Local backup and same-host replica storage configured; no off-host durability claim.

@@ -1,11 +1,10 @@
-# Runstead TypeScript client
+# Runstead TypeScript SDK
 
-Client source for Runstead's authenticated machine, execution, file-transfer,
-checkpoint and backup API. Use the package with the matching Runstead API version.
-Build with `npm ci --ignore-scripts` and `npm test` before `npm pack`.
+The @runstead/client package provides an authenticated HTTP client for Runstead machine, execution, file, checkpoint, and backup APIs. It uses fetch and supports HTTPS endpoints and loopback HTTP for development. It does not connect to a Unix socket directly; use an authenticated gateway or the Python client for local socket access.
 
-The published package contains compiled `dist`, TypeScript declarations, LICENSE
-and NOTICE. Source/reproducibility inputs and behavioral contracts are retained
-in the Runstead repository. Tokens belong in private configuration, not source,
-URLs or public logs. Local Unix-socket callers should use the CLI/Python client
-or an authenticated gateway supported by their deployment.
+Build and run the package tests from this directory:
+
+    npm ci --ignore-scripts
+    npm test
+
+The package requires a compatible Node.js runtime. Build output and TypeScript declarations are generated under dist. Keep API tokens in protected runtime configuration, never in source code, URLs, or public logs.

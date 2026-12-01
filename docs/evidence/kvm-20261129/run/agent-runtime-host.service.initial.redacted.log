@@ -1,9 +1,0 @@
-2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=105b062e27892539e18b30847e6070e3 tenant=qualification method=POST path=/v1/machines
-2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=b5ffa3deca497f1709abc93c2ff7387b tenant=qualification method=POST path=/v1/machines
-2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 WARN runtime backend operation failed machine=9cf0590f97e5e1909ec389e98970375c state=STARTING error="authenticated guest readiness failed"
-2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 WARN runtime backend operation failed machine=00f5957b95b6d1f34fcc701ad5acca5d state=STARTING error="authenticated guest readiness failed"
-2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 INFO api request request_id=b5adcf90fb83c22d29056faa1c663a30 tenant=qualification method=GET path=/v1/version
-2026-11-29T04:32:16+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:32:16 INFO api request request_id=ca755b3e5abeeb0f1cd5b7fb1d8ca2bb tenant=qualification method=POST path=/v1/machines
-2026-11-29T04:33:19+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:33:19 WARN runtime backend operation failed machine=46c02843d7204bcc66630d6184967578 state=STARTING error="authenticated guest readiness failed"
-2026-11-29T04:33:19+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:33:19 INFO api request request_id=0f8597ccd7c8609bdc32f5896695393a tenant=qualification method=POST path=/v1/machines
-2026-11-29T04:34:22+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:34:22 WARN runtime backend operation failed machine=4bf114f2b082f07fc890775dce5fc288 state=STARTING error="authenticated guest readiness failed"

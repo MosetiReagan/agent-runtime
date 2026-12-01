@@ -1,9 +1,0 @@
-{
-  "status": "PASSED",
-  "expected": "start fails at doctor preflight; runtime process never starts",
-  "configured_max_disk_gb": 20,
-  "systemctl_start_exit": 1,
-  "seconds": 0.06,
-  "properties": "MainPID=0\nExecStartPre={ path=/var/lib/rs6-df5863c/bin/runstead ; argv[]=/var/lib/rs6-df5863c/bin/runstead doctor --storage-path /var/lib/rs6-df5863c --host-config /var/lib/rs6-df5863c/host.json ; ignore_errors=no ; start_time=[Tue 2026-12-01 14:09:55 UTC] ; stop_time=[Tue 2026-12-01 14:09:55 UTC] ; pid=177043 ; code=exited ; status=1 }\nActiveState=activating\nSubState=auto-restart\n",
-  "stderr": "Job for rs6-df5863c.service failed because the control process exited with error code.\nSee \"systemctl status rs6-df5863c.service\" and \"journalctl -xeu rs6-df5863c.service\" for details.\n"
-}

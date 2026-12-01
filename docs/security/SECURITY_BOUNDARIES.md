@@ -1,24 +1,21 @@
 # Security boundaries
 
-The runtime boundaries are experimental. The API gateway runs under a dedicated
-unprivileged account and reaches the root supervisor over a protected Unix
-socket. Each side checks the peer UID. The supervisor independently checks
-tenant credentials and resource ownership. The hosted gateway listener uses TLS
-and exposes guest operations authorized by a short-lived capability from the
-control plane. [Deployment](../deployment/SELF_HOSTED.md) · [Hosted relay](../deployment/CONTROL_PLANE.md)
+Runstead separates API authentication, host supervision, and guest execution, but the host remains trusted.
 
-The supervisor accepts typed operations and selects the host paths, VMM
-identity, limits, and firewall policy from operator configuration. The guest
-agent receives commands over authenticated vsock and confines file API
-operations to its workspace. Command execution runs inside the guest. Operators
-can configure an unprivileged guest workload account. [Host/guest protocol](../architecture/HOST_GUEST_PROTOCOL.md)
+## Host services
 
-Firecracker runs through Jailer using a per-machine UID, GID, storage directory,
-and cgroup. Routed guests have a private network namespace and default-deny
-egress. Real-host checks for VMM isolation, resource limits, and network
-enforcement remain open. [Network policies](NETWORK_POLICIES.md)
+The API gateway runs under a dedicated unprivileged account and connects to the supervisor over a protected Unix socket. Both services check the peer identity. The supervisor independently verifies tenant credentials and machine ownership before performing host operations.
 
-The M0 proof attaches to an operator-confirmed dedicated jailed VMM using
-trusted staged artifact hashes. A challenge echo measures transport and guest
-readiness. The operator owns process cleanup and verifies Jailer enforcement
-separately. [Hardware qualification](../deployment/HARDWARE_REQUIREMENTS.md)
+The supervisor selects host paths, VMM identities, resource limits, and firewall policy from operator configuration. It has host-level authority and can access local workloads and data. Restrict access to the host, its configuration, service sockets, and signing keys.
+
+## Guest execution
+
+The supervisor starts Firecracker through Jailer with a per-machine UID, GID, storage directory, and cgroup. The guest agent accepts authenticated requests over vsock and limits file operations to the guest workspace. Guest commands execute inside the microVM and may run as root unless a restricted workload identity is configured.
+
+Hosted guest access uses short-lived scoped capabilities. Routed guests use per-machine network namespaces and configured egress policy. Networking and hardening profiles are optional and require deployment-specific configuration and validation.
+
+## Assurance limits
+
+A microVM does not protect against every hypervisor, kernel, or host compromise. The host administrator can inspect or modify local workload data. Images, kernels, Firecracker/Jailer binaries, network rules, storage, credentials, and recovery procedures remain operator responsibilities.
+
+Preflight and software tests do not establish isolation. Qualify the exact host, artifact set, guest image, and deployment profile. See [hardware requirements](../deployment/HARDWARE_REQUIREMENTS.md), [artifact qualification](../deployment/ARTIFACT_QUALIFICATION.md), and the [threat model](THREAT_MODEL.md).

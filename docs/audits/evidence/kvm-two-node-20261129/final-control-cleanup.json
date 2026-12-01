@@ -1,8 +1,0 @@
-{
-  "observed_at": "2026-11-29T09:01:48.652733+00:00",
-  "services": "MainPID=0\nActiveState=inactive\nSubState=dead\n\nMainPID=0\nActiveState=inactive\nSubState=dead\n\nMainPID=0\nActiveState=inactive\nSubState=dead\n",
-  "qualification_listeners_present": false,
-  "postgres_cluster_stopped": true,
-  "ssh_forwarding_stopped": true,
-  "qualification_systemd_overrides_removed": true
-}

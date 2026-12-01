@@ -11,7 +11,7 @@ There is no CLA. Contributors may use DCO 1.1 sign-off as described in
 Release archives and Debian/RPM packages retain LICENSE, NOTICE and GO-NOTICES.
 The SPDX inventory records first-party Apache-2.0, recognized declared module
 licenses, actual dependency versions, source download locations and Go package
-URLs. Unknown or composite licenses remain NOASSERTION for reviewer assessment;
+URLs. Unknown or composite licenses remain NOASSERTION for assessment;
 licenseConcluded is not an automated legal conclusion. GO-NOTICES retains the
 actual license/patent files from the pinned compiler and built module graph.
 `go.sum` also contains checksums needed by transitive and test module graphs;
@@ -23,14 +23,10 @@ contents are separately checked with `npm pack --dry-run --json`; only compiled
 Build and run SDK tests before packaging. A dry run does not publish to npm.
 
 Guest images, kernels and Firecracker/Jailer have their own redistribution and
-source obligations. Retain the pinned guest inventory, source locations and
-copyright records; a first-party Apache notice does not replace them. Historical
-qualification test keys do not establish production signing ownership.
+source obligations. Retain the guest inventory, source locations, and copyright
+records; a first-party Apache notice does not replace them.
 
-Runstead and bundled dependencies contain standard cryptography. Before an
-actual distribution, the release owner must obtain the export/import and
-sanctions assessment applicable to the distributor, destination and artifact,
-and retain any required classification, notification or authorization record.
-The repository makes no jurisdiction-specific export classification or blanket
-exemption claim. This decision belongs in the private release record alongside
-the approved publisher fingerprints and custodians.
+Distributors are responsible for determining any export-control or sanctions
+requirements that apply to their jurisdiction and distribution plans. This
+document makes no jurisdiction-specific classification or blanket exemption
+claim.

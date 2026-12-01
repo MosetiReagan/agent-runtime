@@ -32,17 +32,20 @@ installer copies binaries without starting services. Configure a host with the
 [self-hosted guide](SELF_HOSTED.md) before running microVMs; trusted guest images,
 kernels, Firecracker and Jailer are supplied by the operator.
 
-For system packages, verify the signed manifest and checksum before installing
-the matching `runstead_0.1.0_amd64.deb` or
-`runstead-0.1.0-1.x86_64.rpm` with your distribution's package manager. Packages
+Debian and RPM package files are built separately from the binary archive.
+They are not covered by the archive's SHA256SUMS or detached signature. Build
+packages from the tagged source using the commands below, or verify a separate
+package signature and checksum if your distributor publishes them. Packages
 install service files but leave unconfigured services stopped. The release's
-`release-verification.json` records the final artifact tests and their scope.
+release-verification.json asset describes checks for the release archive.
 
 ## Build and package from source
 
-Build from source on Linux x86-64 using Go 1.25 or later (the minimum in
-`go.mod`). The verified release toolchain is Go 1.27.4; use that pinned version
-for release builds and reproduction. Host services require systemd 254 or later.
+Build from source using Go 1.25 or later (the minimum in go.mod), Git, Bash,
+and Make. Use a complete Go distribution containing LICENSE and PATENTS; the
+build collects these files for redistribution notices. The verified release
+toolchain is Go 1.27.4; use that pinned version for release builds and
+reproduction. Host services require systemd 254 or later.
 
 ```sh
 make build
@@ -83,14 +86,19 @@ the manifest. [Versioned installation and rollback](UPGRADE.md)
 
 ## Prerequisites and removal
 
-Install `make`, Git, Python 3.11+, OpenSSL and the pinned Go toolchain for source
-builds. A node additionally needs systemd 254+, iproute2, nftables, conntrack,
-e2fsprogs, a matching approved Firecracker/Jailer pair, signed kernel/rootfs
+To build the Linux binaries, install Go 1.25 or later, Git, Bash, and Make.
+Use a complete Go distribution containing LICENSE and PATENTS because the build
+creates redistribution notices. Python and OpenSSL are not needed for the binary
+build. The full verification suite and package builders require additional
+tools; see [software verification](../VERIFYING.md).
+
+A running node additionally needs systemd 254+, iproute2, nftables, conntrack,
+e2fsprogs, a matching approved Firecracker/Jailer pair, trusted kernel/rootfs
 artifacts and delegated cgroup v2. Doctor checks prerequisites; the package does
-not download or trust a guest image. PostgreSQL client tools (`psql`, `pg_dump`,
-`pg_restore`) are needed only for control-plane migrations/recovery or PostgreSQL
-node metadata. On RPM distributions the client package is normally `postgresql`;
-on Debian/Ubuntu use `postgresql-client`. Install the matching server separately.
+not download or trust a guest image. PostgreSQL client tools (psql, pg_dump,
+pg_restore) are needed only for control-plane migrations/recovery or PostgreSQL
+node metadata. On RPM distributions the client package is normally postgresql;
+on Debian/Ubuntu use postgresql-client. Install the matching server separately.
 
 Packages create service accounts and reload systemd but deliberately do not
 start unconfigured services. After installing protected configuration, credentials,

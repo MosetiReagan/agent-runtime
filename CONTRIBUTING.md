@@ -1,16 +1,13 @@
-# Contributing to Runstead
+# Contributing
 
-Use focused commits and preserve working code. Read docs/PROJECT_STATUS.md first.
-Run `make test vet`; distinguish unit/fixture tests from real infrastructure tests.
-Record actual command results and blockers in docs/TEST_EVIDENCE.md. Never count
-a skipped guest test or mock as hardware validation. Require explicit operator
-approval for destructive host actions, services, firewall/network changes. Keep
-Jailer/seccomp/resource controls; no benchmark shortcuts. No CLA is configured.
+Contributions to Runstead's code, tests, and documentation are welcome. For a substantial change, open an issue first so the scope can be discussed.
 
-Contributors may sign submissions with `git commit -s` after reviewing the Developer
-Certificate of Origin 1.1. A sign-off attests to the contributor's right to submit
-the work; do not add another person's sign-off or amend historical authorship.
-First-party source is covered by the repository Apache-2.0 LICENSE and NOTICE;
-per-file SPDX headers are encouraged for new standalone files. Preserve every
-third-party license and keep guest/kernel licensing separate. See
-[distribution licensing](docs/DISTRIBUTION_LICENSING.md).
+Keep changes focused. Update documentation when behavior or configuration changes, and include steps to reproduce bug fixes. Do not commit credentials, private keys, customer data, machine-specific logs, or generated release artifacts.
+
+Run the relevant checks before opening a pull request:
+
+    make test vet
+
+For the broader verification suite and its prerequisites, see [docs/VERIFYING.md](docs/VERIFYING.md). Tests that use simulated guests do not establish Firecracker isolation or qualify a deployment host.
+
+Runstead is licensed under Apache-2.0. Preserve applicable third-party notices and licensing information when adding or updating dependencies. See [distribution licensing](docs/DISTRIBUTION_LICENSING.md).

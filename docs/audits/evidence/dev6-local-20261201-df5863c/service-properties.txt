@@ -1,4 +1,0 @@
-ExecMainStatus=0
-ExecStartPre={ path=/var/lib/rs6-df5863c/bin/runstead ; argv[]=/var/lib/rs6-df5863c/bin/runstead doctor --storage-path /var/lib/rs6-df5863c --host-config /var/lib/rs6-df5863c/host.json ; ignore_errors=no ; start_time=[Tue 2026-12-01 14:06:28 UTC] ; stop_time=[Tue 2026-12-01 14:06:28 UTC] ; pid=175018 ; code=exited ; status=0 }
-ActiveState=active
-SubState=running

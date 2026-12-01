@@ -1,9 +1,0 @@
-{
-  "started_at": "2026-11-29T04:40:34.410438+00:00",
-  "exit_code": 2,
-  "seconds": 191.397,
-  "report_path": "/home/ubuntu/agent-runtime/.artifacts/verification/infrastructure-4iotp5u5/report.json",
-  "network_requested": true,
-  "backups_requested": true,
-  "observed_vmm_count": 4
-}

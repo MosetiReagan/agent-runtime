@@ -43,8 +43,7 @@ runstead machines start MACHINE_ID
 runstead machines delete MACHINE_ID
 ```
 
-This walkthrough awaits execution on an independent qualified host. The standalone
-runtime can operate without the managed control plane.
+Validate the complete procedure on the exact host and configuration you plan to operate. The standalone runtime can operate without the managed control plane.
 
 The gateway runs as the dedicated service user. The root supervisor accepts
 gateway connections on a separate Unix socket and checks the peer UID. It
@@ -76,17 +75,9 @@ default token. Install and independently verify the manifest, signature and
 publisher public key with `runstead artifacts verify` before selecting them in
 `host.json`. A generated qualification publisher is a test trust root only.
 
-Doctor's Firecracker and Jailer lookups must resolve to the approved matching
-pair when systemd starts the host, not only in an interactive shell. If they are
-kept in a protected versioned artifact directory, create a host-unit drop-in:
+Firecracker and Jailer must resolve to the approved matching pair when systemd starts the host, not only in an interactive shell. If they are installed in a protected versioned directory, configure the service PATH to that directory and run the complete doctor gate under the same environment. Use the paths selected for your deployment.
 
-```ini
-[Service]
-Environment=PATH=/var/lib/agent-runtime/qualification/noble-20261124-dev.4:/usr/sbin:/usr/bin:/sbin:/bin
-```
-
-Use the actual approved directory, run `systemctl daemon-reload`, and execute
-the complete doctor gate under that same PATH. Keep `backend.root` short enough
+Keep `backend.root` short enough
 for jailed Unix socket paths; an overlong path is rejected before provisioning.
 Reserve `max_disk_gb` across simultaneous guests and plan additional checkpoint,
 backup and replica storage. After enablement, verify both units are enabled and

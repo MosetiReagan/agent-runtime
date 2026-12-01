@@ -1,8 +1,0 @@
---- FAIL: TestStopRemovesJailerPIDFileBeforePersistentRelaunch (0.01s)
-    --- FAIL: TestStopRemovesJailerPIDFileBeforePersistentRelaunch/firecracker (0.01s)
-        supervisor_linux_test.go:77: Jailer exclusive PID-file creation on launch 2: open /tmp/TestStopRemovesJailerPIDFileBeforePersistentRelaunchfirecracker2140098206/001/firecracker/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/root/firecracker.pid: file exists
-    --- FAIL: TestStopRemovesJailerPIDFileBeforePersistentRelaunch/firecracker-v1.18.0 (0.00s)
-        supervisor_linux_test.go:77: Jailer exclusive PID-file creation on launch 2: open /tmp/TestStopRemovesJailerPIDFileBeforePersistentRelaunchfirecracker68468063/001/firecracker-v1.18.0/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa/root/firecracker-v1.18.0.pid: file exists
-FAIL
-FAIL	example.org/agent-runtime/internal/virtualization/firecracker	0.011s
-FAIL

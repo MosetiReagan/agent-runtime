@@ -1,7 +1,6 @@
 # System architecture
 
-The runtime and control plane are experimental. Their qualified-host acceptance
-gates are tracked in the [requirements matrix](../MASTER_REQUIREMENTS_MATRIX.md).
+The runtime and control plane are early community software. Review the [known limitations](../KNOWN_LIMITATIONS.md) and qualify the exact deployment before relying on it for important workloads.
 
 Self-hosted nodes admit machines against configured local capacity. They run the
 API gateway and host agent with file or PostgreSQL metadata. Hosted deployments

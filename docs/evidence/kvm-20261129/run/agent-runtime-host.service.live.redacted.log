@@ -1,5 +1,0 @@
-2026-11-29T04:30:41+00:00 ip-172-31-31-213 systemd[1]: Started agent-runtime-host.service - Experimental agent computer runtime host.
-2026-11-29T04:30:42+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:30:42 INFO local runtime listening socket=/run/agent-runtime-supervisor/host.sock
-2026-11-29T04:30:42+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:30:42 INFO api request request_id=d2b895986c0cb30a47c2b8888b9c40ef tenant=qualification method=GET path=/v1/machines
-2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=105b062e27892539e18b30847e6070e3 tenant=qualification method=POST path=/v1/machines
-2026-11-29T04:31:09+00:00 ip-172-31-31-213 host-agent[17209]: 2026/11/29 04:31:09 INFO api request request_id=b5ffa3deca497f1709abc93c2ff7387b tenant=qualification method=POST path=/v1/machines

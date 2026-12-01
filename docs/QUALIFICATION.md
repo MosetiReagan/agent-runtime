@@ -1,88 +1,78 @@
-# Software, transport and release qualification
+# Software and deployment qualification
 
-`make verify` checks software and packaging. A zero exit code is accompanied by
-`SOFTWARE_VERIFIED`; unavailable KVM checks remain visible. It is not a release
-qualification verdict. `make qualify-boot PROOF_ARGS='...'` is an operator-started
-VMM transport diagnostic. Success means `BOOT_AND_TRANSPORT_VERIFIED`; it leaves
-jailer enforcement, networking and operator cleanup explicitly outside its
-verdict. `--jail-root` binds its staged kernel/rootfs hashes to the actual
-`/kernel` and `/rootfs.ext4` paths used by that diagnostic.
+Runstead separates software verification from host and deployment qualification. The make verify suite checks source, SDKs, packaging, and simulated workflows. A passing result does not prove guest boot, workload isolation, networking, or hosted recovery.
 
-## Profile gates
+## Qualification profiles
 
-| Profile | Required checks |
-|---|---|
-| `local` | Lifecycle/persistent data/checkpoint restore; jail UID/GID, seccomp and assigned chroot; kernel cgroup limits; process-failure recovery; cleanup |
-| `routed` | Local gates plus controlled allow/deny networking and namespace/TAP/route/nftables/conntrack/lease cleanup |
-| `hosted` | Routed gates plus tenant isolation, encrypted backup restore and externally fenced same-machine recovery |
+| Profile | Scope |
+| --- | --- |
+| local | Machine lifecycle, persistent data, checkpoint restore, host resource limits, process recovery, and cleanup |
+| routed | Local checks plus guest network allow/deny behavior and network resource cleanup |
+| hosted | Routed checks plus tenant isolation, encrypted backup restore, and recovery after external source fencing |
 
-A local result makes no networking or hosted-availability claim. The host
-qualification script now inspects the live VMM's executable and chroot, not just
-an operator-supplied executable path. The runtime's authenticated version response
-reports its running executable SHA-256, exact source commit and dirty-source flag.
-Build with `scripts/build.sh` from a committed clean tree to populate that identity.
+A result applies only to the exact source revision, runtime binary, guest inputs, and profile that were tested. Rebuilding any artifact requires a new qualification run. The evaluator checks declared hashes, timestamps, named checks, and the expected subject; it cannot prove that a submitted report was honestly produced.
 
-Each profile report identifies `schema_version`, `profile`, `observed_at`,
-`subject`, host kernel/architecture/profile, Firecracker/Jailer version strings,
-and named checks with status and evidence references. `subject` is exactly:
+## Run a local qualification
 
-```json
-{
-  "source_commit": "FULL_LOWERCASE_GIT_OBJECT_ID",
-  "artifacts": {
-    "runtime": "SHA256_OF_RUNNING_HOST_AGENT",
-    "guest_kernel": "SHA256_OF_VERIFIED_TEMPLATE_KERNEL",
-    "guest_rootfs": "SHA256_OF_PRISTINE_VERIFIED_TEMPLATE_ROOTFS",
-    "firecracker": "SHA256_OF_EXECUTED_VMM",
-    "jailer": "SHA256_OF_VERIFIED_JAILER"
-  }
-}
-```
+Only run these probes on a dedicated test host. They create and destroy guests; the recovery probe deliberately stops a VMM created by the test. Do not run them against production workloads.
 
-The uppercase labels are explanatory placeholders; real inputs require full
-lowercase hex digests. Approve this expected manifest independently from the
-evidence producer. The evaluator rejects mismatched commits/hashes, missing or
-failed gates, duplicate JSON keys/checks, missing host/tool identity, stale inputs
-(24 hours by default), naive timestamps and excessive future clock skew. It
-cannot authenticate a fabricated operator report; use protected CI artifacts or
-an authenticated operator channel. Preserve raw logs and signed input manifests.
+Prepare the host and follow [hardware requirements](deployment/HARDWARE_REQUIREMENTS.md) and [self-hosted deployment](deployment/SELF_HOSTED.md). Install the runtime built from a clean, committed checkout; qualification rejects dirty source identity. Set RUNTIME_VERIFY_KVM=1 only for this dedicated host. Store output in a private directory that does not already contain these files.
 
-## Collect and evaluate
+    install -d -m 0700 /protected/evidence
+    export RUNTIME_VERIFY_KVM=1
+    read -rsp 'Qualification tenant key: ' RUNSTEAD_API_KEY
+    printf '\n'
+    export RUNSTEAD_API_KEY
+    socket=/run/agent-runtime/host.sock
+    jail_root=/var/lib/agent-runtime/jails
+    evidence=/protected/evidence
 
-On the authorized dedicated host, run the workload and resource/recovery probes
-from [the host plan](audits/NEXT_INFRASTRUCTURE_TEST_PLAN.md), retaining
-`qualified-runtime.json`, `resources.json` and `recovery.json`. Select the approved
-template and signed host configuration. `make verify-infrastructure` writes the
-host-probe JSON alongside its structured report.
+Run the lifecycle, resource-enforcement, and process-recovery probes:
 
-```sh
-python3 scripts/assemble_qualification.py --profile local \
-  --runtime /evidence/qualified-runtime.json --resources /evidence/resources.json \
-  --recovery /evidence/recovery.json --node-config /etc/agent-runtime/host.json \
-  --cli /usr/bin/runstead --output /evidence/local-profile.json
-make qualify QUALIFY_ARGS='--evidence /evidence/local-profile.json --manifest /approved/release-subject.json --profile local'
-```
+    python3 scripts/qualify_runtime.py --socket "$socket" --iterations 3 --parallel 1 --output "$evidence/runtime.json"
+    python3 scripts/qualify_host.py resources --jail-root "$jail_root" --socket "$socket" --output "$evidence/resources.json"
+    python3 scripts/qualify_host.py recovery --jail-root "$jail_root" --socket "$socket" --output "$evidence/recovery.json"
 
-For routed/hosted profiles, exercise approved independent allow/deny listeners.
-Supply `--supplement` with same-subject, timestamped, trusted operator observations
-for `network_cleanup` and, for hosted operation, `hosted_recovery`. A cleanup check
-must enumerate removed `namespace`, `tap`, `routes`, `nftables`, `conntrack`, `lease`
-objects and link its retained command log. A fenced-recovery check requires
-`source_fenced`, `same_machine_id` and `marker_verified` to be true and links the
-external fencing receipt. All checks must have `status: PASSED`. The assembler
-also requires executed tenant-boundary and backup-restore measurements for hosted
-scope. It cannot synthesize those observations from a successful software test.
+Assemble the reports using the same protected host configuration and CLI binary used for the test:
 
-To make the combined verifier enforce the release gate:
+    python3 scripts/assemble_qualification.py \
+      --runtime "$evidence/runtime.json" \
+      --resources "$evidence/resources.json" \
+      --recovery "$evidence/recovery.json" \
+      --node-config /etc/agent-runtime/host.json \
+      --cli /usr/bin/runstead \
+      --output "$evidence/profile.json" \
+      --profile local
 
-```sh
-RUNTIME_VERIFY_REQUIRE_INFRA=1 \
-RUNTIME_VERIFY_EVIDENCE=/evidence/routed-profile.json \
-RUNTIME_VERIFY_MANIFEST=/approved/release-subject.json \
-RUNTIME_VERIFY_RELEASE_BINARY=/approved/release/bin/host-agent \
-RUNTIME_VERIFY_PROFILE=routed make verify
-```
+Evaluate that profile against an independently approved artifact manifest:
 
-Absent, malformed, stale or mismatched evidence exits nonzero. Published dev.3,
-dev.4 and dev.5 evidence continues to identify its historical binaries; rebuilding,
-renaming or improving the software does not refresh that evidence.
+    python3 scripts/qualification.py \
+      --evidence "$evidence/profile.json" \
+      --manifest /protected/manifest.json \
+      --profile local \
+      --output "$evidence/verdict.json"
+
+## Routed and hosted profiles
+
+For routed qualification, pass a reviewed fixture to qualify_runtime.py with --network-fixture. It must use approved IP-literal HTTP(S) endpoints served by controlled allow and deny listeners. The assembly also requires a same-subject operator observation confirming network cleanup.
+
+For hosted qualification, load a second authorized test tenant key without echoing it or placing it in shell history:
+
+    read -rsp 'Second test tenant key: ' RUNSTEAD_TEST_OTHER_KEY
+    printf '\n'
+    export RUNSTEAD_TEST_OTHER_KEY
+
+Also pass --backups to qualify_runtime.py. Hosted recovery requires an independently recorded observation for the exact artifact subject that confirms external source fencing, recovery of the same machine ID, and marker verification. Supply same-subject operator observations to assemble_qualification.py with --supplement. The assembler does not create or infer these observations.
+
+A supplemental report has an observed_at timestamp, the same source_commit and artifact hashes as the assembled profile, and a checks array. A network_cleanup check must have status PASSED and list exactly the removed namespace, tap, routes, nftables, conntrack, and lease resources. A hosted_recovery check must have status PASSED and set source_fenced, same_machine_id, and marker_verified to true. Each check should point to protected operator evidence.
+
+For strict verification, configure the verifier with fresh evidence, the approved manifest, the matching host-agent binary, and the profile:
+
+    export RUNTIME_VERIFY_REQUIRE_INFRA=1
+    export RUNTIME_VERIFY_EVIDENCE="$evidence/profile.json"
+    export RUNTIME_VERIFY_MANIFEST=/protected/manifest.json
+    export RUNTIME_VERIFY_RELEASE_BINARY=/protected/bin/host-agent
+    export RUNTIME_VERIFY_PROFILE=local
+    make verify
+
+The evidence must match the expected source and artifact identities. Missing, malformed, stale, or mismatched evidence fails the strict gate. Never infer routed or hosted qualification from a local-profile result. Keep raw reports and logs in protected operator storage instead of committing host-specific output to the repository.

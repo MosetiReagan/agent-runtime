@@ -102,3 +102,18 @@ run. Independently rerun representative production sizes, network paths and
 storage before accepting a production threshold. Use `BenchmarkObserveParallel`
 in `internal/observability` with `go test -run '^$' -bench BenchmarkObserveParallel
 -benchtime=2s -count=3 -cpu=1,2` to record request-metrics overhead separately.
+
+## Recorded dev.7 local reference — December 1, 2026
+
+Clean `7532ae8` passed the five-tenant/100-client controlled HTTP/PostgreSQL
+reference with warmed p95 latency of 75.961 ms under held relays, 99.962 ms
+during dispatch drain and 88.642 ms during billing drain. All warmed aggregate
+and per-tenant checks passed the explicit 250 ms local regression budget. The
+cold phase and predecessor failures remain in the evidence.
+
+Real guests completed 12 iterations at each concurrency 1/2/4 with 8 MiB logical
+payloads and no errors. First-command p95 was 4.930/9.382/19.890 s respectively;
+all predeclared budgets passed. Concurrency four used four declared vCPUs on two
+host CPUs. The small warmed samples are local regression observations, requiring
+independent representative reproduction before production acceptance.
+[Configuration, raw results, budgets, failures and cleanup](../docs/audits/evidence/dev7-local-20261201-7532ae8/README.md).

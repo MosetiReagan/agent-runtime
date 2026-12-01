@@ -1,0 +1,20 @@
+{
+  "scope": "local warmed regression reference, not production SLO or independent acceptance",
+  "iterations_per_tier": 12,
+  "concurrency_tiers": [
+    1,
+    2,
+    4
+  ],
+  "payload_bytes": 8388608,
+  "p95_seconds": {
+    "time_to_first_command": 45,
+    "guest_command": 5,
+    "upload": 10,
+    "download": 10,
+    "checkpoint": 30,
+    "checkpoint_restore": 30,
+    "persistent_start": 30,
+    "destroy": 20
+  }
+}

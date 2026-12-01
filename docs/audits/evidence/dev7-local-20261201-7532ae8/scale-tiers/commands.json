@@ -1,0 +1,26 @@
+[
+  {
+    "name": "concurrency-1",
+    "exit_code": 0,
+    "seconds": 296.22,
+    "log": "concurrency-1.log",
+    "report": "concurrency-1.json",
+    "budget_violations": {}
+  },
+  {
+    "name": "concurrency-2",
+    "exit_code": 0,
+    "seconds": 197.152,
+    "log": "concurrency-2.log",
+    "report": "concurrency-2.json",
+    "budget_violations": {}
+  },
+  {
+    "name": "concurrency-4",
+    "exit_code": 0,
+    "seconds": 189.46,
+    "log": "concurrency-4.log",
+    "report": "concurrency-4.json",
+    "budget_violations": {}
+  }
+]

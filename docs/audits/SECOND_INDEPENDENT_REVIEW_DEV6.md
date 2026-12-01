@@ -124,3 +124,20 @@ review. Guided operator acceptance, installation/reboot acceptance and the other
 intended profiles still require their own records. Concurrent load, backlog-drain
 and scale-tiered performance thresholds remain open because they require
 representative measurements and approved objectives.
+
+## Dev.7 engineering disposition — December 1, 2026
+
+The later `822447a` implementation and `7532ae8` benchmark-order correction
+complete the additional configuration, installation, distribution and measurement
+follow-ups. All 25 software checks and fresh exact-artifact local KVM
+qualification passed. Measured five-tenant concurrent HTTP/PostgreSQL and
+dispatch/billing drains passed an explicit 250 ms warmed local p95 reference;
+36 guest iterations at concurrency 1/2/4 passed predeclared local budgets.
+Failed trials, raw measurements and cleanup are retained.
+
+[Finding-by-finding engineering disposition](DEV7_COMPLETION_2026-12-01.md) ·
+[Dev.7 evidence](evidence/dev7-local-20261201-7532ae8/README.md).
+These implementation results do not change the supplied review's historical
+scope. Independent guided install/upgrade/reboot/recovery, representative
+production-performance reproduction, release-owner signing/export/contact/SLO
+decisions and fresh evidence for other profiles still require their own records.

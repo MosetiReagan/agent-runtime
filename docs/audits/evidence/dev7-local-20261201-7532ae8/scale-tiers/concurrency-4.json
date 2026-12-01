@@ -1,0 +1,1182 @@
+{
+  "status": "PASSED",
+  "observed_at": "2026-12-01T15:08:41Z",
+  "host_profile": {
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "memory_bytes": 8153931776,
+    "storage": {
+      "mount": "/",
+      "filesystem": "ext4",
+      "replica": "same-host-private-test-directory",
+      "checkpoint_retention": "benchmark-created checkpoint deleted through the API after successful restore verification"
+    },
+    "network": "disabled local profile",
+    "cache_state": "warmed image and host cache after qualification",
+    "subject": {
+      "source_commit": "7532ae8a6394458c92b430ed2ee399afa853e52b",
+      "artifacts": {
+        "runtime": "38944bbf1682b8366579852d71577fb86c8acc8eff0d9a67677648536d0f636a",
+        "guest_kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+        "guest_rootfs": "00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd",
+        "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+        "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460"
+      }
+    },
+    "allocation_policy": {
+      "host_logical_cpus": 2,
+      "configured_vcpu_budget": 4,
+      "maximum_tested_overcommit_ratio": 2.0,
+      "guest_memory_mb": 256,
+      "guest_disk_gb": 2,
+      "competing_work": "no other verification workload intentionally runs during these tier trials"
+    }
+  },
+  "kernel": "7.0.0-1018-aws",
+  "architecture": "x86_64",
+  "runtime_identity": {
+    "executable_sha256": "38944bbf1682b8366579852d71577fb86c8acc8eff0d9a67677648536d0f636a",
+    "go_toolchain": "go1.27.4",
+    "source_commit": "7532ae8a6394458c92b430ed2ee399afa853e52b",
+    "source_dirty": "false",
+    "version": "0.1.0-dev.7"
+  },
+  "configuration": {
+    "iterations": 12,
+    "parallel": 4,
+    "payload_bytes": 8388608,
+    "template": "default"
+  },
+  "peak_live_workspaces": 4,
+  "measurements": [
+    {
+      "iteration": 2,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 16.693454290012596
+    },
+    {
+      "iteration": 2,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0007862560159992427
+    },
+    {
+      "iteration": 2,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.3453273469931446
+    },
+    {
+      "iteration": 2,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 17.03959905001102
+    },
+    {
+      "iteration": 1,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 19.24143406699295
+    },
+    {
+      "iteration": 1,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0008491199987474829
+    },
+    {
+      "iteration": 3,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 19.315182719001314
+    },
+    {
+      "iteration": 3,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0011796540056820959
+    },
+    {
+      "iteration": 0,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 19.438747601991054
+    },
+    {
+      "iteration": 0,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0014115050144027919
+    },
+    {
+      "iteration": 1,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.2340517739939969
+    },
+    {
+      "iteration": 1,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 19.476376129023265
+    },
+    {
+      "iteration": 3,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.36444766601198353
+    },
+    {
+      "iteration": 3,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 19.680835778010078
+    },
+    {
+      "iteration": 0,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.4499074289924465
+    },
+    {
+      "iteration": 0,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 19.89009431100567
+    },
+    {
+      "iteration": 2,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 4.412150033022044,
+      "bytes": 8388608,
+      "bytes_per_second": 1901251.7564490738
+    },
+    {
+      "iteration": 2,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.37954825899214484,
+      "bytes": 8388608,
+      "bytes_per_second": 22101558.36908637
+    },
+    {
+      "iteration": 1,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 3.664714507991448,
+      "bytes": 8388608,
+      "bytes_per_second": 2289020.8723510136
+    },
+    {
+      "iteration": 3,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 3.6991211520216893,
+      "bytes": 8388608,
+      "bytes_per_second": 2267729.997276611
+    },
+    {
+      "iteration": 1,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.34687854000367224,
+      "bytes": 8388608,
+      "bytes_per_second": 24183127.61553711
+    },
+    {
+      "iteration": 0,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 3.76730501500424,
+      "bytes": 8388608,
+      "bytes_per_second": 2226686.7074978687
+    },
+    {
+      "iteration": 3,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.359069966012612,
+      "bytes": 8388608,
+      "bytes_per_second": 23362043.03900304
+    },
+    {
+      "iteration": 0,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.39595642700442113,
+      "bytes": 8388608,
+      "bytes_per_second": 21185684.655918807
+    },
+    {
+      "iteration": 2,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.31611092100502
+    },
+    {
+      "iteration": 1,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.264984957990237
+    },
+    {
+      "iteration": 3,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.239074551005615
+    },
+    {
+      "iteration": 0,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.693094178015599
+    },
+    {
+      "iteration": 2,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 17.19749782801955,
+      "bytes": 2147483648,
+      "bytes_per_second": 124871866.21423185
+    },
+    {
+      "iteration": 1,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 22.876113853009883,
+      "bytes": 2147483648,
+      "bytes_per_second": 93874495.54581793
+    },
+    {
+      "iteration": 3,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 22.795929919026094,
+      "bytes": 2147483648,
+      "bytes_per_second": 94204695.9974049
+    },
+    {
+      "iteration": 0,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 29.24947994199465,
+      "bytes": 2147483648,
+      "bytes_per_second": 73419549.75810601
+    },
+    {
+      "iteration": 2,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 21.845048007002333,
+      "bytes": 2147483648,
+      "bytes_per_second": 98305283.98525989
+    },
+    {
+      "iteration": 2,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.038476919988170266
+    },
+    {
+      "iteration": 2,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 6.616436624986818
+    },
+    {
+      "iteration": 2,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 1.1753755829995498,
+      "bytes": 8388608,
+      "bytes_per_second": 7136959.556869757
+    },
+    {
+      "iteration": 1,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 23.296041772002354,
+      "bytes": 2147483648,
+      "bytes_per_second": 92182340.20256989
+    },
+    {
+      "iteration": 3,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 23.258464518003166,
+      "bytes": 2147483648,
+      "bytes_per_second": 92331273.47412573
+    },
+    {
+      "iteration": 1,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.1240508439950645
+    },
+    {
+      "iteration": 3,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.11804181599291041
+    },
+    {
+      "iteration": 0,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 16.843799638998462,
+      "bytes": 2147483648,
+      "bytes_per_second": 127494015.2474819
+    },
+    {
+      "iteration": 0,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.01514399898587726
+    },
+    {
+      "iteration": 2,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.571984715003055
+    },
+    {
+      "iteration": 1,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.125204300013138
+    },
+    {
+      "iteration": 0,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 4.822799004992703
+    },
+    {
+      "iteration": 3,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.829704529984156
+    },
+    {
+      "iteration": 1,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 1.1237084360036533,
+      "bytes": 8388608,
+      "bytes_per_second": 7465110.8163191965
+    },
+    {
+      "iteration": 0,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 1.026961081981426,
+      "bytes": 8388608,
+      "bytes_per_second": 8168379.646690174
+    },
+    {
+      "iteration": 3,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 1.0988863420207053,
+      "bytes": 8388608,
+      "bytes_per_second": 7633735.79161469
+    },
+    {
+      "iteration": 4,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 6.582611877005547
+    },
+    {
+      "iteration": 4,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0012709709990303963
+    },
+    {
+      "iteration": 4,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.10766687200521119
+    },
+    {
+      "iteration": 4,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 6.691573677002452
+    },
+    {
+      "iteration": 1,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.788898308004718
+    },
+    {
+      "iteration": 4,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 1.495788046013331,
+      "bytes": 8388608,
+      "bytes_per_second": 5608152.854515618
+    },
+    {
+      "iteration": 0,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 5.792055863013957
+    },
+    {
+      "iteration": 4,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.9496730350074358,
+      "bytes": 8388608,
+      "bytes_per_second": 8833153.823235929
+    },
+    {
+      "iteration": 3,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 6.393634567997651
+    },
+    {
+      "iteration": 5,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 5.821252916997764
+    },
+    {
+      "iteration": 5,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.000730157014913857
+    },
+    {
+      "iteration": 5,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.4252367609879002
+    },
+    {
+      "iteration": 5,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 6.247248514991952
+    },
+    {
+      "iteration": 5,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 0.9351436099968851,
+      "bytes": 8388608,
+      "bytes_per_second": 8970395.466882292
+    },
+    {
+      "iteration": 5,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.3055457999871578,
+      "bytes": 8388608,
+      "bytes_per_second": 27454502.73036833
+    },
+    {
+      "iteration": 4,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 7.161819324013777
+    },
+    {
+      "iteration": 5,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 5.095122947997879
+    },
+    {
+      "iteration": 6,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 11.651684045005823
+    },
+    {
+      "iteration": 6,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0008587150077801198
+    },
+    {
+      "iteration": 6,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.28487438400043175
+    },
+    {
+      "iteration": 6,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 11.93744670500746
+    },
+    {
+      "iteration": 7,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 11.432671782997204
+    },
+    {
+      "iteration": 7,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0033128319773823023
+    },
+    {
+      "iteration": 7,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.15463621501112357
+    },
+    {
+      "iteration": 7,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 11.590650246973382
+    },
+    {
+      "iteration": 4,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 5.6114829079888295,
+      "bytes": 2147483648,
+      "bytes_per_second": 382694500.40429044
+    },
+    {
+      "iteration": 6,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 1.8684555329964496,
+      "bytes": 8388608,
+      "bytes_per_second": 4489594.668890597
+    },
+    {
+      "iteration": 6,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.5709956680075265,
+      "bytes": 8388608,
+      "bytes_per_second": 14691193.769073265
+    },
+    {
+      "iteration": 7,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 2.32224016400869,
+      "bytes": 8388608,
+      "bytes_per_second": 3612291.325424087
+    },
+    {
+      "iteration": 7,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.28903981600888073,
+      "bytes": 8388608,
+      "bytes_per_second": 29022326.80546081
+    },
+    {
+      "iteration": 6,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 6.530844507011352
+    },
+    {
+      "iteration": 7,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 5.835419434006326
+    },
+    {
+      "iteration": 5,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 10.049051442998461,
+      "bytes": 2147483648,
+      "bytes_per_second": 213700134.80190012
+    },
+    {
+      "iteration": 4,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 10.83367848402122,
+      "bytes": 2147483648,
+      "bytes_per_second": 198222944.41978878
+    },
+    {
+      "iteration": 4,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.12586326600285247
+    },
+    {
+      "iteration": 4,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 6.755100784008391
+    },
+    {
+      "iteration": 4,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 1.8257156090112403,
+      "bytes": 8388608,
+      "bytes_per_second": 4594695.887243386
+    },
+    {
+      "iteration": 7,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 14.495399726991309,
+      "bytes": 2147483648,
+      "bytes_per_second": 148149322.43650073
+    },
+    {
+      "iteration": 4,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.565603840019321
+    },
+    {
+      "iteration": 5,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 16.530402219010284,
+      "bytes": 2147483648,
+      "bytes_per_second": 129911155.18836874
+    },
+    {
+      "iteration": 5,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.08265422898693942
+    },
+    {
+      "iteration": 6,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 17.655235168000218,
+      "bytes": 2147483648,
+      "bytes_per_second": 121634383.65818393
+    },
+    {
+      "iteration": 5,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 3.6043833440053277
+    },
+    {
+      "iteration": 5,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.7688318949949462,
+      "bytes": 8388608,
+      "bytes_per_second": 10910848.073043512
+    },
+    {
+      "iteration": 7,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 10.810869326000102,
+      "bytes": 2147483648,
+      "bytes_per_second": 198641162.26391798
+    },
+    {
+      "iteration": 7,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.2364660690072924
+    },
+    {
+      "iteration": 5,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.8612272790051065
+    },
+    {
+      "iteration": 6,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 12.439667222002754,
+      "bytes": 2147483648,
+      "bytes_per_second": 172631920.90875408
+    },
+    {
+      "iteration": 6,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.07671369801391847
+    },
+    {
+      "iteration": 7,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.322387780004647
+    },
+    {
+      "iteration": 7,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.834563534008339,
+      "bytes": 8388608,
+      "bytes_per_second": 10051491.178520843
+    },
+    {
+      "iteration": 8,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 15.689510146010434
+    },
+    {
+      "iteration": 8,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.04117593899718486
+    },
+    {
+      "iteration": 8,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.2471087269950658
+    },
+    {
+      "iteration": 8,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 15.977824496018002
+    },
+    {
+      "iteration": 8,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 2.5200462810171302,
+      "bytes": 8388608,
+      "bytes_per_second": 3328751.5642824727
+    },
+    {
+      "iteration": 8,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.28524784598266706,
+      "bytes": 8388608,
+      "bytes_per_second": 29408137.93387849
+    },
+    {
+      "iteration": 6,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.242824793996988
+    },
+    {
+      "iteration": 6,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.6038075310061686,
+      "bytes": 8388608,
+      "bytes_per_second": 13892850.899062902
+    },
+    {
+      "iteration": 7,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.555904823006131
+    },
+    {
+      "iteration": 9,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 11.686420251004165
+    },
+    {
+      "iteration": 9,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0017023319960571826
+    },
+    {
+      "iteration": 9,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.34251593399676494
+    },
+    {
+      "iteration": 9,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 12.030665992991999
+    },
+    {
+      "iteration": 8,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.285568132996559
+    },
+    {
+      "iteration": 9,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 1.1556339189992286,
+      "bytes": 8388608,
+      "bytes_per_second": 7258880.050236393
+    },
+    {
+      "iteration": 9,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 1.885638445004588,
+      "bytes": 8388608,
+      "bytes_per_second": 4448683.162046788
+    },
+    {
+      "iteration": 6,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 6.3116195740003604
+    },
+    {
+      "iteration": 10,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 5.968603283981793
+    },
+    {
+      "iteration": 8,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 3.060007170017343,
+      "bytes": 2147483648,
+      "bytes_per_second": 701790397.4348625
+    },
+    {
+      "iteration": 10,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.00300565900397487
+    },
+    {
+      "iteration": 10,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.26604856000631116
+    },
+    {
+      "iteration": 10,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 6.237678676989162
+    },
+    {
+      "iteration": 10,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 1.4475712229905184,
+      "bytes": 8388608,
+      "bytes_per_second": 5794953.551694738
+    },
+    {
+      "iteration": 10,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.2548610660014674,
+      "bytes": 8388608,
+      "bytes_per_second": 32914435.03556444
+    },
+    {
+      "iteration": 9,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 6.1558223699976224
+    },
+    {
+      "iteration": 10,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.696390778000932
+    },
+    {
+      "iteration": 8,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 7.716231526021147,
+      "bytes": 2147483648,
+      "bytes_per_second": 278307311.12177294
+    },
+    {
+      "iteration": 8,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.10320482699899003
+    },
+    {
+      "iteration": 9,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 9.608533485996304,
+      "bytes": 2147483648,
+      "bytes_per_second": 223497545.29448137
+    },
+    {
+      "iteration": 11,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 15.123835662991041
+    },
+    {
+      "iteration": 11,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0014304410142358392
+    },
+    {
+      "iteration": 11,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.25454668898601085
+    },
+    {
+      "iteration": 11,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 15.37984056098503
+    },
+    {
+      "iteration": 10,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 8.80151977200876,
+      "bytes": 2147483648,
+      "bytes_per_second": 243990095.30485693
+    },
+    {
+      "iteration": 8,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 7.648448597989045
+    },
+    {
+      "iteration": 8,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.6869554430013523,
+      "bytes": 8388608,
+      "bytes_per_second": 12211283.985682733
+    },
+    {
+      "iteration": 11,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 1.9475827959831804,
+      "bytes": 8388608,
+      "bytes_per_second": 4307189.413102848
+    },
+    {
+      "iteration": 11,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.36120637101703323,
+      "bytes": 8388608,
+      "bytes_per_second": 23223865.006535064
+    },
+    {
+      "iteration": 9,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 7.319152304989984,
+      "bytes": 2147483648,
+      "bytes_per_second": 293406061.0456088
+    },
+    {
+      "iteration": 8,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 6.087728804996004
+    },
+    {
+      "iteration": 9,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.5540205319994129
+    },
+    {
+      "iteration": 11,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.923472176975338
+    },
+    {
+      "iteration": 10,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 7.145802065002499,
+      "bytes": 2147483648,
+      "bytes_per_second": 300523808.0295538
+    },
+    {
+      "iteration": 10,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.04120502699515782
+    },
+    {
+      "iteration": 9,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.543309076980222
+    },
+    {
+      "iteration": 10,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 5.562455096980557
+    },
+    {
+      "iteration": 9,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.15902793902205303,
+      "bytes": 8388608,
+      "bytes_per_second": 52749271.93036639
+    },
+    {
+      "iteration": 11,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 5.840735514997505,
+      "bytes": 2147483648,
+      "bytes_per_second": 367673496.3406261
+    },
+    {
+      "iteration": 10,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.2773710229957942,
+      "bytes": 8388608,
+      "bytes_per_second": 30243274.547562227
+    },
+    {
+      "iteration": 11,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 4.08298518898664,
+      "bytes": 2147483648,
+      "bytes_per_second": 525959205.9732614
+    },
+    {
+      "iteration": 11,
+      "operation": "checkpoint_delete",
+      "status": "PASSED",
+      "seconds": 0.029516874987166375
+    },
+    {
+      "iteration": 9,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.351196144998539
+    },
+    {
+      "iteration": 10,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.2062208720017225
+    },
+    {
+      "iteration": 11,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 2.093141385994386
+    },
+    {
+      "iteration": 11,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.2981563489884138,
+      "bytes": 8388608,
+      "bytes_per_second": 28134929.973689664
+    },
+    {
+      "iteration": 11,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.3644497909990605
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "provision_request": {
+      "count": 12,
+      "p50_seconds": 13.405127956997603,
+      "p95_seconds": 19.438747601991054
+    },
+    "provision_to_running": {
+      "count": 12,
+      "p50_seconds": 0.001341238006716594,
+      "p95_seconds": 0.04117593899718486
+    },
+    "guest_command": {
+      "count": 12,
+      "p50_seconds": 0.27546147200337145,
+      "p95_seconds": 0.4499074289924465
+    },
+    "time_to_first_command": {
+      "count": 12,
+      "p50_seconds": 13.705253276988515,
+      "p95_seconds": 19.89009431100567
+    },
+    "upload": {
+      "count": 12,
+      "p50_seconds": 2.1349114799959352,
+      "p95_seconds": 4.412150033022044
+    },
+    "download": {
+      "count": 12,
+      "p50_seconds": 0.3601381685148226,
+      "p95_seconds": 1.885638445004588
+    },
+    "stop": {
+      "count": 12,
+      "p50_seconds": 4.809931477488135,
+      "p95_seconds": 7.161819324013777
+    },
+    "checkpoint": {
+      "count": 12,
+      "p50_seconds": 12.272225584994885,
+      "p95_seconds": 29.24947994199465
+    },
+    "checkpoint_restore": {
+      "count": 12,
+      "p50_seconds": 11.636672853011987,
+      "p95_seconds": 23.296041772002354
+    },
+    "checkpoint_delete": {
+      "count": 12,
+      "p50_seconds": 0.09292952799296472,
+      "p95_seconds": 0.5540205319994129
+    },
+    "persistent_start": {
+      "count": 12,
+      "p50_seconds": 5.432848428492434,
+      "p95_seconds": 7.648448597989045
+    },
+    "restored_data": {
+      "count": 12,
+      "p50_seconds": 0.8016977145016426,
+      "p95_seconds": 1.8257156090112403
+    },
+    "destroy": {
+      "count": 12,
+      "p50_seconds": 4.680441511503886,
+      "p95_seconds": 6.393634567997651
+    }
+  },
+  "excluded": [
+    "warm-pool-provisioning-not-implemented",
+    "physical-storage-throughput",
+    "cross-host-recovery",
+    "independent-reproduction"
+  ]
+}

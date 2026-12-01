@@ -10,6 +10,8 @@
 - Add opt-in real PostgreSQL/HTTP mixed-route and dispatch/billing backlog
   measurements, held-relay isolation, bounded 10,000-node refresh measurements,
   request-metrics benchmarks and larger guest-tier measurement support.
+- Delete benchmark checkpoints while guests are stopped; retain fresh exact-artifact
+  local qualification and passing concurrency/backlog/guest-tier reference results.
 - Preserve exact-artifact qualification and independent release acceptance as
   separate gates; no production approval is implied by a development version.
 

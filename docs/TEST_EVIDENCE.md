@@ -224,3 +224,33 @@ smoke observations. This is network-disabled local evidence with a same-host
 replica; routed/hosted/hardened profiles, independent installation, production
 signing ownership and concurrent/backlog performance acceptance remain open.
 [Raw follow-up evidence, logs and checksums](audits/evidence/dev6-local-20261201-df5863c/README.md).
+
+## Dev.7 completion and measured references — 2026-12-01
+
+Clean source `7532ae8a6394458c92b430ed2ee399afa853e52b` passed all 25 software
+checks, including race/fuzz/security scans, PostgreSQL restore/capacity, SDK
+publication contents and signed/reproducible archive/Debian/RPM checks. The
+separate exact-artifact local KVM run passed all 41 lifecycle measurements,
+resource enforcement, owned-process recovery and strict qualification. Negative
+wrong-source and systemd storage-gate checks passed. The host-agent SHA-256 is
+`38944bbf1682b8366579852d71577fb86c8acc8eff0d9a67677648536d0f636a`.
+
+The five-tenant/100-client HTTP/PostgreSQL fixture passed its explicit 250 ms
+warmed local p95 reference budget while holding four relays and draining
+100 dispatch jobs and 100 signed billing events. The cold phase and every raw
+request remain separate. Ten 10,000-node refreshes and 10,001-node rejection
+passed. Controlled node/billing fixtures do not establish VM or provider latency.
+
+Thirty-six real-guest iterations with 8 MiB logical file payloads passed at
+concurrency 1/2/4, including all predeclared reference budgets. Concurrency four
+used 2:1 declared CPU overcommit on the two-CPU host. A separate two-guest
+backup/restore smoke run also passed. Earlier checkpoint-order and overlapped
+load failures are retained alongside the corrected successful runs.
+
+All 42 successful-run machines were destroyed, with no live jail or process
+receipt. The test supervisor was stopped and its unit removed; only disposable
+destroyed-machine payloads were reclaimed. Networking was disabled and backups
+used a same-host replica. These results leave independent guided acceptance,
+production owner decisions/performance reproduction and other deployment
+profiles open. [Raw evidence and checksums](audits/evidence/dev7-local-20261201-7532ae8/README.md) ·
+[Engineering finding disposition](audits/DEV7_COMPLETION_2026-12-01.md).

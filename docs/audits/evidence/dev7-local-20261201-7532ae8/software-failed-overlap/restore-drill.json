@@ -1,0 +1,18 @@
+{
+  "status": "PASSED",
+  "scope": "disposable logical restore drill",
+  "source_snapshot_sha256": "744a5dfe743757ef737651f4947c9966c4fb7a096a3cfd67a06920cbdc03985e",
+  "restore_seconds": 0.515,
+  "total_seconds": 6.708,
+  "checks": [
+    "tamper-rejected",
+    "all-table-content-equality",
+    "migration-digests",
+    "authorization-revocation",
+    "fencing-state",
+    "billing-outbox-retained",
+    "nonempty-target-protected"
+  ],
+  "production_rto": "NOT_MEASURED",
+  "independent_operator": "NOT_RUN"
+}

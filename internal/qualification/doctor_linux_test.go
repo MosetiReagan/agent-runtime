@@ -2,7 +2,11 @@
 
 package qualification
 
-import "testing"
+import (
+	"os"
+	"path/filepath"
+	"testing"
+)
 
 func TestVirtualizationFlags(t *testing.T) {
 	for _, c := range []struct {
@@ -31,5 +35,37 @@ func TestField(t *testing.T) {
 	}
 	if field("A: one", "missing") != "unknown" {
 		t.Fatal("missing field")
+	}
+}
+
+func TestSystemdVersion(t *testing.T) {
+	for _, test := range []struct {
+		input string
+		want  int
+		fail  bool
+	}{{"systemd 254 (254.1-1)", 254, false}, {"systemd 255", 255, false}, {"systemd 253", 253, false}, {"unknown", 0, true}} {
+		got, err := systemdVersion(test.input)
+		if (err != nil) != test.fail || got != test.want {
+			t.Fatalf("systemdVersion(%q) = %d, %v", test.input, got, err)
+		}
+	}
+}
+
+func TestIdentityRangeConflict(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "passwd")
+	if err := os.WriteFile(path, []byte("service:x:2000:2000::/:/bin/false\nworker:x:65545:65545::/:/bin/false\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if got := identityRangeConflict(path, 65536); got == "" {
+		t.Fatal("overlapping identity was not detected")
+	}
+	if got := identityRangeConflict(path, 100000); got != "" {
+		t.Fatalf("unexpected collision: %s", got)
+	}
+}
+
+func TestProbePIDFD(t *testing.T) {
+	if result, detail := probePIDFD(); result != "PASS" {
+		t.Fatalf("pidfd probe failed in the test runtime: %s %s", result, detail)
 	}
 }

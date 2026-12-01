@@ -1,6 +1,7 @@
 [Unit]
 Description=Runstead API
 Requires=agent-runtime-host.service
+BindsTo=agent-runtime-host.service
 After=agent-runtime-host.service
 
 [Service]

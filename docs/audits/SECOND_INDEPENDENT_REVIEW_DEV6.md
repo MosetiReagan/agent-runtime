@@ -85,3 +85,34 @@ artifact/profile.
 [Release readiness](../RELEASE_READINESS.md) tracks these gates separately from
 review completion. [Independent operator acceptance](../INDEPENDENT_ACCEPTANCE.md)
 remains the procedure for collecting actual operational acceptance evidence.
+
+## Remediation update on the follow-up branch
+
+The follow-up implementation addresses the highest-priority code and procedure
+items in this report:
+
+- The host unit now runs the full `runstead doctor` gate before starting, the API
+  is bound to the host unit, and the self-hosted procedure explicitly enables
+  both units across reboot. Doctor now probes pidfds, systemd 254+, configured
+  UID/GID range collisions, storage headroom and routed nftables/conntrack tools.
+- Relayed guest operations have a dedicated admission lane and pool. Admission
+  and pool budgets, rates, bursts, timeouts and refresh interval are configurable
+  with bounded defaults; the capacity model is documented in
+  [CAPACITY.md](../operations/CAPACITY.md). Node refresh is capped at 10,000 rows.
+- Migration apply rejects files that do not record their version row and reports
+  the migration filename on digest mismatch. Configuration decode errors now
+  identify the underlying JSON or required field failure.
+- Metrics use atomics for request counters and expose cumulative HTTP duration
+  histogram buckets. `go mod tidy` was run; the module graph produced no further
+  checksum diff. The package adds a first-party copyright notice, systemd/RPM
+  metadata and the SBOM includes Go module package URLs where versions exist.
+- Credential procedures now cover relay and billing keys and include an offline
+  release/image key ceremony, fingerprint pinning, revocation and HSM-backed
+  signing guidance. Existing manifest and capability fuzz targets were verified.
+
+These changes are source-level remediation on the follow-up branch. The changed
+artifact has not inherited the earlier KVM evidence: build, install, guided
+operator acceptance and profile qualification must be rerun against its exact
+source and binary identities. Concurrent load, backlog-drain and scale-tiered
+performance thresholds remain open because they require measurements rather than
+code or documentation alone.

@@ -92,7 +92,30 @@ func probeKVM() (string, string) {
 	return "PASS", "device opened read/write; API 12; empty KVM VM created and closed (no vCPU/guest boot)"
 }
 
+func probePIDFD() (string, string) {
+	// pidfd_open is syscall 434 on the supported Linux x86-64 target.
+	fd, _, errno := syscall.Syscall(434, uintptr(os.Getpid()), 0, 0)
+	if errno != 0 {
+		return "FAIL", "pidfd_open: " + errno.Error()
+	}
+	if err := syscall.Close(int(fd)); err != nil {
+		return "FAIL", "close pidfd: " + err.Error()
+	}
+	return "PASS", "pidfd_open and close succeeded"
+}
+
 func Collect(storagePath string) Report {
+	return CollectConfigured(storagePath, "")
+}
+
+func CollectConfigured(storagePath, hostConfigPath string) Report {
+	r := collectHost(storagePath)
+	r.Checks = appendHostConfigChecks(r.Checks, hostConfigPath, storagePath)
+	r.Classification = Classify(r.Checks)
+	return r
+}
+
+func collectHost(storagePath string) Report {
 	r := Report{SchemaVersion: "1", ObservedAt: time.Now().UTC().Format(time.RFC3339)}
 	add := func(n, result string, required bool, detail string) {
 		r.Checks = append(r.Checks, Check{n, result, required, detail})
@@ -121,6 +144,8 @@ func Collect(storagePath string) Report {
 	}
 	s, d := probeKVM()
 	add("kvm_device", s, true, d)
+	s, d = probePIDFD()
+	add("pidfd", s, true, d)
 	controllers, e := os.ReadFile("/sys/fs/cgroup/cgroup.controllers")
 	if e != nil {
 		add("cgroups_v2", "FAIL", true, e.Error())

@@ -55,7 +55,8 @@ claim is made.
 The development roadmap adds explicit profile gates, bounded PostgreSQL pools,
 admission isolation, resize reconciliation, database restore drills and client
 contracts. See [implementation record](audits/ENGINEERING_IMPLEMENTATION.md),
-[release policy](RELEASE_POLICY.md), and [independent operator acceptance](INDEPENDENT_ACCEPTANCE.md).
+[release policy](RELEASE_POLICY.md), [capacity model](operations/CAPACITY.md), and
+[independent operator acceptance](INDEPENDENT_ACCEPTANCE.md).
 Private vulnerability reporting is configured. The supplied independent review
 is recorded separately from its remediation. Production signing ownership,
 independent operator acceptance and real-profile performance reproduction remain
@@ -71,3 +72,12 @@ it adds no routed, hosted, cross-zone, or hardened-profile qualification.
 [Current-source evidence](audits/evidence/dev6-local-20261130-1d00750/README.md).
 The strict gate rejects assigning these results to another source/artifact
 identity.
+
+The follow-up branch implements the high-priority installation/preflight and
+relay-capacity remediations from the second review, adds bounded capacity
+configuration, migration diagnostics, atomic/histogram metrics, key-ceremony
+guidance, package metadata and first-party notice. These changes are not covered
+by the earlier `1d00750` qualification; rebuild, install and qualify the exact
+follow-up artifact before treating them as measured release evidence. Concurrent
+load, backlog-drain, scale-tiered performance thresholds and independent guided
+installation remain open acceptance work.

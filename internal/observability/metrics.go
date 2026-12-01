@@ -2,9 +2,11 @@ package observability
 
 import (
 	"fmt"
+	"math"
 	"net/http"
 	"slices"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/MosetiReagan/runstead/pkg/api"
@@ -20,10 +22,11 @@ type Fleet struct {
 
 type Metrics struct {
 	mu          sync.Mutex
-	requests    uint64
-	errors      uint64
-	inflight    int64
-	seconds     float64
+	requests    atomic.Uint64
+	errors      atomic.Uint64
+	inflight    atomic.Int64
+	secondsBits atomic.Uint64
+	durations   [8]atomic.Uint64
 	started     time.Time
 	transitions map[api.State]uint64
 	Snapshot    func() (Fleet, error)
@@ -72,18 +75,26 @@ func (m *Metrics) Observe(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		response := &responseStatus{ResponseWriter: w}
-		m.mu.Lock()
-		m.inflight++
-		m.mu.Unlock()
+		m.inflight.Add(1)
 		defer func() {
-			m.mu.Lock()
-			m.inflight--
-			m.requests++
+			m.inflight.Add(-1)
+			m.requests.Add(1)
 			if response.code >= 400 {
-				m.errors++
+				m.errors.Add(1)
 			}
-			m.seconds += time.Since(start).Seconds()
-			m.mu.Unlock()
+			elapsed := time.Since(start).Seconds()
+			for i, bound := range [...]float64{.005, .01, .025, .05, .1, .25, 1} {
+				if elapsed <= bound {
+					m.durations[i].Add(1)
+				}
+			}
+			m.durations[7].Add(1)
+			for {
+				old := m.secondsBits.Load()
+				if m.secondsBits.CompareAndSwap(old, math.Float64bits(math.Float64frombits(old)+elapsed)) {
+					break
+				}
+			}
 			if m.Trace != nil {
 				m.Trace.HTTP(r, response.code, start, time.Now())
 			}
@@ -95,7 +106,7 @@ func (m *Metrics) Observe(next http.Handler) http.Handler {
 func (m *Metrics) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; version=0.0.4")
 	m.mu.Lock()
-	requests, errors, inflight, seconds, started := m.requests, m.errors, m.inflight, m.seconds, m.started
+	requests, errors, inflight, seconds, started := m.requests.Load(), m.errors.Load(), m.inflight.Load(), math.Float64frombits(m.secondsBits.Load()), m.started
 	transitions := make(map[api.State]uint64, len(m.transitions))
 	for state, value := range m.transitions {
 		transitions[state] = value
@@ -106,6 +117,11 @@ func (m *Metrics) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		"# TYPE agent_runtime_http_inflight gauge\nagent_runtime_http_inflight %d\n"+
 		"# TYPE agent_runtime_http_duration_seconds_total counter\nagent_runtime_http_duration_seconds_total %g\n"+
 		"# TYPE agent_runtime_uptime_seconds gauge\nagent_runtime_uptime_seconds %g\n", requests, errors, inflight, seconds, time.Since(started).Seconds())
+	fmt.Fprintln(w, "# TYPE agent_runtime_http_duration_seconds histogram")
+	for i, bound := range [...]string{"0.005", "0.01", "0.025", "0.05", "0.1", "0.25", "1", "+Inf"} {
+		fmt.Fprintf(w, "agent_runtime_http_duration_seconds_bucket{le=\"%s\"} %d\n", bound, m.durations[i].Load())
+	}
+	fmt.Fprintf(w, "agent_runtime_http_duration_seconds_count %d\nagent_runtime_http_duration_seconds_sum %g\n", requests, seconds)
 	fmt.Fprintln(w, "# TYPE agent_runtime_machine_transitions_total counter")
 	states := make([]api.State, 0, len(transitions))
 	for state := range transitions {

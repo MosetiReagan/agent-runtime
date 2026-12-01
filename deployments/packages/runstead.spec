@@ -9,13 +9,14 @@ Name: runstead
 Version: %{runtime_version}
 Release: %{runtime_release}
 Provides: agent-runtime = %{version}-%{release}
-Obsoletes: agent-runtime <= %{version}-%{release}
+Obsoletes: agent-runtime < %{version}-%{release}
 Summary: Runstead experimental Firecracker microVM runtime
 License: Apache-2.0
 Source0: runstead-files.tar.gz
 ExclusiveArch: x86_64
+Requires: systemd
 Recommends: iproute, nftables, conntrack-tools
-Suggests: postgresql
+Suggests: postgresql-client
 
 %description
 Local runtime, host and guest agents, and optional PostgreSQL control plane.

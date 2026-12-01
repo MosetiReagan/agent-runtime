@@ -11,7 +11,7 @@ import (
 	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
-func run(args []string, out, errOut io.Writer, collect func(string) qualification.Report) int {
+func run(args []string, out, errOut io.Writer, collect func(string, string) qualification.Report) int {
 	if len(args) > 0 {
 		switch args[0] {
 		case "machines", "exec", "files", "checkpoints", "backups", "nodes", "images", "usage":
@@ -28,13 +28,14 @@ func run(args []string, out, errOut io.Writer, collect func(string) qualificatio
 		return 0
 	}
 	if len(args) == 0 || args[0] != "doctor" {
-		fmt.Fprintln(errOut, "usage: runstead doctor [--json] [--storage-path PATH] | artifacts verify --manifest PATH [--json] | version")
+		fmt.Fprintln(errOut, "usage: runstead doctor [--json] [--storage-path PATH] [--host-config PATH] | artifacts verify --manifest PATH [--json] | version")
 		return 2
 	}
 	flags := flag.NewFlagSet("doctor", flag.ContinueOnError)
 	flags.SetOutput(errOut)
 	asJSON := flags.Bool("json", false, "emit machine-readable host qualification")
 	storage := flags.String("storage-path", ".", "existing storage filesystem to inspect")
+	hostConfig := flags.String("host-config", "", "validate a protected host-agent configuration and its startup requirements")
 	if err := flags.Parse(args[1:]); err != nil {
 		if err == flag.ErrHelp {
 			return 0
@@ -45,7 +46,7 @@ func run(args []string, out, errOut io.Writer, collect func(string) qualificatio
 		fmt.Fprintln(errOut, "doctor accepts flags only")
 		return 2
 	}
-	r := collect(*storage)
+	r := collect(*storage, *hostConfig)
 	if *asJSON {
 		enc := json.NewEncoder(out)
 		enc.SetIndent("", "  ")
@@ -72,4 +73,4 @@ func run(args []string, out, errOut io.Writer, collect func(string) qualificatio
 	return 0
 }
 
-func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, qualification.Collect)) }
+func main() { os.Exit(run(os.Args[1:], os.Stdout, os.Stderr, qualification.CollectConfigured)) }

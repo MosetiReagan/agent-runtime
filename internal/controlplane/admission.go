@@ -26,15 +26,24 @@ type admissionLane struct {
 }
 
 // Admission rejects excess work without a waiting queue. Source maps and
-// database pools have fixed upper bounds; tenant traffic cannot borrow node or
-// administration capacity. Forwarding headers are ignored by default.
+// database pools have fixed upper bounds; tenant traffic cannot borrow node,
+// relay or administration capacity. Forwarding headers are ignored by default.
 type Admission struct {
-	lanes   [3]admissionLane
-	proxies []netip.Prefix
+	lanes    [5]admissionLane
+	proxies  []netip.Prefix
+	capacity CapacityConfig
 }
 
 func NewAdmission(trustedProxies []string) (*Admission, error) {
-	a := &Admission{}
+	return NewAdmissionWithCapacity(trustedProxies, nil)
+}
+
+func NewAdmissionWithCapacity(trustedProxies []string, capacity *CapacityConfig) (*Admission, error) {
+	settings, err := NormalizeCapacityConfig(capacity)
+	if err != nil {
+		return nil, err
+	}
+	a := &Admission{capacity: settings}
 	for _, raw := range trustedProxies {
 		prefix, err := netip.ParsePrefix(raw)
 		if err != nil {
@@ -42,8 +51,9 @@ func NewAdmission(trustedProxies []string) (*Admission, error) {
 		}
 		a.proxies = append(a.proxies, prefix)
 	}
+	limits := [...]int{settings.TenantSlots, settings.NodeSlots, settings.AdminSlots, settings.RelaySlots, settings.BackgroundSlots}
 	for i := range a.lanes {
-		a.lanes[i].slots = make(chan struct{}, classLimits[i])
+		a.lanes[i].slots = make(chan struct{}, limits[i])
 		a.lanes[i].sources = make(map[string]sourceBucket)
 	}
 	return a, nil
@@ -88,11 +98,16 @@ func (a *Admission) enter(r *http.Request, class trafficClass) (func(), int) {
 	lane := &a.lanes[class]
 	now := time.Now()
 	source := a.source(r)
-	rate, burst := 10.0, 40.0
-	if class == nodeTraffic {
-		rate, burst = 100, 400
-	} else if class == adminTraffic {
-		rate, burst = 20, 100
+	rate, burst := a.capacity.TenantRPS, float64(a.capacity.TenantBurst)
+	switch class {
+	case nodeTraffic:
+		rate, burst = a.capacity.NodeRPS, float64(a.capacity.NodeBurst)
+	case adminTraffic:
+		rate, burst = a.capacity.AdminRPS, float64(a.capacity.AdminBurst)
+	case relayTraffic:
+		rate, burst = a.capacity.RelayRPS, float64(a.capacity.RelayBurst)
+	case backgroundTraffic:
+		return nil, http.StatusServiceUnavailable
 	}
 	lane.mu.Lock()
 	bucket, exists := lane.sources[source]

@@ -73,7 +73,7 @@ func (s *Server) refreshNodeAdmission(ctx context.Context) error {
 }
 
 // StartAdmission runs once before serving requests. Enrollment/rotation update
-// the local prefilter immediately; other replicas refresh within five seconds.
+// the local prefilter immediately; other replicas refresh on the configured interval.
 func (s *Server) StartAdmission(ctx context.Context) {
 	refresh := func() {
 		if err := s.refreshNodeAdmission(ctx); err != nil && ctx.Err() == nil {
@@ -82,7 +82,11 @@ func (s *Server) StartAdmission(ctx context.Context) {
 	}
 	refresh()
 	go func() {
-		ticker := time.NewTicker(5 * time.Second)
+		interval := 5 * time.Second
+		if s.Capacity.NodeRefreshIntervalSecs > 0 {
+			interval = time.Duration(s.Capacity.NodeRefreshIntervalSecs) * time.Second
+		}
+		ticker := time.NewTicker(interval)
 		defer ticker.Stop()
 		for {
 			select {

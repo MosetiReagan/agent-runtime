@@ -48,6 +48,19 @@ def package(identifier, name, version, checksum=None):
     return result
 
 
+def module_package(identifier, module):
+    version = module.get("Version", "local")
+    result = package(identifier, module["Path"], version)
+    if version != "local":
+        result["downloadLocation"] = f"https://pkg.go.dev/{module['Path']}@{version}"
+        result["externalRefs"] = [{
+            "referenceCategory": "PACKAGE-MANAGER",
+            "referenceType": "purl",
+            "referenceLocator": f"pkg:golang/{module['Path']}@{version}",
+        }]
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("archive", type=Path)
@@ -71,7 +84,7 @@ def main():
 
     for number, module in enumerate(sorted(go_modules(), key=lambda entry: entry["Path"]), 1):
         effective = module.get("Replace", module)
-        components.append(package(f"SPDXRef-GoModule-{number}", effective["Path"], effective.get("Version", "local")))
+        components.append(module_package(f"SPDXRef-GoModule-{number}", effective))
 
     for dependency in components[1:]:
         identifier = dependency["SPDXID"]

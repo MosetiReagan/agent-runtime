@@ -17,8 +17,12 @@ operator-verified artifact manifest. [Hardware qualification](HARDWARE_REQUIREME
    and keeps the service's parent free for guest cgroups. A manually launched
    daemon needs an operator-delegated cgroup path with the same controllers.
 4. Create the dedicated account from the packaged sysusers definition and
-   configure the API service from the gateway example. Start the supervisor and
-   then the unprivileged API service. The CLI uses the API service's Unix socket.
+   configure the API service from the gateway example. Validate the complete
+   startup gate, then enable both services so they return after reboot:
+   `sudo runstead doctor --storage-path /var/lib/agent-runtime --host-config /etc/agent-runtime/host.json`
+   and `sudo systemctl enable --now agent-runtime-host.service agent-runtime-api.service`.
+   The API is bound to the host service and will not remain up after a failed
+   host preflight. The CLI uses the API service's Unix socket.
    [Gateway configuration](../../configs/api.example.json)
 5. Set `RUNSTEAD_API_KEY` to the original tenant token before calling
    the CLI. Optional routed networking and backups have separate configuration.

@@ -16,7 +16,7 @@ import (
 	"github.com/MosetiReagan/runstead/pkg/api"
 )
 
-func neverCollect(string) qualification.Report { panic("unexpected probe") }
+func neverCollect(string, string) qualification.Report { panic("unexpected probe") }
 func TestUsage(t *testing.T) {
 	for _, args := range [][]string{nil, {"unknown"}, {"doctor", "--unknown"}, {"doctor", "extra"}} {
 		var out, err bytes.Buffer
@@ -141,9 +141,12 @@ func TestDoctorJSON(t *testing.T) {
 	for _, classification := range []string{qualification.Supported, qualification.Limited, qualification.Unsupported} {
 		t.Run(classification, func(t *testing.T) {
 			var out, err bytes.Buffer
-			collect := func(path string) qualification.Report {
+			collect := func(path, hostConfig string) qualification.Report {
 				if path != "/scratch" {
 					t.Fatalf("path %q", path)
+				}
+				if hostConfig != "" {
+					t.Fatalf("unexpected host config %q", hostConfig)
 				}
 				return qualification.Report{SchemaVersion: "1", Classification: classification, Checks: []qualification.Check{{Name: "unit_fixture", Result: "PASS"}}}
 			}
@@ -171,7 +174,7 @@ type failingWriter struct{}
 func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("writer failed") }
 func TestWriteFailure(t *testing.T) {
 	var err bytes.Buffer
-	collect := func(string) qualification.Report {
+	collect := func(string, string) qualification.Report {
 		return qualification.Report{Classification: qualification.Unsupported}
 	}
 	for _, args := range [][]string{{"doctor", "--json"}, {"doctor"}, {"version"}} {

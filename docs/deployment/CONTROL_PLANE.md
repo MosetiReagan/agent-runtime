@@ -220,3 +220,28 @@ confirming the requested size clears reconciliation. Retry the same target;
 changed targets conflict while reconciliation is pending. Deletion releases the
 reservation only after confirmed cleanup. Migration 010 preserves unknown legacy
 resize outcomes and never edits the applied migration files.
+## Bootstrap sequence
+
+Create the protected configuration and database service before starting the
+control plane. Generate credentials in owner-only files, apply migrations, then
+start and verify readiness:
+
+```sh
+umask 077
+admin_token=$(openssl rand -hex 32)
+printf '%s' "$admin_token" > /root/runstead-admin.token
+admin_sha256=$(sha256sum /root/runstead-admin.token | awk '{print $1}')
+# Write control-plane.example.json with admin_sha256, a protected libpq service,
+# and the desired capacity settings to /etc/agent-runtime/control-plane.json.
+bash /usr/lib/agent-runtime/migrate.sh apply runstead
+systemctl enable --now agent-runtime-control-plane.service
+curl --fail --unix-socket /run/agent-runtime-control/api.sock \
+  -H "Authorization: Bearer $(cat /root/runstead-admin.token)" \
+  http://localhost/v1/readiness
+```
+
+The `runstead` libpq service belongs in root-owned `/etc/postgresql-common/pg_service.conf`
+or the operator's protected `PGSERVICEFILE`; it must identify the intended
+database, TLS policy and credentials without embedding secrets in this repository.
+See the [capacity model](../operations/CAPACITY.md) before changing admission
+or pool budgets.

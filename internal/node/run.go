@@ -203,7 +203,13 @@ func decodeConfig(r io.Reader) (Config, error) {
 	var c Config
 	d := json.NewDecoder(r)
 	d.DisallowUnknownFields()
-	if d.Decode(&c) != nil || d.Decode(new(any)) != io.EOF || c.MaxCPU < 1 || c.MaxMemoryMB < 128 ||
+	if err := d.Decode(&c); err != nil {
+		return Config{}, fmt.Errorf("invalid supervisor configuration: %w", err)
+	}
+	if err := d.Decode(new(any)); err != io.EOF {
+		return Config{}, errors.New("invalid supervisor configuration: multiple JSON values")
+	}
+	if c.MaxCPU < 1 || c.MaxMemoryMB < 128 ||
 		c.MaxDiskGB < 0 || len(c.Keys) == 0 {
 		return Config{}, errors.New("invalid supervisor configuration")
 	}

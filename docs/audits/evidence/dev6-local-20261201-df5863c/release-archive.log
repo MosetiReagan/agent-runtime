@@ -1,0 +1,31 @@
++ git status --porcelain
++ git clone --quiet --shared /home/ubuntu/agent-runtime-dev4 /tmp/runtime-release-check-_t5m1653/checkout
++ git rev-parse HEAD
+Verifying release inputs from df5863c6a3d880648a505f3c2c150e0135b06403
++ gpg --batch --pinentry-mode loopback --passphrase  --quick-generate-key Runtime Verification <fixture@example.invalid> ed25519 sign 1d
+gpg: keybox '/tmp/runtime-release-check-_t5m1653/gnupg/pubring.kbx' created
+gpg: /tmp/runtime-release-check-_t5m1653/gnupg/trustdb.gpg: trustdb created
+gpg: directory '/tmp/runtime-release-check-_t5m1653/gnupg/openpgp-revocs.d' created
+gpg: revocation certificate stored as '/tmp/runtime-release-check-_t5m1653/gnupg/openpgp-revocs.d/0E6306B21922CB92348D24A4F9C59792A8224206.rev'
++ gpg --batch --with-colons --list-secret-keys
++ gpg --batch --output /tmp/runtime-release-check-_t5m1653/trusted.gpg --export 0E6306B21922CB92348D24A4F9C59792A8224206
++ bash scripts/release.sh 0.1.0-dev.verify
+Local experimental artifact built in .artifacts/runstead-0.1.0-dev.verify-linux-amd64
++ gpgv --keyring /tmp/runtime-release-check-_t5m1653/trusted.gpg SHA256SUMS.asc SHA256SUMS
+gpgv: Signature made Tue Dec  1 14:07:11 2026 UTC
+gpgv:                using EDDSA key 0E6306B21922CB92348D24A4F9C59792A8224206
+gpgv: Good signature from "Runtime Verification <fixture@example.invalid>"
++ sha256sum --check --strict SHA256SUMS
+runstead-0.1.0-dev.verify-linux-amd64.tar.gz: OK
+runstead-0.1.0-dev.verify-linux-amd64.spdx.json: OK
+runstead-0.1.0-dev.verify-linux-amd64.buildinfo.txt: OK
++ go env GOROOT
++ bash scripts/reproduce.sh 0.1.0-dev.verify
+Local experimental artifact built in .artifacts/runstead-0.1.0-dev.verify-linux-amd64
+Manifest unsigned. Set RUNSTEAD_SIGNING_KEY to create a detached signature.
+Local experimental artifact built in .artifacts/runstead-0.1.0-dev.verify-linux-amd64
+Manifest unsigned. Set RUNSTEAD_SIGNING_KEY to create a detached signature.
+Reproduced runstead-0.1.0-dev.verify-linux-amd64 from df5863c6a3d880648a505f3c2c150e0135b06403 with checkout umasks 022 and 077
+e9dcb746bb5c0f74d75d6fd316149ebe8a1ca0bac0f37775d7fc4a70178f4dd8  runstead-0.1.0-dev.verify-linux-amd64.tar.gz
+871c7e0892987cbd5021472e181f107d158c93e2a0a98bf894452df33da757c2  runstead-0.1.0-dev.verify-linux-amd64.spdx.json
+1409a0f60aa9e27a788e5e277d9c0869c42a4eea8829148d2b27d7d1980eb578  runstead-0.1.0-dev.verify-linux-amd64.buildinfo.txt

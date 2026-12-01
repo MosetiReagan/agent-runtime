@@ -39,9 +39,10 @@ their own source and binary identities.
 
 ## Remaining findings from the supplied report
 
-These are review findings, not claims that the following fixes have shipped.
-The report reuses some identifiers between tracks; each identifier below is
-qualified by its track.
+The dispositions below reflect the supplied report before follow-up remediation.
+The remediation update below records later source changes and their narrower
+qualification. The report reuses some identifiers between tracks; each
+identifier below is qualified by its track.
 
 | Track / finding | Required follow-up | Disposition |
 |---|---|---|
@@ -110,9 +111,16 @@ items in this report:
   release/image key ceremony, fingerprint pinning, revocation and HSM-backed
   signing guidance. Existing manifest and capability fuzz targets were verified.
 
-These changes are source-level remediation on the follow-up branch. The changed
-artifact has not inherited the earlier KVM evidence: build, install, guided
-operator acceptance and profile qualification must be rerun against its exact
-source and binary identities. Concurrent load, backlog-drain and scale-tiered
-performance thresholds remain open because they require measurements rather than
-code or documentation alone.
+These changes are source-level remediation at `df5863c`. On December 1, its exact
+clean host-agent artifact passed fresh local-profile qualification: 41 lifecycle
+measurements with two concurrent guests, resource enforcement, process recovery,
+strict evaluation and a benchmark smoke run. An adapted packaged host unit
+passed its doctor gate and rejected an insufficient-storage configuration before
+starting the runtime. Archive, Debian and RPM checks also passed.
+[Retained follow-up evidence and fixture corrections](evidence/dev6-local-20261201-df5863c/README.md).
+
+This is fresh local evidence, not inherited KVM qualification or a new independent
+review. Guided operator acceptance, installation/reboot acceptance and the other
+intended profiles still require their own records. Concurrent load, backlog-drain
+and scale-tiered performance thresholds remain open because they require
+representative measurements and approved objectives.

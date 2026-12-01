@@ -1,0 +1,28 @@
+[Unit]
+Description=Experimental Runstead host
+After=local-fs.target
+
+[Service]
+Environment=PATH=/var/lib/agent-runtime/qualification/noble-20261124-dev.4:/usr/sbin:/usr/bin:/sbin:/bin
+Type=simple
+ExecStartPre=/var/lib/rs6-df5863c/bin/runstead doctor --storage-path /var/lib/rs6-df5863c --host-config /var/lib/rs6-df5863c/host.json
+ExecStart=/var/lib/rs6-df5863c/bin/host-agent --config /var/lib/rs6-df5863c/host.json
+Restart=on-failure
+RestartSec=5
+UMask=0077
+RuntimeDirectory=rs6-df5863c
+RuntimeDirectoryMode=0700
+StateDirectory=rs6-df5863c
+StateDirectoryMode=0700
+Delegate=cpu memory pids
+DelegateSubgroup=supervisor
+LimitNOFILE=4096
+PrivateTmp=true
+ProtectHome=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/rs6-df5863c /run/rs6-df5863c /sys/fs/cgroup -/run/netns
+# Jailer requires namespace/chroot/identity/cgroup/device privileges. Do not add
+# incompatible hardening directives without testing the selected pinned release.
+
+[Install]
+WantedBy=multi-user.target

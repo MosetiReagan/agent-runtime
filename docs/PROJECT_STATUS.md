@@ -17,10 +17,12 @@ node stopped. Full reports: [dev.5.2 KVM qualification](audits/KVM_QUALIFICATION
 The recorded software verification passed. The project owner supplied a
 [second independent review of dev.6 at `afacbe6`](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
 reporting all prior Critical/High findings fixed and no new Critical/High
-security/licensing findings. Review has been received; remediation remains open
-for installation startup/preflight, stream admission fairness, capacity and
-performance acceptance, signing procedures and licensing metadata. Production
-signing ownership and independent install/upgrade acceptance also remain open.
+security/licensing findings. The follow-up at `df5863c` implements startup and
+preflight, relay admission, capacity configuration, migration diagnostics,
+metrics, signing-procedure and licensing-metadata remediations. Its exact
+host-agent artifact has fresh [local-profile evidence](audits/evidence/dev6-local-20261201-df5863c/README.md).
+Concurrent performance acceptance, production signing ownership, remaining
+review findings and independent install/upgrade acceptance remain open.
 The KVM hosts were in one availability zone; cross-zone disaster recovery is
 untested. See [release readiness](RELEASE_READINESS.md).
 
@@ -67,3 +69,13 @@ are [retained here](audits/evidence/dev6-local-20261130-1d00750/README.md). Both
 are local-profile evidence only and add no routed, hosted, or hardened-profile
 qualification. The strict gate rejects assigning either result to another
 source/artifact identity.
+
+On December 1, the clean `df5863c` artifact passed a fresh two-guest local run:
+41 lifecycle measurements, resource enforcement, process recovery, strict
+evaluation, wrong-source rejection and benchmark smoke checks. The adapted
+packaged host unit passed its startup gate and rejected an insufficient-storage
+configuration before starting the runtime. Archive, Debian and RPM checks also
+passed. All six test machines were destroyed and the test supervisor was stopped.
+[Follow-up evidence and fixture corrections](audits/evidence/dev6-local-20261201-df5863c/README.md).
+This remains local-profile evidence with disabled networking and a same-host
+replica, not independent installation or production-performance acceptance.

@@ -1,0 +1,318 @@
+{
+  "status": "PASSED",
+  "observed_at": "2026-12-01T14:09:31Z",
+  "host_profile": {
+    "cpu_model": "Intel(R) Xeon(R) Platinum 8488C",
+    "memory_bytes": 8153931776,
+    "storage": {
+      "mount": "/",
+      "filesystem": "ext4",
+      "replica": "same-host-private-test-directory"
+    },
+    "network": "disabled local profile",
+    "cache_state": "warmed image and host cache after qualification",
+    "subject": {
+      "source_commit": "df5863c6a3d880648a505f3c2c150e0135b06403",
+      "artifacts": {
+        "runtime": "6ca52dff186b04a80439605d149d247d49b1d971d846b7a1e36a087b4b02ad21",
+        "guest_kernel": "bd8327904d74bb95d02ba2e5ad4a3f4e791a58ec64fb377615e87f645cf82afa",
+        "guest_rootfs": "00f2a4033fe0a519b63fd68346f9ffaa40149c439a64f15a25ffcb3b84bf29bd",
+        "firecracker": "b33f46cd6d88834cf6a4f8d184f08f219809c636236bffd286d233a60602a2ba",
+        "jailer": "ddadbaa15b5c942271a83b7040ca7259c8ccf92a9e08d44cce0b86fa407ba460"
+      }
+    }
+  },
+  "kernel": "7.0.0-1018-aws",
+  "architecture": "x86_64",
+  "runtime_identity": {
+    "executable_sha256": "6ca52dff186b04a80439605d149d247d49b1d971d846b7a1e36a087b4b02ad21",
+    "go_toolchain": "go1.27.4",
+    "source_commit": "df5863c6a3d880648a505f3c2c150e0135b06403",
+    "source_dirty": "false",
+    "version": "0.1.0-dev.6"
+  },
+  "configuration": {
+    "iterations": 2,
+    "parallel": 2,
+    "payload_bytes": 1048576,
+    "template": "default"
+  },
+  "peak_live_workspaces": 2,
+  "measurements": [
+    {
+      "iteration": 1,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 9.313153240014799
+    },
+    {
+      "iteration": 1,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0009699219954200089
+    },
+    {
+      "iteration": 0,
+      "operation": "provision_request",
+      "status": "PASSED",
+      "seconds": 9.394259699998656
+    },
+    {
+      "iteration": 0,
+      "operation": "provision_to_running",
+      "status": "PASSED",
+      "seconds": 0.0017236990097444504
+    },
+    {
+      "iteration": 0,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.10871881499770097
+    },
+    {
+      "iteration": 0,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 9.50473519199295
+    },
+    {
+      "iteration": 1,
+      "operation": "guest_command",
+      "status": "PASSED",
+      "seconds": 0.22847880198969506
+    },
+    {
+      "iteration": 1,
+      "operation": "time_to_first_command",
+      "status": "PASSED",
+      "seconds": 9.542632110998966
+    },
+    {
+      "iteration": 0,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 0.3481241340050474,
+      "bytes": 1048576,
+      "bytes_per_second": 3012074.9973191945
+    },
+    {
+      "iteration": 0,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.015470846992684528,
+      "bytes": 1048576,
+      "bytes_per_second": 67777543.17496803
+    },
+    {
+      "iteration": 1,
+      "operation": "upload",
+      "status": "PASSED",
+      "seconds": 0.4177718129940331,
+      "bytes": 1048576,
+      "bytes_per_second": 2509925.1969279614
+    },
+    {
+      "iteration": 1,
+      "operation": "download",
+      "status": "PASSED",
+      "seconds": 0.030546272988431156,
+      "bytes": 1048576,
+      "bytes_per_second": 34327461.17331987
+    },
+    {
+      "iteration": 1,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.364305360009894
+    },
+    {
+      "iteration": 0,
+      "operation": "stop",
+      "status": "PASSED",
+      "seconds": 4.499892882013228
+    },
+    {
+      "iteration": 0,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 6.630058189010015,
+      "bytes": 2147483648,
+      "bytes_per_second": 323901176.5476914
+    },
+    {
+      "iteration": 1,
+      "operation": "checkpoint",
+      "status": "PASSED",
+      "seconds": 6.6466713169938885,
+      "bytes": 2147483648,
+      "bytes_per_second": 323091596.6176058
+    },
+    {
+      "iteration": 0,
+      "operation": "encrypted_backup",
+      "status": "PASSED",
+      "seconds": 7.473098816990387,
+      "bytes": 2147483648,
+      "bytes_per_second": 287361869.6326631
+    },
+    {
+      "iteration": 1,
+      "operation": "encrypted_backup",
+      "status": "PASSED",
+      "seconds": 7.4723373480082955,
+      "bytes": 2147483648,
+      "bytes_per_second": 287391153.2610875
+    },
+    {
+      "iteration": 1,
+      "operation": "backup_restore",
+      "status": "PASSED",
+      "seconds": 10.53611415598425,
+      "bytes": 2147483648,
+      "bytes_per_second": 203821220.63287276
+    },
+    {
+      "iteration": 0,
+      "operation": "backup_restore",
+      "status": "PASSED",
+      "seconds": 11.151647846010746,
+      "bytes": 2147483648,
+      "bytes_per_second": 192570970.46587732
+    },
+    {
+      "iteration": 1,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 15.460184174007736,
+      "bytes": 2147483648,
+      "bytes_per_second": 138904143.95000762
+    },
+    {
+      "iteration": 0,
+      "operation": "checkpoint_restore",
+      "status": "PASSED",
+      "seconds": 16.167495235975366,
+      "bytes": 2147483648,
+      "bytes_per_second": 132827232.45970048
+    },
+    {
+      "iteration": 0,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 3.6926203519979026
+    },
+    {
+      "iteration": 0,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.18620001900126226,
+      "bytes": 1048576,
+      "bytes_per_second": 5631449.479029815
+    },
+    {
+      "iteration": 1,
+      "operation": "persistent_start",
+      "status": "PASSED",
+      "seconds": 6.581433551997179
+    },
+    {
+      "iteration": 1,
+      "operation": "restored_data",
+      "status": "PASSED",
+      "seconds": 0.049982817989075556,
+      "bytes": 1048576,
+      "bytes_per_second": 20978729.135063592
+    },
+    {
+      "iteration": 0,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.797344839986181
+    },
+    {
+      "iteration": 1,
+      "operation": "destroy",
+      "status": "PASSED",
+      "seconds": 4.269572930003051
+    }
+  ],
+  "errors": [],
+  "summary": {
+    "provision_request": {
+      "count": 2,
+      "p50_seconds": 9.353706470006728,
+      "p95_seconds": 9.394259699998656
+    },
+    "provision_to_running": {
+      "count": 2,
+      "p50_seconds": 0.0013468105025822297,
+      "p95_seconds": 0.0017236990097444504
+    },
+    "guest_command": {
+      "count": 2,
+      "p50_seconds": 0.16859880849369802,
+      "p95_seconds": 0.22847880198969506
+    },
+    "time_to_first_command": {
+      "count": 2,
+      "p50_seconds": 9.523683651495958,
+      "p95_seconds": 9.542632110998966
+    },
+    "upload": {
+      "count": 2,
+      "p50_seconds": 0.38294797349954024,
+      "p95_seconds": 0.4177718129940331
+    },
+    "download": {
+      "count": 2,
+      "p50_seconds": 0.023008559990557842,
+      "p95_seconds": 0.030546272988431156
+    },
+    "stop": {
+      "count": 2,
+      "p50_seconds": 4.432099121011561,
+      "p95_seconds": 4.499892882013228
+    },
+    "checkpoint": {
+      "count": 2,
+      "p50_seconds": 6.638364753001952,
+      "p95_seconds": 6.6466713169938885
+    },
+    "encrypted_backup": {
+      "count": 2,
+      "p50_seconds": 7.472718082499341,
+      "p95_seconds": 7.473098816990387
+    },
+    "backup_restore": {
+      "count": 2,
+      "p50_seconds": 10.843881000997499,
+      "p95_seconds": 11.151647846010746
+    },
+    "checkpoint_restore": {
+      "count": 2,
+      "p50_seconds": 15.813839704991551,
+      "p95_seconds": 16.167495235975366
+    },
+    "persistent_start": {
+      "count": 2,
+      "p50_seconds": 5.137026951997541,
+      "p95_seconds": 6.581433551997179
+    },
+    "restored_data": {
+      "count": 2,
+      "p50_seconds": 0.11809141849516891,
+      "p95_seconds": 0.18620001900126226
+    },
+    "destroy": {
+      "count": 2,
+      "p50_seconds": 4.533458884994616,
+      "p95_seconds": 4.797344839986181
+    }
+  },
+  "excluded": [
+    "warm-pool-provisioning-not-implemented",
+    "physical-storage-throughput",
+    "cross-host-recovery",
+    "independent-reproduction"
+  ]
+}

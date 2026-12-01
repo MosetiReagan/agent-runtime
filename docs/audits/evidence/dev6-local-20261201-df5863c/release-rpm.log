@@ -1,0 +1,63 @@
++ git status --porcelain
++ git clone --quiet --shared /home/ubuntu/agent-runtime-dev4 /tmp/runtime-release-check-7mf4fhzk/checkout
++ git rev-parse HEAD
+Verifying release inputs from df5863c6a3d880648a505f3c2c150e0135b06403
++ bash scripts/package.sh rpm 0.1.0-dev.verify /tmp/runtime-release-check-7mf4fhzk/packages
+Building target platforms: x86_64
+Building for target x86_64
+Executing(%install): /bin/sh -e /var/tmp/rpm-tmp.YTqzqC
++ umask 022
++ cd /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILD
++ /bin/rm -rf /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
++ /bin/mkdir -p /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT
++ /bin/mkdir /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
++ mkdir -p /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
++ tar -xzf /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/SOURCES/runstead-files.tar.gz -C /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
++ /usr/lib/rpm/brp-compress /usr
++ /usr/lib/rpm/brp-elfperms
++ /bin/true
++ /bin/true
++ /bin/true
++ /usr/lib/rpm/brp-remove-la-files
+Processing files: runstead-0.1.0-0.dev.verify.x86_64
+Provides: agent-runtime = 0.1.0-0.dev.verify runstead = 0.1.0-0.dev.verify runstead(x86-64) = 0.1.0-0.dev.verify
+Requires(rpmlib): rpmlib(CompressedFileNames) <= 3.0.4-1 rpmlib(FileDigests) <= 4.6.0-1 rpmlib(PayloadFilesHavePrefix) <= 4.0-1
+Requires: /usr/bin/env
+Obsoletes: agent-runtime < 0.1.0-0.dev.verify
+Recommends: conntrack-tools iproute nftables
+Suggests: postgresql-client
+Checking for unpackaged file(s): /usr/lib/rpm/check-files /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
+Wrote: /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/RPMS/x86_64/runstead-0.1.0-0.dev.verify.x86_64.rpm
+Executing(%clean): /bin/sh -e /var/tmp/rpm-tmp.wRyGcB
++ umask 022
++ cd /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILD
++ /bin/rm -rf /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILDROOT/runstead-0.1.0-0.dev.verify.x86_64
++ RPM_EC=0
++ jobs -p
++ exit 0
+Executing(rmbuild): /bin/sh -e /var/tmp/rpm-tmp.DdHgET
++ umask 022
++ cd /tmp/runtime-release-check-7mf4fhzk/packages/.package-a0Yrdw/rpm/BUILD
++ RPM_EC=0
++ jobs -p
++ exit 0
+Package built at /tmp/runtime-release-check-7mf4fhzk/packages/runstead-0.1.0-0.dev.verify.x86_64.rpm
++ rpm -qpi /tmp/runtime-release-check-7mf4fhzk/packages/runstead-0.1.0-0.dev.verify.x86_64.rpm
+Name        : runstead
+Version     : 0.1.0
+Release     : 0.dev.verify
+Architecture: x86_64
+Install Date: (not installed)
+Group       : Unspecified
+Size        : 59906763
+License     : Apache-2.0
+Signature   : (none)
+Source RPM  : runstead-0.1.0-0.dev.verify.src.rpm
+Build Date  : Tue Dec  1 13:43:48 2026
+Build Host  : ip-172-31-31-213.eu-north-1.compute.internal
+Summary     : Runstead experimental Firecracker microVM runtime
+Description :
+Local runtime, host and guest agents, and optional PostgreSQL control plane.
+The operator supplies Firecracker, Jailer, a compatible kernel and a trusted image.
++ rpm -qpl /tmp/runtime-release-check-7mf4fhzk/packages/runstead-0.1.0-0.dev.verify.x86_64.rpm
+b8d1d006f37f6afdfe728982aa55acf3ffa75a810f196711f28341d5f00101ed  runstead-0.1.0-0.dev.verify.x86_64.rpm

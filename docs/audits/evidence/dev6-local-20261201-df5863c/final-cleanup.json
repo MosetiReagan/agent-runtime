@@ -1,0 +1,10 @@
+{
+  "total_test_machines": 6,
+  "states": {
+    "DESTROYED": 6
+  },
+  "active": [],
+  "receipts": 0,
+  "jail_directories": 0,
+  "supervisor": "inactive"
+}

@@ -1,0 +1,46 @@
+{
+  "started_at": "2026-12-01T14:07:03.999561+00:00",
+  "group": "release",
+  "scope": "software",
+  "status": "SOFTWARE_VERIFIED",
+  "infrastructure_required": false,
+  "infrastructure_incomplete": 0,
+  "checks": [
+    {
+      "name": "release-archive",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "archive"
+      ],
+      "exit_code": 0,
+      "log": "release-archive.log",
+      "seconds": 24.66
+    },
+    {
+      "name": "release-deb",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "deb"
+      ],
+      "exit_code": 0,
+      "log": "release-deb.log",
+      "seconds": 27.94
+    },
+    {
+      "name": "release-rpm",
+      "status": "PASSED",
+      "argv": [
+        "python3",
+        "scripts/verify_release.py",
+        "rpm"
+      ],
+      "exit_code": 0,
+      "log": "release-rpm.log",
+      "seconds": 17.6
+    }
+  ]
+}

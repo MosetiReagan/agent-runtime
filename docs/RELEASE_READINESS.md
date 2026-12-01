@@ -1,7 +1,9 @@
 # Release readiness
 
-Current source increment: **0.1.0-dev.6**. The exact host-agent artifact built
-from `1d00750` passed the local profile. Routed, hosted, and hardened profiles,
+Current source increment: **0.1.0-dev.6**. Exact host-agent artifacts built
+from `1d00750` and the follow-up `df5863c` passed the local profile. The
+[December 1 follow-up](audits/evidence/dev6-local-20261201-df5863c/README.md) also
+records startup-gate and package checks. Routed, hosted, and hardened profiles,
 and any rebuilt artifact, require their own fresh evidence. Software verification
 cannot inherit the hardware results below.
 
@@ -13,9 +15,10 @@ their measured scope to new binaries. [Naming and migration](RENAMING.md)
 findings and operational acceptance.** The project owner supplied a
 [second independent review of `afacbe6`](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
 reporting all prior Critical/High findings fixed, no new exploitable security
-finding and no Critical/High licensing findings. Its installation, stream
-admission, capacity/performance, signing-procedure and licensing-metadata findings
-remain open. Review completion does not establish production signing ownership
+finding and no Critical/High licensing findings. The follow-up branch implements
+installation/preflight, stream admission, capacity configuration, signing-procedure
+and licensing-metadata remediations; remaining findings and operational acceptance
+stay open. Review completion does not establish production signing ownership
 or a successful independent installation.
 
 The runtime passed dedicated single-node and two-node KVM
@@ -76,8 +79,12 @@ identity.
 The follow-up branch implements the high-priority installation/preflight and
 relay-capacity remediations from the second review, adds bounded capacity
 configuration, migration diagnostics, atomic/histogram metrics, key-ceremony
-guidance, package metadata and first-party notice. These changes are not covered
-by the earlier `1d00750` qualification; rebuild, install and qualify the exact
-follow-up artifact before treating them as measured release evidence. Concurrent
-load, backlog-drain, scale-tiered performance thresholds and independent guided
-installation remain open acceptance work.
+guidance, package metadata and first-party notice. These changes are now covered
+by fresh local-profile evidence for the exact `df5863c` host-agent artifact,
+including 41 lifecycle measurements, resource/recovery checks and strict
+evaluation. An adapted packaged host unit passed preflight and rejected an
+insufficient-storage configuration before starting its runtime; archive, Debian
+and RPM checks passed. This does not establish independent package installation,
+reboot acceptance or another profile. Concurrent load, backlog-drain, scale-tiered
+performance thresholds and independent guided installation remain open acceptance
+work. [Follow-up evidence](audits/evidence/dev6-local-20261201-df5863c/README.md).

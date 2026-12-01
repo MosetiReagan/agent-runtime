@@ -200,3 +200,27 @@ destroyed and no jail, receipt, or transient supervisor remained. The profile
 was network-disabled and used a same-host replica; it does not qualify routed,
 hosted, cross-zone, or hardened profiles. Raw, hashed evidence is in
 [the current-source local-profile record](audits/evidence/dev6-local-20261130-1d00750/README.md).
+
+## Review follow-up artifact qualification — 2026-12-01
+
+Clean source `df5863c6a3d880648a505f3c2c150e0135b06403`, built with Go 1.27.4,
+passed fresh local-profile qualification with the reused signed dev.4 guest.
+All 41 lifecycle measurements passed with two concurrent guests, along with
+resource enforcement, owned-process recovery, strict evaluation and a negative
+wrong-source check. The two-guest benchmark smoke run passed with 1 MiB logical
+transfers and backup/restore. All six machines were destroyed and the test
+supervisor was stopped with no live jail or receipt remaining.
+
+The adapted packaged host unit passed its doctor startup gate. A deliberate
+20 GiB disk-budget configuration failed preflight with `MainPID=0`, confirming
+that the runtime did not start. The successful isolated fixture used a 6 GiB
+aggregate budget. The initial overlong-path/undersized-budget fixture failure
+and its correction are retained with the successful results.
+
+`python3 scripts/verify.py release` passed archive signing/reproduction and
+Debian/RPM package checks from the same committed source. Packaging ran
+concurrently with the guest checks on the same two-vCPU host, so timings remain
+smoke observations. This is network-disabled local evidence with a same-host
+replica; routed/hosted/hardened profiles, independent installation, production
+signing ownership and concurrent/backlog performance acceptance remain open.
+[Raw follow-up evidence, logs and checksums](audits/evidence/dev6-local-20261201-df5863c/README.md).

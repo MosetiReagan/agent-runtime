@@ -1,7 +1,10 @@
 # Independent operator acceptance
 
-This is a procedure and evidence form, not a completed independent review. Use
-an operator who did not author the implementation. Record operator/reviewer,
+This is a procedure and evidence form for operational acceptance. The supplied
+[second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md) records
+security/licensing and operational findings for `afacbe6`; it does not record a
+successful guided installation. Use an operator who did not author the implementation.
+Record operator/reviewer,
 start/end times, source commit, signed package/guest hashes, selected profile,
 host hardware/kernel/systemd, every command result and deviations. Keep secrets
 and customer data out of the retained public evidence.
@@ -40,6 +43,7 @@ and customer data out of the retained public evidence.
 
 Acceptance requires a retained completed record, not checkmarks added by the
 implementation author. File a documentation or code correction for each failure
-and rerun affected checks on the corrected revision. Independent security review,
-operator adoption and production signing ownership remain open until the actual
-people responsible provide those records.
+and rerun affected checks on the corrected revision. The supplied independent
+review is recorded with its open findings. Successful operator acceptance and
+production signing ownership remain open until the people responsible provide
+those records.

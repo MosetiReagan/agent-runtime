@@ -14,11 +14,15 @@ node stopped. Full reports: [dev.5.2 KVM qualification](audits/KVM_QUALIFICATION
 [two-node hosted workflow](audits/KVM_TWO_NODE_2026-11-29.md), and
 [fenced recovery](audits/FENCED_RECOVERY_2026-11-29.md).
 
-The current code and software suite pass. The main remaining release gates are
-independent security and licensing review, trusted production signing keys,
-independent install/upgrade acceptance, and production-shaped performance
-qualification. The KVM hosts were in one availability zone; cross-zone
-disaster recovery is untested. See [release readiness](RELEASE_READINESS.md).
+The recorded software verification passed. The project owner supplied a
+[second independent review of dev.6 at `afacbe6`](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+reporting all prior Critical/High findings fixed and no new Critical/High
+security/licensing findings. Review has been received; remediation remains open
+for installation startup/preflight, stream admission fairness, capacity and
+performance acceptance, signing procedures and licensing metadata. Production
+signing ownership and independent install/upgrade acceptance also remain open.
+The KVM hosts were in one availability zone; cross-zone disaster recovery is
+untested. See [release readiness](RELEASE_READINESS.md).
 
 ## Self-hosted runtime
 

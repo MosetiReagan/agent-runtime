@@ -83,7 +83,7 @@ do not qualify rebuilt current-head binaries or any routed/hosted/hardened profi
 
 PR #2 merged the implementation history into the default branch. The follow-up
 CI change applies the prepared workflow SHA pins after the required authorization.
-Independent security/licensing review,
+At that stage, independent security/licensing review,
 independent install/recovery adoption, representative performance reproduction
 and promotion of hardening candidates remain external acceptance gates.
 
@@ -97,3 +97,15 @@ and raw JSON measurements are recorded in
 [the current-source evidence](evidence/dev6-local-20261130-1d00750/README.md).
 The profile had networking disabled and used a same-host replica. Routed and
 hosted profile qualification was not part of this run.
+
+## Second independent review received
+
+On December 1, 2026, the project owner supplied the
+[second independent review](SECOND_INDEPENDENT_REVIEW_DEV6.md) of `afacbe6`.
+It reports all prior Critical/High findings fixed, no new exploitable security
+finding and no Critical/High licensing findings. Installation startup/preflight,
+stream admission fairness, configurable capacity, performance acceptance,
+signing procedures and licensing metadata remain open remediation. The later
+local-profile runs above address the report's missing-dev.6-local-evidence
+concern for their exact artifacts; other profiles and rebuilt artifacts still
+need their own evidence.

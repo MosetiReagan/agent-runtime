@@ -46,3 +46,8 @@ reproduction are release gates requiring other people. A maintainer cannot
 self-attest that those external reviews happened by running this repository's
 tests. Record reviewer identity, scope, revision, artifacts and outcomes before
 closing those gates.
+
+The owner-supplied [second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+is retained for `afacbe6`, with reviewer role, scope, verdict and open findings.
+Review completion and remediation/operational acceptance are separate statuses;
+new code does not automatically inherit the reviewed revision's verdict.

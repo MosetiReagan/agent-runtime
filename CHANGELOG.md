@@ -2,6 +2,10 @@
 
 ## 0.1.0-dev.6 — software hardening candidate
 
+- Record the supplied second independent review of `afacbe6`, its security and
+  licensing conclusions, open remediation and operational acceptance gates.
+  Retain fresh exact-artifact dev.6 local-profile qualification separately from
+  historical dev.5 hardware evidence.
 - Separate software, boot/transport and artifact-bound profile verdicts; reject
   incomplete, stale, malformed and mismatched release evidence.
 - Bound tenant/node/admin admission and replace per-query psql processes with

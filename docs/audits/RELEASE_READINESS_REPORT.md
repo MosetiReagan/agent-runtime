@@ -1,5 +1,9 @@
 # Release readiness report
 
+Historical dev.3 snapshot. For current dev.6 qualification and the supplied
+second independent review, see [current release readiness](../RELEASE_READINESS.md).
+The statuses below retain their original revision and scope.
+
 **Ready for dedicated-node qualification. Production release is blocked.**
 The local `0.1.0-dev.3` archive and packages were built and verified from
 `926381b`. The pinned test guest includes that build's guest agent, the kernel,

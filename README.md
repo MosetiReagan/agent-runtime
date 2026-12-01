@@ -11,10 +11,12 @@ are included.
 
 > **Development preview.** Before the Runstead rename, the dev.5.2 runtime and
 > signed dev.4 guest passed single-node and two-node KVM qualification on
-> November 29, 2026. Production
-> release remains blocked by independent security and licensing review, trusted
-> production signing keys, independent install/upgrade acceptance, and full
-> performance qualification. See [release readiness](docs/RELEASE_READINESS.md).
+> November 29, 2026. Later exact dev.6 artifacts passed local-profile qualification.
+> A [second independent review](docs/audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+> reports no Critical or High security/licensing findings. Production release
+> still requires its installation and capacity findings to be resolved, production
+> signing ownership, independent install/upgrade acceptance, and performance
+> qualification. See [release readiness](docs/RELEASE_READINESS.md).
 
 ## What you can build
 

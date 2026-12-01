@@ -9,8 +9,16 @@ The project is now named **Runstead**. The host qualification reports below
 retain their original artifact names and checksums; the rename does not extend
 their measured scope to new binaries. [Naming and migration](RENAMING.md)
 
-**Release remains blocked pending independent review and production release
-ownership.** The runtime passed dedicated single-node and two-node KVM
+**Independent review has been received; release remains blocked by its open
+findings and operational acceptance.** The project owner supplied a
+[second independent review of `afacbe6`](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+reporting all prior Critical/High findings fixed, no new exploitable security
+finding and no Critical/High licensing findings. Its installation, stream
+admission, capacity/performance, signing-procedure and licensing-metadata findings
+remain open. Review completion does not establish production signing ownership
+or a successful independent installation.
+
+The runtime passed dedicated single-node and two-node KVM
 qualification, including authenticated guest operation, routed network
 enforcement, direct private TLS between nodes, off-host backup restore, and
 same-machine-ID recovery after an externally observed EC2 source stop.
@@ -33,10 +41,11 @@ fixes and regression checks for both failures.
 | M4 usable API, CLI and SDKs | Software workflow PASSED, including CLI streaming and binary file transfer; independent quickstart acceptance remains open |
 | M5 package installation, signed upgrade and independent restore | Installed dev.5.2 package and signed guest passed host qualification; scratch signed activation/rollback and off-host restore passed; independent install/upgrade acceptance remains open |
 | M6 hosted multi-tenant and multi-node operation | PASSED on two nodes, including direct private TLS, tenant isolation, metering, backup transfer and EC2-fenced recovery |
-| M7 security, stress, recovery and benchmark qualification | Dependency scans and tested recovery passed; 250-sample API baseline recorded; independent security review and guest/storage/concurrency performance targets remain open |
+| M7 security, stress, recovery and benchmark qualification | Independent security/licensing review received for `afacbe6`, with no Critical/High findings; availability and operational follow-ups remain open. Dependency scans and tested recovery passed; API baseline and local guest smoke measurements are recorded; guest/storage/concurrency performance acceptance remains open |
 
-Production distribution still needs independent security and licensing review,
-trusted publisher keys, and independent install/upgrade acceptance. The API
+Production distribution still needs resolution of the review findings, trusted
+publisher keys and production signing ownership, and independent install/upgrade
+acceptance. The API
 latency sample is limited to one control-plane endpoint; no VM, storage, guest
 execution, throughput, concurrency, or cross-availability-zone performance
 claim is made.
@@ -47,9 +56,10 @@ The development roadmap adds explicit profile gates, bounded PostgreSQL pools,
 admission isolation, resize reconciliation, database restore drills and client
 contracts. See [implementation record](audits/ENGINEERING_IMPLEMENTATION.md),
 [release policy](RELEASE_POLICY.md), and [independent operator acceptance](INDEPENDENT_ACCEPTANCE.md).
-Private vulnerability reporting is configured; independent security and licensing
-review, production signing ownership and real-profile performance reproduction
-remain external acceptance gates.
+Private vulnerability reporting is configured. The supplied independent review
+is recorded separately from its remediation. Production signing ownership,
+independent operator acceptance and real-profile performance reproduction remain
+open acceptance gates.
 
 
 Fresh local-profile runs qualified exact dev.6 host-agent artifacts built from

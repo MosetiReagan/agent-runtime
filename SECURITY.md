@@ -1,8 +1,9 @@
 # Runstead security policy
 
 Runstead is a development preview. No production-supported version or response
-SLA is declared. Independent security review and qualified production release
-ownership remain required.
+SLA is declared. The [second independent review](docs/audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
+of `afacbe6` reports no new exploitable finding. Its availability and operational
+findings remain open; production release ownership and acceptance are still required.
 
 Use GitHub's enabled [private vulnerability reporting](https://github.com/MosetiReagan/runstead/security/advisories/new)
 for security defects. Include affected revision/artifact hashes, the relevant

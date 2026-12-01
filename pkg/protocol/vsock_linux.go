@@ -4,6 +4,7 @@ package protocol
 
 import (
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"syscall"
@@ -97,6 +98,26 @@ type vsockConn struct {
 	*os.File
 	local  vsockAddr
 	remote vsockAddr
+}
+
+// net/http interrupts its background reads with a deadline between requests.
+// os.File returns *os.PathError, which has Timeout but does not implement
+// net.Error. Preserve the net.Conn error contract so an expected timeout does
+// not cancel the connection context and every subsequent streaming request.
+func (c *vsockConn) Read(p []byte) (int, error) {
+	n, err := c.File.Read(p)
+	if err != nil && err != io.EOF {
+		err = &net.OpError{Op: "read", Net: "vsock", Source: c.local, Addr: c.remote, Err: err}
+	}
+	return n, err
+}
+
+func (c *vsockConn) Write(p []byte) (int, error) {
+	n, err := c.File.Write(p)
+	if err != nil {
+		err = &net.OpError{Op: "write", Net: "vsock", Source: c.local, Addr: c.remote, Err: err}
+	}
+	return n, err
 }
 
 func (c *vsockConn) LocalAddr() net.Addr  { return c.local }

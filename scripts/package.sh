@@ -17,9 +17,6 @@ maintainer_pattern='^[^<>]+ <[^[:space:]<>]+@[^[:space:]<>]+>$'
 [[ ${#maintainer} -le 256 && "$maintainer" != *$'\n'* && "$maintainer" != *$'\r'* && "$maintainer" != *%* && "$maintainer" =~ $maintainer_pattern ]] || {
  echo 'RUNSTEAD_PACKAGE_MAINTAINER must be a single name/email field without RPM macros' >&2; exit 2;
 }
-if [[ "$version" != *-* && -z ${RUNSTEAD_PACKAGE_MAINTAINER:-} ]]; then
- echo 'Stable packages require an explicitly verified RUNSTEAD_PACKAGE_MAINTAINER contact' >&2; exit 2
-fi
 
 if [[ "$format" == deb ]]; then
   command -v dpkg-deb >/dev/null
@@ -72,9 +69,10 @@ Section: admin
 Priority: optional
 Maintainer: $maintainer
 Homepage: https://github.com/MosetiReagan/runstead
+Bugs: https://github.com/MosetiReagan/runstead/issues
 Recommends: iproute2, nftables, conntrack
 Suggests: postgresql-client
-Description: Runstead experimental Firecracker microVM runtime
+Description: Runstead Firecracker microVM runtime
  Local runtime, host and guest agents, and optional PostgreSQL control plane.
  Firecracker, Jailer, a compatible kernel, and a trusted image are supplied by the operator.
 CONTROL

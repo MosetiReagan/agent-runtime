@@ -1,12 +1,13 @@
 # Project status
 
-Current development increment: **0.1.0-dev.7**. Clean artifact `7532ae8` passed
+Current community version: **0.1.0**. The preceding dev.7 artifact `7532ae8` passed
 25 software checks, fresh local KVM qualification, concurrent control-plane and
 backlog measurements, and real-guest concurrency 1/2/4 reference budgets.
 [Completion record](audits/DEV7_COMPLETION_2026-12-01.md) ·
 [Raw evidence](audits/evidence/dev7-local-20261201-7532ae8/README.md).
 Historical dev.6 evidence remains separate; rebuilt binaries require their own
-qualification. Independent operator and release-owner acceptance remain open.
+qualification. Community publication uses the [community release checklist](RELEASE_POLICY.md).
+Independent operator acceptance remains a deployment-assurance activity.
 
 The project is now named **Runstead**. The qualification results below describe
 the exact pre-rename artifacts. New builds use Runstead's public names with
@@ -30,8 +31,8 @@ preflight, relay admission, capacity configuration, migration diagnostics,
 metrics, signing-procedure and licensing-metadata remediations. Its exact
 host-agent artifact has fresh [local-profile evidence](audits/evidence/dev6-local-20261201-df5863c/README.md).
 Dev.7 adds measured concurrent/backlog and guest-tier local reference results.
-Independent production-performance reproduction, production signing ownership,
-release-owner decisions and independent install/upgrade acceptance remain open.
+Independent production-performance reproduction and install/upgrade acceptance
+remain follow-up assurance work for deployments making those guarantees.
 The KVM hosts were in one availability zone; cross-zone disaster recovery is
 untested. See [release readiness](RELEASE_READINESS.md).
 

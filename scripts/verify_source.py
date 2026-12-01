@@ -9,6 +9,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from urllib.parse import unquote, urlsplit
 
 
@@ -111,6 +112,12 @@ def python_sdk():
         pip = [sys.executable, "-m", "pip", "--disable-pip-version-check"]
         subprocess.run([*pip, "wheel", "--no-deps", "--wheel-dir", scratch, source], cwd=scratch, check=True, timeout=90)
         wheel, = scratch.glob("*.whl")
+        with zipfile.ZipFile(wheel) as archive:
+            for filename in ("LICENSE", "NOTICE"):
+                matches = [name for name in archive.namelist()
+                           if ".dist-info/" in name and name.endswith("/" + filename)]
+                if len(matches) != 1 or archive.read(matches[0]) != (ROOT / filename).read_bytes():
+                    raise RuntimeError("Python wheel is missing the matching " + filename)
         target = scratch / "installed"
         subprocess.run([*pip, "install", "--no-deps", "--target", target, wheel], cwd=scratch, check=True, timeout=30)
         subprocess.run([sys.executable, "-c",

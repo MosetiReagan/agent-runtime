@@ -11,7 +11,7 @@ Release: %{runtime_release}
 Provides: agent-runtime = %{version}-%{release}
 Obsoletes: agent-runtime < %{version}-%{release}
 Packager: %{runtime_maintainer}
-Summary: Runstead experimental Firecracker microVM runtime
+Summary: Runstead Firecracker microVM runtime
 License: Apache-2.0
 Source0: runstead-files.tar.gz
 ExclusiveArch: x86_64

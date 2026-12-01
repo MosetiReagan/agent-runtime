@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.1.0 — community release
+
+- Publish Linux amd64 runtime archives, Debian/RPM packages and Python/TypeScript
+  client packages with signed checksums and redistribution notices.
+- Adopt a practical community-release checklist. Independent operator acceptance,
+  hosted-service SLOs and broader profile qualification remain deployment
+  assurance work, rather than universal publication blockers.
+- Retain the dev.7 lifecycle, isolation/resource, recovery and measured local
+  concurrency/backlog fixes and evidence. Publish final release verification
+  separately with exact artifact hashes and explicit limitations.
+- Update installation, supported-version and security-reporting guidance; retain
+  legacy CLI/import/environment names and existing configuration/data paths.
+
 ## 0.1.0-dev.7
 
 - Finish installation/bootstrap, protected credential ownership, package service

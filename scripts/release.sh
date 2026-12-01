@@ -29,7 +29,7 @@ git -c tar.umask=0022 archive --format=tar --output="$archive" "$revision" \
   LICENSE NOTICE README.md CHANGELOG.md CONTRIBUTING.md SECURITY.md VERSION deployments configs docs images \
   control-plane/migrations scripts/{build_guest_rootfs,install,migrate,upgrade}.sh \
   scripts/{build_qualification_guest,collect_qualification,firecracker_proof,guest_vsock_echo,qualify_host,qualify_runtime,qualification,assemble_qualification,database_backup,benchmark_api,benchmark_runtime,storage_probe}.py \
-  sdk/python/pyproject.toml sdk/python/runstead/__init__.py sdk/python/agent_runtime/__init__.py sdk/typescript
+  sdk/python/pyproject.toml sdk/python/LICENSE sdk/python/NOTICE sdk/python/runstead/__init__.py sdk/python/agent_runtime/__init__.py sdk/typescript
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
   --numeric-owner --mode=0755 "${binaries[@]}"
 tar --append --file="$archive" --mtime="@$SOURCE_DATE_EPOCH" --owner=0 --group=0 \
@@ -47,7 +47,7 @@ go version -m bin/host-agent > "$stage/$name.buildinfo.txt"
 )
 mv -T --no-clobber "$stage" "$output"
 [[ ! -e "$stage" ]] || { echo 'another build published this version first' >&2; exit 1; }
-printf 'Local experimental artifact built in %s\n' "$output"
+printf 'Release artifact built in %s\n' "$output"
 if [[ ! -f "$output/SHA256SUMS.asc" ]]; then
   printf 'Manifest unsigned. Set RUNSTEAD_SIGNING_KEY to create a detached signature.\n'
 fi

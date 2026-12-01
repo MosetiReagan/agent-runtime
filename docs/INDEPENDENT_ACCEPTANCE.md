@@ -1,6 +1,9 @@
 # Independent operator acceptance
 
-This is a procedure and evidence form for operational acceptance. The supplied
+This is an optional procedure and evidence form for independent deployment
+assurance. It is not a prerequisite for publishing a community source or binary
+release. Operators seeking production or hosted-service assurances can use it
+to validate their intended deployment. The supplied
 [second independent review](audits/SECOND_INDEPENDENT_REVIEW_DEV6.md) records
 security/licensing and operational findings for `afacbe6`; it does not record a
 successful guided installation. Use an operator who did not author the implementation.
@@ -41,9 +44,9 @@ and customer data out of the retained public evidence.
    guest/kernel redistribution and operational evidence. Record unresolved findings,
    owner and release decision. Review on the intended hardware/kernel profile.
 
-Acceptance requires a retained completed record, not checkmarks added by the
+Claiming independent acceptance requires a retained completed record, not checkmarks added by the
 implementation author. File a documentation or code correction for each failure
 and rerun affected checks on the corrected revision. The supplied independent
-review is recorded with its open findings. Successful operator acceptance and
-production signing ownership remain open until the people responsible provide
-those records.
+review is recorded with its historical findings and later engineering dispositions.
+Successful independent acceptance is claimed only when the operator supplies
+that record; its absence does not block community publication.

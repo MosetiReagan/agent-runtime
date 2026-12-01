@@ -9,14 +9,13 @@ control plane for tenant management and placement across multiple nodes. The
 host services and guest agent are written in Go; Python and TypeScript clients
 are included.
 
-> **Development preview.** Before the Runstead rename, the dev.5.2 runtime and
-> signed dev.4 guest passed single-node and two-node KVM qualification on
-> November 29, 2026. Later exact dev.6 artifacts passed local-profile qualification.
-> A [second independent review](docs/audits/SECOND_INDEPENDENT_REVIEW_DEV6.md)
-> reports no Critical or High security/licensing findings. Production release
-> still requires its installation and capacity findings to be resolved, production
-> signing ownership, independent install/upgrade acceptance, and performance
-> qualification. See [release readiness](docs/RELEASE_READINESS.md).
+> **Community release: v0.1.0.** Linux amd64 binaries, Debian/RPM packages and
+> Python/TypeScript clients are available from [GitHub Releases](https://github.com/MosetiReagan/runstead/releases).
+> Start with a standalone Linux/KVM node and the self-hosted guide. Optional
+> hosted, routed and hardening configurations require validation on your own
+> deployment. Historical tests and reviews retain their exact artifact scope;
+> this release provides no hosted-service SLA. See the
+> [release scope and evidence](docs/RELEASE_READINESS.md).
 
 ## What you can build
 
@@ -62,8 +61,8 @@ complete Go distribution containing `LICENSE` and `PATENTS`; the build bundles
 these files as redistribution notices. The build script targets **Linux amd64**.
 The recorded verification environment uses Go 1.27.4; see the
 [verification guide](docs/VERIFYING.md) for the complete toolchain.
-The current source increment is **0.1.0-dev.6**. Its software checks and new
-qualification gates do not extend dev.5 hardware results to rebuilt binaries.
+The current community version is **0.1.0**. Artifact-specific qualification
+records identify the source, runtime binary and guest image actually tested.
 
 To run microVMs, prepare a dedicated Linux x86-64 host with:
 
@@ -87,6 +86,7 @@ establish guest boot or workload isolation on a new host.
 ```sh
 git clone https://github.com/MosetiReagan/runstead.git
 cd runstead
+git checkout v0.1.0
 make build
 ./bin/runstead version
 ```
@@ -96,6 +96,10 @@ The build writes `runstead`, `runtime`, `host-agent`, `guest-agent`,
 under `bin/`. For Debian/RPM packages, reproducible archives, and installation
 instructions, see
 [installation](docs/deployment/INSTALLATION.md).
+
+For prebuilt binaries, download the archive, `SHA256SUMS`, `SHA256SUMS.asc` and
+release public key from [v0.1.0](https://github.com/MosetiReagan/runstead/releases/tag/v0.1.0).
+Follow the [download verification and installation steps](docs/deployment/INSTALLATION.md#community-release-downloads).
 
 ### 2. Prepare a node
 
@@ -251,9 +255,10 @@ signed dev.4 guest:
   verified encrypted backup transfer, and recovery of the same machine ID after
   the source host was externally stopped.
 
-Both KVM hosts were in one availability zone. Cross-zone disaster recovery,
-production availability, and guest/storage/concurrency performance targets are
-not qualified. Earlier failed runs remain in the repository as historical
+Both KVM hosts were in one availability zone. Cross-zone disaster recovery and
+production availability are unqualified. Dev.7 added measured local HTTP/SQL,
+backlog and guest-concurrency references; these are not production SLOs.
+Earlier failed runs remain in the repository as historical
 evidence. See [project status](docs/PROJECT_STATUS.md),
 [test evidence](docs/TEST_EVIDENCE.md), and
 [release readiness](docs/RELEASE_READINESS.md) for scope and outstanding gates.
@@ -262,6 +267,13 @@ The dev.6 local profile also passed for the exact host-agent artifact built from
 `1d00750`; this used a network-disabled profile and same-host test replica. See
 [its evidence record](docs/audits/evidence/dev6-local-20261130-1d00750/README.md).
 It does not extend routed or hosted results to that artifact.
+
+The later exact `7532ae8` dev.7 host artifact passed local KVM qualification,
+41 lifecycle measurements, resource/recovery probes and concurrency 1/2/4
+reference budgets. [Evidence](docs/audits/evidence/dev7-local-20261201-7532ae8/README.md).
+The v0.1.0 release includes its own software, installation and local-profile
+verification report as a downloadable asset. Guest images and hypervisor
+binaries are operator-supplied; the host package does not install a trusted image.
 
 ## Compatibility and naming
 

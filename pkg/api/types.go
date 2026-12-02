@@ -43,6 +43,7 @@ type Machine struct {
 	CreatedAt           time.Time       `json:"created_at"`
 	UpdatedAt           time.Time       `json:"updated_at"`
 	LastError           string          `json:"last_error,omitempty"`
+	ProvisioningFailed  bool            `json:"provisioning_failed,omitempty"`
 	IdempotencyKey      string          `json:"idempotency_key,omitempty"`
 	RequestDigest       string          `json:"request_digest,omitempty"`
 	ActiveOperation     *Operation      `json:"active_operation,omitempty"`
@@ -65,6 +66,7 @@ func (m Machine) RuntimeAt(now time.Time) int64 {
 
 func (m Machine) Public() Machine {
 	m.IdempotencyKey, m.RequestDigest = "", ""
+	m.ProvisioningFailed = false
 	m.ActiveOperation = nil
 	return m
 }

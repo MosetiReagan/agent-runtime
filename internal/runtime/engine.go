@@ -133,6 +133,11 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 			return m, err
 		}
 		switch {
+		case m.ProvisioningFailed:
+			if m.State != api.Destroyed {
+				err = e.cleanupFailedProvision(ctx, &m)
+			}
+			err = errors.Join(ErrProvisioning, err)
 		case m.ActiveOperation == nil && (m.State == api.Creating || m.State == api.Starting):
 			err = e.provision(ctx, &m)
 		case m.State == api.Failed:
@@ -146,10 +151,28 @@ func (e *Engine) create(ctx context.Context, tenant, key, assigned string, req a
 }
 
 func (e *Engine) provision(ctx context.Context, m *api.Machine) error {
-	if err := e.perform(ctx, m, "start"); err != nil {
+	if err := e.performProvision(ctx, m); err != nil {
 		return errors.Join(ErrProvisioning, err)
 	}
 	return nil
+}
+
+func (e *Engine) cleanupFailedProvision(ctx context.Context, m *api.Machine) error {
+	if !m.ProvisioningFailed {
+		return errors.New("machine has no failed provisioning cleanup")
+	}
+	if m.State == api.Destroyed {
+		return nil
+	}
+	if m.State != api.Destroying {
+		if err := e.transition(m, api.Destroying); err != nil {
+			return err
+		}
+	}
+	if err := e.Backend.Destroy(ctx, m.ID); err != nil {
+		return err
+	}
+	return e.transition(m, api.Destroyed)
 }
 
 // reserve serializes admission alone. The acquired machine lock protects a new
@@ -210,7 +233,15 @@ func (e *Engine) reserve(ctx context.Context, tenant, key, assigned string, req 
 	return m, unlock, nil
 }
 
-func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (result error) {
+func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) error {
+	return e.performAction(ctx, m, action, false)
+}
+
+func (e *Engine) performProvision(ctx context.Context, m *api.Machine) error {
+	return e.performAction(ctx, m, "start", true)
+}
+
+func (e *Engine) performAction(ctx context.Context, m *api.Machine, action string, initialProvision bool) (result error) {
 	start := time.Now()
 	if e.ObserveOperation != nil {
 		defer func() { e.ObserveOperation(action, result != nil, start, time.Now()) }()
@@ -271,6 +302,17 @@ func (e *Engine) perform(ctx context.Context, m *api.Machine, action string) (re
 		// the durable transition in place so reconciliation can finish cleanup.
 		if ctx.Err() != nil || action != "start" {
 			return err
+		}
+		if initialProvision {
+			// Persist cleanup intent before touching host resources. Reconciliation
+			// can then destroy a partial VM instead of accidentally retrying Start.
+			m.ProvisioningFailed = true
+			if saveErr := e.save(m); saveErr != nil {
+				return errors.Join(err, saveErr)
+			}
+			cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+			defer cancel()
+			return errors.Join(err, e.cleanupFailedProvision(cleanup, m))
 		}
 		cleanup, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
 		defer cancel()
@@ -347,6 +389,9 @@ func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
 	}
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	if m.ProvisioningFailed {
+		return e.cleanupFailedProvision(ctx, m)
+	}
 	if m.ActiveOperation != nil {
 		return e.resumeOperation(ctx, m)
 	}
@@ -355,7 +400,7 @@ func (e *Engine) reconcileMachine(ctx context.Context, m *api.Machine) error {
 	}
 	switch m.State {
 	case api.Creating, api.Starting:
-		return e.perform(ctx, m, "start")
+		return e.performProvision(ctx, m)
 	case api.Running, api.Recovering:
 		ready, err := e.Backend.Recover(ctx, m.ID)
 		if err != nil {
